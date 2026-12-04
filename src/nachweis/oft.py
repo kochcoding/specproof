@@ -148,6 +148,18 @@ class Element:
     quelldatei: str
     abgedeckt: bool
     fehlende_arten: tuple[str, ...]
+    needs: tuple[str, ...] = ()
+    abdeckungen: tuple["Abdeckung", ...] = ()
+
+
+@dataclass(frozen=True)
+class Abdeckung:
+    """Ein Element, das eine Anforderung abdeckt (z. B. ein Test)."""
+
+    art: str  # doctype, z. B. utest
+    name: str  # bei Tests in langer Form: der Testname
+    revision: str
+    passende_revision: bool  # False: verweist auf eine andere Revision der Anforderung (veraltet)
 
 
 def lies_aspec(xml_text: str) -> list[Element]:
@@ -164,12 +176,24 @@ def lies_aspec(xml_text: str) -> list[Element]:
             revision = objekt.findtext("version", default="0")
             status = objekt.findtext("coverage/deepCoverageStatus", default="COVERED")
             fehlend = tuple(t.text or "" for t in objekt.findall("coverage/uncoveredTypes/uncoveredType"))
+            needs = tuple(t.text or "" for t in objekt.findall("coverage/needscoverage/needsobj"))
+            abdeckungen = tuple(
+                Abdeckung(
+                    art=c.findtext("doctype", default=""),
+                    name=c.findtext("id", default=""),
+                    revision=c.findtext("version", default="0"),
+                    passende_revision=c.findtext("coveringStatus", default="") != "COVERING_WRONG_VERSION",
+                )
+                for c in objekt.findall("coverage/coveringSpecObjects/coveringSpecObject")
+            )
             elemente.append(
                 Element(
                     kennung=f"{typ}~{name}~{revision}",
                     quelldatei=(objekt.findtext("sourcefile", default="")).replace("\\", "/"),
                     abgedeckt=status == "COVERED",
                     fehlende_arten=fehlend,
+                    needs=needs,
+                    abdeckungen=abdeckungen,
                 )
             )
     return elemente

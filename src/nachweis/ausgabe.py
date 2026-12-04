@@ -1,0 +1,119 @@
+"""Schreibt die Nachweismatrix als druckfertiges HTML und als CSV (Excel-tauglich)."""
+
+from __future__ import annotations
+
+import csv
+import html
+from pathlib import Path
+
+from .matrix import ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, Beleg, Matrix, METHODEN
+
+SPALTEN = ["Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis"]
+ENTWURF = "Entwurf – nicht abnahmefähig"
+
+
+def _beleg_text(b: Beleg) -> str:
+    art = METHODEN.get(b.art, b.art)
+    text = f"{art}: {b.bezeichnung} – {b.ergebnis}"
+    return text + (f" ({b.pruefer})" if b.pruefer else "")
+
+
+def _feld(werte: list[str]) -> str:
+    return " | ".join(w for w in werte if w)
+
+
+def zeilen_als_text(matrix: Matrix) -> list[list[str]]:
+    return [
+        [
+            z.kennung,
+            z.revision,
+            z.titel,
+            ", ".join(z.methoden),
+            _feld([_beleg_text(b) for b in z.belege] + ([z.hinweis] if z.hinweis else [])),
+            _feld(sorted({b.version for b in z.belege if b.version})),
+            _feld(sorted({b.datum for b in z.belege if b.datum})),
+            z.ergebnis,
+        ]
+        for z in matrix.zeilen
+    ]
+
+
+# [impl->req~matrix-ausgabe~1]
+def schreibe_csv(matrix: Matrix, datei: Path) -> None:
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    # utf-8-sig und Semikolon: So öffnet Excel mit deutscher Einstellung die Datei direkt richtig.
+    with datei.open("w", encoding="utf-8-sig", newline="") as f:
+        schreiber = csv.writer(f, delimiter=";")
+        schreiber.writerow(SPALTEN)
+        schreiber.writerows(zeilen_als_text(matrix))
+
+
+_CSS = """
+@page { size: A4 landscape; margin: 14mm; }
+body { font: 10pt/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1f24; margin: 0 auto; max-width: 1200px; padding: 16px; }
+h1 { font-size: 16pt; margin: 0 0 4px; }
+.kopf { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 8px 0 12px; }
+.kopf dt { color: #57606a; } .kopf dd { margin: 0; font-family: ui-monospace, Consolas, monospace; }
+.entwurf { border: 2px solid #b42318; color: #b42318; font-weight: 700; padding: 6px 10px; margin: 8px 0; }
+.summe { margin: 8px 0 12px; } .summe span { margin-right: 16px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #d0d7de; padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; } tr { break-inside: avoid; }
+td.k { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+.e-erfuellt { color: #1a7f37; font-weight: 600; } .e-nicht-erfuellt { color: #b42318; font-weight: 700; }
+.e-nicht-geprueft { color: #9a6700; font-weight: 600; }
+ul { margin: 0; padding-left: 16px; } .hinweise { margin-top: 12px; color: #57606a; }
+"""
+
+
+def _klasse(ergebnis: str) -> str:
+    return {ERFUELLT: "e-erfuellt", NICHT_ERFUELLT: "e-nicht-erfuellt"}.get(ergebnis, "e-nicht-geprueft")
+
+
+# [impl->req~matrix-ausgabe~1]
+# [impl->req~versionsstempel~1]
+def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") -> None:
+    e = html.escape
+    s = matrix.stand
+    anzahl = matrix.anzahl()
+    teile = [
+        "<!DOCTYPE html>",
+        '<html lang="de"><head><meta charset="utf-8">',
+        f"<title>{e(titel)}</title><style>{_CSS}</style></head><body>",
+        f"<h1>{e(titel)}</h1>",
+    ]
+    if s.entwurf:
+        teile.append(f'<div class="entwurf">{ENTWURF}: Das Arbeitsverzeichnis enthält ungespeicherte Änderungen.</div>')
+    teile.append(
+        '<dl class="kopf">'
+        f"<dt>Baseline</dt><dd>{e(s.baseline)}</dd>"
+        f"<dt>Geprüfter Commit</dt><dd>{e(s.commit)}</dd>"
+        f"<dt>Erstellt</dt><dd>{e(s.zeitpunkt)}</dd></dl>"
+    )
+    teile.append(
+        f'<div class="summe"><strong>{len(matrix.zeilen)} Anforderungen:</strong> '
+        + "".join(f'<span class="{_klasse(x)}">{anzahl[x]} {e(x)}</span>' for x in ERGEBNISSE)
+        + "</div>"
+    )
+    teile.append("<table><thead><tr>" + "".join(f"<th>{e(c)}</th>" for c in SPALTEN) + "</tr></thead><tbody>")
+    for z in matrix.zeilen:
+        belege = "".join(f"<li>{e(_beleg_text(b))}</li>" for b in z.belege)
+        if z.hinweis:
+            belege += f"<li><em>{e(z.hinweis)}</em></li>"
+        versionen = "<br>".join(e(v) for v in sorted({b.version for b in z.belege if b.version}))
+        daten = "<br>".join(e(d) for d in sorted({b.datum for b in z.belege if b.datum}))
+        teile.append(
+            "<tr>"
+            f'<td class="k">{e(z.kennung)}</td><td>{e(z.revision)}</td><td>{e(z.titel)}</td>'
+            f"<td>{e(', '.join(z.methoden))}</td><td><ul>{belege}</ul></td>"
+            f'<td class="k">{versionen}</td><td>{daten}</td>'
+            f'<td class="{_klasse(z.ergebnis)}">{e(z.ergebnis)}</td></tr>'
+        )
+    teile.append("</tbody></table>")
+    if matrix.hinweise:
+        teile.append('<div class="hinweise"><strong>Hinweise</strong><ul>')
+        teile += [f"<li>{e(h)}</li>" for h in matrix.hinweise]
+        teile.append("</ul></div>")
+    teile.append("</body></html>")
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    datei.write_text("\n".join(teile), encoding="utf-8")

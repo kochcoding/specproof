@@ -69,7 +69,50 @@ Projekte ohne Software verlangen typischerweise nur `insp`, `meas` und `demo`.
 
 ## 5. Manuelle Nachweise
 
-Format und Ablage legt der Änderungsvorschlag `nachweisgenerator` fest (TOML-Dateien unter `nachweise/`).
+Inspektion, Messung, Demonstration und Analyse werden als je eine TOML-Datei unter `nachweise/` abgelegt
+und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../tests/daten/mp-01-messgenauigkeit.toml).
+
+    kennung = "req~messgenauigkeit~1"   # Pflicht: Kennung MIT Revision
+    methode = "messung"                 # Pflicht: inspektion | messung | demonstration | analyse
+    version = "v1.1 (a3f9c2e)"          # Pflicht: geprüfter Stand (Version, Commit, Seriennummer …)
+    datum   = 2026-12-03                # Pflicht
+    pruefer = "M. Muster"               # Pflicht
+    urteil  = "bestanden"               # Pflicht: bestanden | nicht bestanden
+    beschreibung = "…"                  # optional: Aufbau, Messmittel, Abweichungen
+    anhaenge = ["mp-01-messwerte.csv"]  # optional: Dateien neben dem Datensatz
+
+    [messwert]                          # optional
+    wert = 0.3
+    einheit = "K"
+    min = -0.5
+    max = 0.5
+
+- Fehlt eine Pflichtangabe, bricht `python -m nachweis matrix` mit Datei und fehlender Angabe ab.
+- Ein Datensatz zu einer älteren Revision gilt als **veraltet** und zählt nicht.
+- Die Methode bestimmt die Nachweisart: inspektion → `insp`, messung → `meas`, demonstration → `demo`,
+  analyse → `anal`.
+
+## 5a. Nachweismatrix
+
+    python -m nachweis matrix [--junit ausgabe/junit.xml] [--baseline baseline/1.0] [--streng]
+
+Erzeugt `ausgabe/nachweismatrix.html` (druckfertig, „Drucken als PDF“ im Browser) und
+`ausgabe/nachweismatrix.csv` (Semikolon, UTF-8 mit BOM – öffnet in Excel direkt richtig).
+Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`.
+
+Ergebnis je Anforderung:
+
+| Ergebnis | Wann |
+|---|---|
+| **nicht erfüllt** | ein gültiger Beleg ist durchgefallen (Test fehlgeschlagen oder Fehler, Urteil „nicht bestanden“) |
+| **nicht geprüft** | ein verknüpfter Test hat kein Ergebnis oder wurde übersprungen (auch wenn ein anderer bestanden hat); oder für eine verlangte Nachweisart fehlt ein bestandener, gültiger Beleg; oder es ist gar keine Nachweisart außer `impl` verlangt |
+| **erfüllt** | sonst |
+
+Die Matrix nennt Baseline, geprüften Commit und Erstellungszeitpunkt. Hat das Arbeitsverzeichnis
+ungespeicherte Änderungen, trägt sie den Vermerk **„Entwurf – nicht abnahmefähig“**.
+
+Veraltete Belege (zu einer älteren Revision) zählen nicht, blockieren aber auch nicht: Alte Messprotokolle
+dürfen im Repository bleiben. Veraltete Test-Tags meldet ohnehin `python -m nachweis pruefen`.
 
 ## 6. Stände und Freigaben
 

@@ -16,6 +16,12 @@ VORGABEN = {
     "spezifikationen": "openspec/specs",
     "quellen": ["openspec/specs", "src", "tests"],
 }
+MATRIX_VORGABEN = {
+    "junit": ["ausgabe/junit.xml"],
+    "nachweise": "nachweise",
+    "ausgabe": "ausgabe",
+    "titel": "Nachweismatrix",
+}
 ZUSAMMENFASSUNG = re.compile(r"^(not ok|ok) - \d+ total")
 
 OftLauf = Callable[[list[str]], subprocess.CompletedProcess[str]]
@@ -25,15 +31,33 @@ OftLauf = Callable[[list[str]], subprocess.CompletedProcess[str]]
 class Konfiguration:
     spezifikationen: str
     quellen: tuple[str, ...]
+    junit: tuple[str, ...] = tuple(MATRIX_VORGABEN["junit"])
+    nachweise: str = MATRIX_VORGABEN["nachweise"]
+    ausgabe: str = MATRIX_VORGABEN["ausgabe"]
+    titel: str = MATRIX_VORGABEN["titel"]
 
 
 def lies_konfiguration(wurzel: Path) -> Konfiguration:
     werte = dict(VORGABEN)
+    matrix = dict(MATRIX_VORGABEN)
     datei = wurzel / KONFIGDATEI
     if datei.is_file():
         with datei.open("rb") as f:
-            werte.update(tomllib.load(f).get("trace", {}))
-    return Konfiguration(spezifikationen=werte["spezifikationen"], quellen=tuple(werte["quellen"]))
+            inhalt = tomllib.load(f)
+        werte.update(inhalt.get("trace", {}))
+        matrix.update(inhalt.get("matrix", {}))
+    return Konfiguration(
+        spezifikationen=werte["spezifikationen"],
+        quellen=tuple(werte["quellen"]),
+        junit=tuple(matrix["junit"]),
+        nachweise=matrix["nachweise"],
+        ausgabe=matrix["ausgabe"],
+        titel=matrix["titel"],
+    )
+
+
+def vorhandene_quellen(wurzel: Path, konfig: Konfiguration) -> list[str]:
+    return [q for q in konfig.quellen if (wurzel / q).exists()]
 
 
 @dataclass
@@ -84,15 +108,15 @@ def pruefe_projekt(wurzel: Path, oft_lauf: OftLauf, html: Path | None = None) ->
     ergebnis.anforderungen = len(anforderungen)
     ergebnis.befunde += [str(b) for b in kennungen.pruefe(anforderungen)]
 
-    vorhandene_quellen = [q for q in konfig.quellen if (wurzel / q).exists()]
+    quellen = vorhandene_quellen(wurzel, konfig)
 
-    aspec = oft_lauf(["trace", "-o", "aspec", *vorhandene_quellen])
+    aspec = oft_lauf(["trace", "-o", "aspec", *quellen])
     elemente = oft.lies_aspec(aspec.stdout)
     ergebnis.befunde += vergleiche_eingelesen(
         kennungen.erwartete_kennungen(anforderungen), elemente, konfig.spezifikationen
     )
 
-    klartext = oft_lauf(["trace", "-c", "BLACK_AND_WHITE", "-v", "FAILURE_DETAILS", *vorhandene_quellen])
+    klartext = oft_lauf(["trace", "-c", "BLACK_AND_WHITE", "-v", "FAILURE_DETAILS", *quellen])
     ok, bericht = bewerte_trace(klartext)
     ergebnis.oft_bericht = bericht
     if not ok:
@@ -100,7 +124,7 @@ def pruefe_projekt(wurzel: Path, oft_lauf: OftLauf, html: Path | None = None) ->
 
     if html is not None:
         html.parent.mkdir(parents=True, exist_ok=True)
-        oft_lauf(["trace", "-o", "html", "-f", str(html.resolve()), *vorhandene_quellen])
+        oft_lauf(["trace", "-o", "html", "-f", str(html.resolve()), *quellen])
         if not html.is_file():
             raise oft.OftFehler(f"HTML-Bericht wurde nicht erzeugt: {html}")
     return ergebnis

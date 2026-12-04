@@ -4,3 +4,12 @@
 spezifikationen = "openspec/specs"
 # Alles, was OpenFastTrace einlesen soll: Anforderungen, Umsetzung, Tests
 quellen = ["openspec/specs", "src", "tests"]
+
+# Einstellungen für `python -m nachweis matrix`.
+[matrix]
+# Testergebnisse (JUnit-XML), z. B. aus `pytest --junitxml=ausgabe/junit.xml`
+junit = ["ausgabe/junit.xml"]
+# Manuelle Nachweise (TOML, siehe docs/konventionen.md Abschnitt 5)
+nachweise = "nachweise"
+ausgabe = "ausgabe"
+titel = "Nachweismatrix requirementManagement"

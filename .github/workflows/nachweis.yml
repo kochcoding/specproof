@@ -38,6 +38,9 @@ jobs:
       - name: Nachweiskette prüfen
         run: python -m nachweis pruefen --html ausgabe/trace.html
 
+      - name: Nachweismatrix erzeugen
+        run: python -m nachweis matrix --streng
+
       - name: Berichte ablegen
         if: always()
         uses: actions/upload-artifact@v7
