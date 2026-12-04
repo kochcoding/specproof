@@ -5,6 +5,8 @@
     python -m nachweis abnahme [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--streng]
     python -m nachweis freigabe --baseline NAME [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
+    python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER]
+    python -m nachweis init    [--wurzel PFAD] [--ohne-code]
     python -m nachweis oft [ARGUMENTE ...]     # OpenFastTrace in der festgelegten Version
 
 Rückgabewerte: 0 = in Ordnung, 1 = Befunde (bei matrix nur mit --streng), 2 = Werkzeug- oder Eingabefehler.
@@ -18,7 +20,22 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import freigaben, generator, junit, manuell, matrix, oft, pruefung, staende, stand
+from . import (
+    __version__,
+    ablauf,
+    freigaben,
+    generator,
+    grundausstattung,
+    junit,
+    manuell,
+    matrix,
+    oft,
+    pruefung,
+    staende,
+    stand,
+)
+
+FEHLER = (oft.OftFehler, junit.JunitFehler, manuell.ManuellFehler, freigaben.FreigabeFehler, staende.StandFehler)
 
 
 def _zwischenspeicher(wurzel: Path) -> Path:
@@ -146,6 +163,41 @@ def _oft(rest: list[str]) -> int:
     return subprocess.run([str(programm), *rest]).returncode
 
 
+def _ci(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    meldung = ablauf.pruefe_klon(stand.git_lauf(wurzel))
+    if meldung:
+        print(f"Fehler: {meldung}", file=sys.stderr)
+        return 2
+    ordner = _ordner(argumente, wurzel)
+    pruefen = argparse.Namespace(wurzel=str(wurzel), html=str(ordner / "trace.html"))
+    abnahme = argparse.Namespace(
+        wurzel=str(wurzel), junit=argumente.junit, baseline=argumente.baseline, ausgabe=str(ordner), streng=True
+    )
+    print(f"nachweis {__version__} · {wurzel}")
+    return ablauf.fuehre_aus(
+        [
+            ablauf.Schritt("OpenSpec validieren", lambda: ablauf.validiere_openspec(wurzel)),
+            ablauf.Schritt("Nachweiskette prüfen", lambda: _pruefen(pruefen)),
+            ablauf.Schritt("Abnahmeprotokoll und Nachweismatrix", lambda: _abnahme(abnahme)),
+        ],
+        FEHLER,
+    )
+
+
+def _init(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    ergebnis = grundausstattung.lege_an(wurzel, argumente.ohne_code)
+    print(f"Grundausstattung für nachweis {__version__} in {wurzel}")
+    for pfad in ergebnis.angelegt:
+        print(f"  angelegt:               {pfad}")
+    for pfad in ergebnis.vorhanden:
+        print(f"  vorhanden, unverändert: {pfad}")
+    for hinweis in ergebnis.hinweise:
+        print(f"\n{hinweis}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     for strom in (sys.stdout, sys.stderr):
         if hasattr(strom, "reconfigure"):
@@ -159,7 +211,16 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     parser = argparse.ArgumentParser(prog="python -m nachweis", description="Prüft die Nachweiskette eines Projekts.")
+    parser.add_argument("--version", action="version", version=f"nachweis {__version__}")
     unter = parser.add_subparsers(dest="befehl", required=True)
+    c = unter.add_parser("ci", help="fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll")
+    c.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    c.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
+    c.add_argument("--baseline", help="Baseline-Kennung (Vorgabe: letzter Tag baseline/*)")
+    c.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
+    i = unter.add_parser("init", help="Grundausstattung in einem Projekt anlegen (überschreibt nichts)")
+    i.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    i.add_argument("--ohne-code", action="store_true", help="für Projekte ohne Software (nur manuelle Nachweise)")
     p = unter.add_parser("pruefen", help="Kennungen prüfen und OpenFastTrace laufen lassen")
     p.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     p.add_argument("--html", help="zusätzlich den HTML-Bericht von OpenFastTrace schreiben")
@@ -187,16 +248,18 @@ def main(argv: list[str] | None = None) -> int:
     unter.add_parser("oft", help="OpenFastTrace in der festgelegten Version direkt aufrufen")
     argumente = parser.parse_args(argv)
 
-    befehle = {"pruefen": _pruefen, "matrix": _matrix, "abnahme": _abnahme, "freigabe": _freigabe, "aenderungen": _aenderungen}
+    befehle = {
+        "pruefen": _pruefen,
+        "matrix": _matrix,
+        "abnahme": _abnahme,
+        "freigabe": _freigabe,
+        "aenderungen": _aenderungen,
+        "ci": _ci,
+        "init": _init,
+    }
     try:
         return befehle[argumente.befehl](argumente)
-    except (
-        oft.OftFehler,
-        junit.JunitFehler,
-        manuell.ManuellFehler,
-        freigaben.FreigabeFehler,
-        staende.StandFehler,
-    ) as fehler:
+    except FEHLER as fehler:
         print(f"Fehler: {fehler}", file=sys.stderr)
         return 2
 

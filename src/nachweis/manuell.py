@@ -95,3 +95,28 @@ def lies(ordner: Path) -> list[ManuellerNachweis]:
     if not ordner.is_dir():
         return []
     return [lies_datei(d) for d in sorted(ordner.rglob("*.toml"))]
+
+
+NAME_UNGUELTIG = re.compile(r"[^A-Za-z0-9_.-]+")
+
+
+def element_name(nachweis: ManuellerNachweis, ordner: Path) -> str:
+    """Name des OpenFastTrace-Elements: Pfad unter ``nachweise/`` ohne Endung, z. B. ``mp-01-messung``."""
+    try:
+        pfad = nachweis.datei.relative_to(ordner).with_suffix("").as_posix()
+    except ValueError:
+        pfad = nachweis.datei.stem
+    name = NAME_UNGUELTIG.sub("-", pfad).strip("-._")
+    return name if name[:1].isalpha() else f"n-{name}"
+
+
+# [impl->req~manuell-im-trace~1]
+def verweise(nachweise: list[ManuellerNachweis], aktuelle_kennungen: set[str], ordner: Path) -> list[str]:
+    """Je Datensatz zur AKTUELLEN Revision eine Verweiszeile für OpenFastTrace.
+
+    Datensätze zu älteren Revisionen bleiben außen vor: Alte Protokolle dürfen liegen bleiben, ohne dass
+    OpenFastTrace sie als Verweis auf eine falsche Version meldet.
+    """
+    return [
+        f"# [{n.art}~{element_name(n, ordner)}~1->{n.kennung}]" for n in nachweise if n.kennung in aktuelle_kennungen
+    ]

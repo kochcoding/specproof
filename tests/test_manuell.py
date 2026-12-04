@@ -1,8 +1,10 @@
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from nachweis import manuell
+from hilfen import echtes_oft, messprotokoll
+from nachweis import manuell, pruefung
 
 BEISPIEL = Path(__file__).parent / "daten" / "mp-01-messgenauigkeit.toml"
 
@@ -55,3 +57,96 @@ def test_datum_als_text_und_urteil_nicht_bestanden(tmp_path):
 
 def test_ordner_ohne_nachweise(tmp_path):
     assert manuell.lies(tmp_path / "gibt-es-nicht") == []
+
+
+def nachweis_mit(kennung: str, art: str = "meas", datei: str = "mp-01.toml") -> manuell.ManuellerNachweis:
+    ordner = Path("nachweise")
+    return manuell.ManuellerNachweis(ordner / datei, kennung, art, "messung", "v1", "2026-12-04", "M. Muster", "bestanden")
+
+
+# [utest~test_verweise_nur_zur_aktuellen_revision~1->req~manuell-im-trace~1]
+def test_verweise_nur_zur_aktuellen_revision():
+    zeilen = manuell.verweise(
+        [nachweis_mit("req~a~2"), nachweis_mit("req~a~1", datei="mp-alt.toml"), nachweis_mit("req~b~1", "insp", "insp-01.toml")],
+        {"req~a~2", "req~b~1"},
+        Path("nachweise"),
+    )
+    assert len(zeilen) == 2
+    assert zeilen[0].startswith("# [meas~mp-01~1") and zeilen[0].endswith("req~a~2]")
+    assert zeilen[1].startswith("# [insp~insp-01~1") and zeilen[1].endswith("req~b~1]")
+
+
+def test_elementname_aus_dem_pfad():
+    ordner = Path("nachweise")
+    assert manuell.element_name(nachweis_mit("req~a~1", datei="labor/MP 01.toml"), ordner) == "labor-MP-01"
+    assert manuell.element_name(nachweis_mit("req~a~1", datei="01-messung.toml"), ordner) == "n-01-messung"
+
+
+SPEC_MESSUNG = """# x Specification
+
+## Purpose
+Zweck.
+
+## Requirements
+
+### Requirement: Genauigkeit
+Das Gerät SHALL genau messen.
+
+`req~genau~{rev}`
+
+Needs: meas
+
+#### Scenario: S
+- **WHEN** a
+- **THEN** b
+"""
+
+
+def projekt_mit_messung(wurzel: Path, revision: int, protokolle: dict[str, int]) -> Path:
+    (wurzel / "openspec/specs/x").mkdir(parents=True)
+    (wurzel / "openspec/specs/x/spec.md").write_text(SPEC_MESSUNG.format(rev=revision), encoding="utf-8")
+    (wurzel / "nachweise").mkdir()
+    for name, rev in protokolle.items():
+        (wurzel / "nachweise" / name).write_text(messprotokoll(f"req~genau~{rev}"), encoding="utf-8")
+    return wurzel
+
+
+# [utest~test_pruefung_gibt_openfasttrace_die_verweise_mit~1->req~manuell-im-trace~1]
+def test_pruefung_gibt_openfasttrace_die_verweise_mit(tmp_path):
+    projekt = projekt_mit_messung(tmp_path, 1, {"mp-01.toml": 1})
+    gesehen: list[str] = []
+
+    def oft_lauf(args):
+        for arg in args:
+            datei = Path(arg) / "manuell.py"
+            if datei.is_file():
+                gesehen.append(datei.read_text(encoding="utf-8"))
+        aspec = (
+            '<specdocument><specobjects doctype="req"><specobject><id>genau</id><version>1</version>'
+            "<sourcefile>openspec/specs/x/spec.md</sourcefile><coverage/></specobject></specobjects></specdocument>"
+        )
+        return subprocess.CompletedProcess(args, 0, aspec if "aspec" in args else "ok - 2 total", "")
+
+    assert pruefung.pruefe_projekt(projekt, oft_lauf).ok
+    assert len(gesehen) == 2 and all("[meas~mp-01~1" in g and "req~genau~1]" in g for g in gesehen)
+
+
+# [itest~test_messprotokoll_belegt_anforderung_mit_echtem_openfasttrace~1->req~manuell-im-trace~1]
+def test_messprotokoll_belegt_anforderung_mit_echtem_openfasttrace(tmp_path):
+    projekt = projekt_mit_messung(tmp_path, 1, {"mp-01.toml": 1})
+    ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
+    assert ergebnis.ok, ergebnis.befunde
+
+
+# [itest~test_revisionssprung_ohne_neues_protokoll_ist_luecke~1->req~manuell-im-trace~1]
+def test_revisionssprung_ohne_neues_protokoll_ist_luecke(tmp_path):
+    projekt = projekt_mit_messung(tmp_path, 2, {"mp-01.toml": 1})
+    ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
+    assert not ergebnis.ok and "req~genau~2" in ergebnis.oft_bericht
+
+
+# [itest~test_altes_protokoll_neben_neuem_ohne_befund~1->req~manuell-im-trace~1]
+def test_altes_protokoll_neben_neuem_ohne_befund(tmp_path):
+    projekt = projekt_mit_messung(tmp_path, 2, {"mp-01.toml": 1, "mp-02.toml": 2})
+    ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
+    assert ergebnis.ok, ergebnis.befunde

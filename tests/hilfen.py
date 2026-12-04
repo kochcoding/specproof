@@ -54,3 +54,21 @@ class GitRepo:
             self.git("tag", "-a", name, "-m", name)
         else:
             self.git("tag", name)
+
+
+def echtes_oft(wurzel: Path):
+    """OpenFastTrace in der festgelegten Version (Zwischenspeicher wie die Kommandozeile)."""
+    import os
+
+    from nachweis import oft
+
+    zwischenspeicher = Path(os.environ.get("NACHWEIS_CACHE", Path(__file__).resolve().parents[1] / ".cache"))
+    programm = oft.hole(zwischenspeicher)
+    return lambda args: oft.fuehre_aus(programm, args, wurzel)
+
+
+def messprotokoll(kennung: str, urteil: str = "bestanden") -> str:
+    return (
+        f'kennung = "{kennung}"\nmethode = "messung"\nversion = "v1.0"\ndatum = 2026-12-04\n'
+        f'pruefer = "M. Muster"\nurteil = "{urteil}"\n'
+    )
