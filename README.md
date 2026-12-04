@@ -56,4 +56,6 @@ alle Anforderungen gelesen hat und keine Lücke meldet; sonst mit 1 und einer Li
   (`openspec/specs/nachweismatrix/`, 6 Anforderungen)
 - Alle 12 eigenen Anforderungen sind belegt; die CI erzeugt die Matrix bei jedem Lauf und scheitert, wenn
   eine nicht erfüllt ist.
-- ⏳ Als Nächstes: Vorlagen für Baseline-Freigabe, Änderungs- und Abnahmeprotokoll; Einbindung in andere Projekte
+- 📝 Vorschlag zur Freigabe: Abnahmeunterlagen – Freigabedokument, Änderungsprotokoll, Abnahmeprotokoll
+  und Prüfung „keine Baseline ohne Freigabe“ (`openspec/changes/abnahmeunterlagen/`)
+- ⏳ Danach: wiederverwendbarer CI-Baustein und Einbindung in andere Projekte
