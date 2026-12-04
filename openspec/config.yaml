@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Language: German
+  All artifacts must be written in German.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  This repository uses OpenFastTrace requirement IDs; the binding rules are in docs/konventionen.md.
+
+rules:
+  specs:
+    - Jede Anforderung hat direkt unter ihrem SHALL-Satz eine eigene Zeile mit genau einer OpenFastTrace-Kennung in Backticks, z. B. `req~kurzname~1`, und darunter eine Zeile `Needs:` mit den verlangten Nachweisarten (impl, utest, itest, negtest, insp, meas, demo, anal).
+    - Kurznamen sind klein, ohne Umlaute, mit Bindestrichen, und im ganzen Repository eindeutig.
+    - Ändert sich der Inhalt einer bestehenden Anforderung (MODIFIED), steigt die Revision der Kennung um eins. Eine reine Umformulierung ohne Bedeutungsänderung behält die Revision; im Zweifel erhöhen.
+    - Eine Kennung wird nie wiederverwendet, auch nicht nach REMOVED.
+  tasks:
+    - Jede Aufgabe, die Code oder Tests schreibt, nennt die Kennungen, die sie belegt.
+    - Umsetzung trägt den Tag `[impl->req~kurzname~N]`, ein Test den Tag in der langen Form `[utest~<testname>~1->req~kurzname~N]` direkt über der Testfunktion.
+    - Letzte Aufgabe jeder Gruppe mit Code - `python -m nachweis pruefen` läuft grün.
+
+operations:
+  archive:
+    guidance:
+      - Archivieren im selben PR wie die Umsetzung, damit gültige Anforderungen auf main nie unbelegt sind.
