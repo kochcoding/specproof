@@ -1,0 +1,12 @@
+# OpenFastTrace-Programm und andere Downloads
+.cache/
+# Erzeugte Berichte
+ausgabe/
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/

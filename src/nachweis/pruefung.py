@@ -1,0 +1,106 @@
+"""Die Prüfung eines Projekts: Kennungen, Vollständigkeit des Einlesens, Lücken."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+from . import kennungen, oft
+
+KONFIGDATEI = "nachweis.toml"
+VORGABEN = {
+    "spezifikationen": "openspec/specs",
+    "quellen": ["openspec/specs", "src", "tests"],
+}
+ZUSAMMENFASSUNG = re.compile(r"^(not ok|ok) - \d+ total")
+
+OftLauf = Callable[[list[str]], subprocess.CompletedProcess[str]]
+
+
+@dataclass(frozen=True)
+class Konfiguration:
+    spezifikationen: str
+    quellen: tuple[str, ...]
+
+
+def lies_konfiguration(wurzel: Path) -> Konfiguration:
+    werte = dict(VORGABEN)
+    datei = wurzel / KONFIGDATEI
+    if datei.is_file():
+        with datei.open("rb") as f:
+            werte.update(tomllib.load(f).get("trace", {}))
+    return Konfiguration(spezifikationen=werte["spezifikationen"], quellen=tuple(werte["quellen"]))
+
+
+@dataclass
+class Ergebnis:
+    anforderungen: int = 0
+    befunde: list[str] = field(default_factory=list)
+    oft_bericht: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return not self.befunde
+
+
+def _unter(pfad: str, ordner: str) -> bool:
+    ordner = ordner.strip("/").replace("\\", "/")
+    return pfad.replace("\\", "/").lstrip("./").startswith(ordner + "/")
+
+
+# [impl->req~vollstaendig-gelesen~1]
+def vergleiche_eingelesen(erwartet: set[str], elemente: list[oft.Element], spezifikationen: str) -> list[str]:
+    gelesen = {e.kennung for e in elemente if _unter(e.quelldatei, spezifikationen)}
+    befunde = [
+        f"OpenFastTrace hat die Anforderung {k} nicht eingelesen (Format in der Spezifikation prüfen)"
+        for k in sorted(erwartet - gelesen)
+    ]
+    befunde += [
+        f"OpenFastTrace hat {k} eingelesen, das in keinem Requirement-Block steht" for k in sorted(gelesen - erwartet)
+    ]
+    return befunde
+
+
+# [impl->req~luecke-bricht-ab~1]
+def bewerte_trace(lauf: subprocess.CompletedProcess[str]) -> tuple[bool, str]:
+    """Liefert (ok, Bericht). Wirft OftFehler, wenn OpenFastTrace kein Urteil abgegeben hat."""
+    zeilen = [z for z in lauf.stdout.splitlines() if z.strip()]
+    urteil = next((ZUSAMMENFASSUNG.match(z) for z in reversed(zeilen) if ZUSAMMENFASSUNG.match(z)), None)
+    if urteil is None:
+        raise oft.OftFehler(f"OpenFastTrace hat kein Ergebnis gemeldet (Rückgabewert {lauf.returncode}): {lauf.stderr.strip()}")
+    ok = urteil.group(1) == "ok" and lauf.returncode == 0
+    return ok, "\n".join(zeilen)
+
+
+def pruefe_projekt(wurzel: Path, oft_lauf: OftLauf, html: Path | None = None) -> Ergebnis:
+    konfig = lies_konfiguration(wurzel)
+    ergebnis = Ergebnis()
+
+    anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
+    ergebnis.anforderungen = len(anforderungen)
+    ergebnis.befunde += [str(b) for b in kennungen.pruefe(anforderungen)]
+
+    vorhandene_quellen = [q for q in konfig.quellen if (wurzel / q).exists()]
+
+    aspec = oft_lauf(["trace", "-o", "aspec", *vorhandene_quellen])
+    elemente = oft.lies_aspec(aspec.stdout)
+    ergebnis.befunde += vergleiche_eingelesen(
+        kennungen.erwartete_kennungen(anforderungen), elemente, konfig.spezifikationen
+    )
+
+    klartext = oft_lauf(["trace", "-c", "BLACK_AND_WHITE", "-v", "FAILURE_DETAILS", *vorhandene_quellen])
+    ok, bericht = bewerte_trace(klartext)
+    ergebnis.oft_bericht = bericht
+    if not ok:
+        ergebnis.befunde.append("OpenFastTrace meldet Lücken in der Nachweiskette (Bericht siehe oben)")
+
+    if html is not None:
+        html.parent.mkdir(parents=True, exist_ok=True)
+        oft_lauf(["trace", "-o", "html", "-f", str(html.resolve()), *vorhandene_quellen])
+        if not html.is_file():
+            raise oft.OftFehler(f"HTML-Bericht wurde nicht erzeugt: {html}")
+    return ergebnis

@@ -1,0 +1,6 @@
+# Einstellungen für `python -m nachweis pruefen`.
+[trace]
+# Ordner mit den gültigen OpenSpec-Spezifikationen (lebender Stand, ohne Änderungsvorschläge)
+spezifikationen = "openspec/specs"
+# Alles, was OpenFastTrace einlesen soll: Anforderungen, Umsetzung, Tests
+quellen = ["openspec/specs", "src", "tests"]
