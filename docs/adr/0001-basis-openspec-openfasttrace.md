@@ -18,7 +18,7 @@ Text im Git, Open Source oder günstig, wenig Aufwand für ein kleines Team.
 | **OpenFastTrace** | Feste Kennungen mit Revision; prüft die Kette Anforderung → Umsetzung → Test |
 | **Eigenes Paket `nachweis`** | Prüft Kennungen und Vollständigkeit; erzeugt die Nachweismatrix mit Ergebnissen |
 
-Drei Nachbesserungen gegenüber dem bloßen Einsatz der beiden Werkzeuge:
+Drei Ergänzungen zu den beiden Werkzeugen:
 
 1. OpenSpec kennt keine festen Kennungen (es erkennt Anforderungen am Namen der Überschrift). Deshalb trägt
    jede Anforderung eine OpenFastTrace-Kennung, und die Prüfung setzt das durch.
@@ -31,20 +31,19 @@ Musterprojekt erprobt zu werden. Andere Projekte binden es ein.
 
 ## Betrachtete Alternativen
 
+Stand der Angaben: Dezember 2026.
+
 | Alternative | Warum nicht |
 |---|---|
-| StrictDoc | Stärkste Kundendokumente (PDF, Excel, ReqIF), aber eigenes Format statt Markdown, Testergebnis-Import und Versionsvergleich noch experimentell, sehr hohes Änderungstempo. **Plan B**, wenn ein Kunde ReqIF oder Excel verlangt. |
-| TRLC + LOBSTER | Liest Testergebnisse, zählt einen durchgefallenen Test aber trotzdem als Abdeckung; fehlender Status gilt als „ok“. |
-| Sphinx-Needs | Mächtig, aber schwer; Kundenabgleich (ReqIF) kostenpflichtig. |
+| StrictDoc | Stärkste Kundendokumente (PDF, Excel, ReqIF), aber eigenes Format statt Markdown, Testergebnis-Import und Versionsvergleich noch experimentell, sehr hohes Änderungstempo. Naheliegende Alternative, wenn ein Auftraggeber ReqIF oder Excel verlangt. |
+| TRLC + LOBSTER | Liest Testergebnisse; ein fehlender Teststatus gilt als bestanden und muss für Kundennachweise eigens ausgeschlossen werden ([Schemas](https://github.com/bmw-software-engineering/lobster/blob/main/documentation/schemas.md)). |
+| Sphinx-Needs | Sehr umfangreich, aber aufwendig einzurichten; ReqIF-Austausch nur über eine kostenpflichtige Erweiterung ([Übersicht](https://x-as-code.useblocks.com/reference/index.html)). |
 | GitHub Spec Kit, Kiro, BMAD | Kein Ersatz für OpenSpec als lebender Katalog; Kiro bindet an einen Anbieter. |
-| ReqView, Azure DevOps, Jira + Xray, Polarion | Daten in fremder Datenbank oder hohe Kosten; lohnt erst, wenn ein Kunde es verlangt oder viele ohne Git-Kenntnisse mitschreiben. |
-
-Details, Quellen und Preise: [`docs/recherche/`](../recherche/).
+| ReqView, Azure DevOps, Jira + Xray, Polarion | Kommerzielle Werkzeuge mit eigenem Datenformat oder eigener Datenbank und Lizenzkosten je Nutzer; lohnen sich, wenn ein Auftraggeber es verlangt oder viele ohne Git-Kenntnisse mitschreiben. |
 
 ## Folgen
 
 - Lizenzkosten: keine (OpenSpec MIT, OpenFastTrace GPL-3.0 als eigenständiges Programm).
-- Eigenaufwand (eigene Schätzung, nicht belegt): 10–15 Personentage einmalig, 1–2 je Quartal Pflege.
-- OpenFastTrace 5.0 (geplant Q4 2027) ersetzt das aspec-Format; das Lesen ist an einer Stelle gekapselt.
-- OpenSpec ändert sich schnell (zehn Releases in sechs Wochen bis 12/2026); die Version ist festgelegt
-  und wird bewusst angehoben.
+- Das Austauschformat von OpenFastTrace kann sich mit einer neuen Hauptversion ändern; das Lesen seiner
+  Ausgabe ist deshalb an einer Stelle gekapselt (`oft.lies_aspec`).
+- OpenSpec entwickelt sich schnell; die Version ist festgelegt und wird bewusst angehoben.

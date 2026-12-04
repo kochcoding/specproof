@@ -4,7 +4,7 @@
 
 Die Prüfung (`nachweiskette`) liefert über OpenFastTrace schon die Verknüpfungen: Welche Tests und Belege
 gehören zu welcher Anforderung. Es fehlt, was mit diesen Belegen passiert ist. OpenFastTrace liest keine
-Testergebnisse ein (Recherche vom 04.12.2026, `docs/recherche/`).
+Testergebnisse ein (Stand 04.12.2026, siehe ADR 0001).
 
 ## Goals / Non-Goals
 
@@ -39,10 +39,11 @@ die Dateien sind im Git versioniert und damit nachvollziehbar. Verworfen: YAML (
 
 **Ergebnisregel je Anforderung:** nicht erfüllt, wenn ein gültiger Beleg fehlschlägt; sonst nicht geprüft,
 wenn ein verlangter Beleg fehlt, übersprungen oder veraltet ist; sonst erfüllt. Damit kann ein fehlender
-Status nie zu „erfüllt“ führen (die Falle, die die Recherche bei LOBSTER gefunden hat).
+Status nie zu „erfüllt“ führen.
 
-**Stand aus Git:** Commit und „ungespeicherte Änderungen“ kommen aus `git`; die Baseline-Kennung ist ein
-Aufrufparameter (`--baseline`), Vorgabe ist der nächste Tag.
+**Stand aus Git:** Commit und „nicht committete Änderungen“ kommen aus `git`; der Name der Baseline ist ein
+Aufrufparameter (`--baseline`), Vorgabe ist der jüngste vom aktuellen Commit aus erreichbare Tag
+`baseline/*`.
 
 ## Risks / Trade-offs
 
@@ -50,5 +51,5 @@ Aufrufparameter (`--baseline`), Vorgabe ist der nächste Tag.
   → Abgleich auf den Namen ohne Parameterteil; alle Varianten müssen bestanden haben.
 - [Der Tag steht über einem anderen Test als gemeint] → Die Prüfung meldet Tags, deren Name im
   JUnit-XML nicht vorkommt, als „nicht geprüft“; der Fehler fällt also auf.
-- [OpenFastTrace 5.0 (geplant Q4 2027) ändert das aspec-Format] → Der Generator liest das Format nur an
+- [Eine künftige OpenFastTrace-Version ändert das aspec-Format] → Der Generator liest das Format nur an
   einer Stelle (`oft.lies_aspec`); die Portierung bleibt klein.

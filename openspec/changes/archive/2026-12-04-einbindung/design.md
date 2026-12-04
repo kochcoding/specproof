@@ -21,7 +21,7 @@ in `.txt` nicht; eine Anforderung mit `Needs: meas` ohne Verweis gilt als Lücke
 ## Decisions
 
 **Manuelle Nachweise als erzeugte Verweise.** Die Prüfung schreibt vor dem Aufruf von OpenFastTrace eine
-Datei in den Zwischenspeicher (`.cache/nachweis-trace/manuell.py`) mit je Datensatz einer Zeile
+Datei `manuell.py` in ein temporäres Verzeichnis, mit je Datensatz einer Zeile
 `# [meas~<dateiname>~1->req~<kennung>~<rev>]` und gibt sie OpenFastTrace mit. Die Kennung steht damit
 nur im Datensatz. Verworfen: den Verweis von Hand in den Datensatz schreiben – zwei Stellen, die
 auseinanderlaufen können.
@@ -61,7 +61,7 @@ Spezifikationen, keine JUnit-Dateien und legt eine Beispielanforderung mit `Need
   Ordner darüber. Der lokale Fall läuft in jeder CI dieses Repositorys; der entfernte wird beim ersten
   einbindenden Projekt bestätigt.
 - [Privates Repository: Projekte außerhalb der eigenen GitHub-Organisation kommen nicht an den Baustein]
-  → Entscheidung über die Sichtbarkeit vor dem ersten Release; sonst dort `pip install` mit Zugangsschlüssel.
+  → Entscheidung über die Sichtbarkeit vor dem ersten Release (entschieden: öffentlich, Apache-2.0).
 - [OpenSpec-Validierung braucht Node.js] → Der Baustein richtet Node ein; in anderen CI-Systemen meldet
   `nachweis ci` ein fehlendes `npx` mit Abhilfe.
 - [Kopierte Konventionen veralten] → Versionsangabe im Kopf der Datei; `init` überschreibt sie nicht,

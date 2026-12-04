@@ -45,7 +45,7 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
     """Gründe, warum ein Abnahmeprotokoll nur Entwurf ist. Leer heißt: abnahmefähig."""
     gruende = []
     if s.entwurf:
-        gruende.append("Das Arbeitsverzeichnis enthält ungespeicherte Änderungen.")
+        gruende.append("Das Arbeitsverzeichnis enthält nicht committete Änderungen.")
     if s.baseline == stand.KEINE_BASELINE:
         gruende.append("Es gibt keine Baseline: Der Anforderungsstand ist nicht vom Auftraggeber freigegeben.")
     elif s.baseline not in {b.name for b in gueltig}:
@@ -82,7 +82,7 @@ def freigabe(
     vorige = next((b for b in gueltige_baselines(wurzel, git) if b.name != baseline), None)
     aend = None
     if vorige is not None:
-        aend = aenderungen.vergleiche(staende.lies_stand(git, vorige.name), anforderungen, vorige.name, "dieser Stand")
+        aend = aenderungen.vergleiche(staende.lies_stand(git, vorige.name), anforderungen, vorige.name, s.commit)
     name = "freigabe-" + baseline.replace("/", "-") + ".html"
     datei = dokumente.schreibe_freigabe(anforderungen, s, baseline, konfig.projekt, ordner / name, aend)
     return datei, s, aend

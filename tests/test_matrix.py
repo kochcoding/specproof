@@ -18,7 +18,6 @@ def abdeckung(name: str, passend: bool = True, art: str = "utest") -> oft.Abdeck
     return oft.Abdeckung(art, name, "1", passend)
 
 
-
 def ergebnis(name: str, status: str) -> junit.TestErgebnis:
     return junit.TestErgebnis(name, status, "2026-12-04", "tests.x")
 
@@ -75,7 +74,7 @@ def test_test_ohne_ergebnis_ist_nicht_geprueft():
 
 # [utest~test_ein_test_ohne_ergebnis_neben_bestandenem_ist_nicht_geprueft~1->req~ergebnis-fehlt~1]
 def test_ein_test_ohne_ergebnis_neben_bestandenem_ist_nicht_geprueft():
-    # Gefunden durch die Gegenprobe: Ein zweiter, bestandener Test darf ein fehlendes Ergebnis nicht verdecken.
+    # Ein zweiter, bestandener Test darf ein fehlendes Ergebnis nicht verdecken.
     z = eine_zeile(
         anforderung("req~a~1"),
         element("req~a~1", ("utest",), abdeckung("test_gut"), abdeckung("test_fehlt")),

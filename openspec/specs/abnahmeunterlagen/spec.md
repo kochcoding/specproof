@@ -23,8 +23,8 @@ Needs: impl, utest
 - **WHEN** es eine frühere Baseline mit gültigem Freigabedatensatz gibt
 - **THEN** enthält das Dokument zusätzlich die Änderungen gegenüber dieser Baseline
 
-#### Scenario: Ungespeicherte Änderungen
-- **WHEN** das Arbeitsverzeichnis ungespeicherte Änderungen hat
+#### Scenario: Nicht committete Änderungen
+- **WHEN** das Arbeitsverzeichnis nicht committete Änderungen hat
 - **THEN** trägt das Dokument sichtbar den Vermerk „Entwurf – nicht freigabefähig“
 
 ### Requirement: Baseline nur mit belegter Freigabe
@@ -96,7 +96,7 @@ Needs: impl, utest
 - **THEN** wird im selben Lauf die Nachweismatrix geschrieben, und beide nennen denselben Commit und Zeitpunkt
 
 ### Requirement: Kein abnahmefähiges Protokoll ohne sauberen, freigegebenen Stand
-Das Abnahmeprotokoll SHALL sichtbar den Vermerk „Entwurf – nicht abnahmefähig“ tragen, wenn das Arbeitsverzeichnis ungespeicherte Änderungen hat oder die genannte Baseline keinen gültigen Freigabedatensatz hat.
+Das Abnahmeprotokoll SHALL sichtbar den Vermerk „Entwurf – nicht abnahmefähig“ tragen, wenn das Arbeitsverzeichnis nicht committete Änderungen hat oder die genannte Baseline keinen gültigen Freigabedatensatz hat.
 
 `req~abnahme-vorbehalt~1`
 

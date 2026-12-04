@@ -17,6 +17,6 @@
 - [x] 3.2 Ausgabe als HTML (druckfertig) und CSV mit Zusammenfassung – Tests für `req~matrix-ausgabe~1`, `pytest` grün
 - [x] 3.3 Befehl `python -m nachweis matrix` und Aufruf in der CI; die Matrix des Repositorys selbst wird als Artefakt hochgeladen – CI-Lauf grün, Artefakt vorhanden
 
-## Workflow follow-up
+## Abschluss
 
 - Im selben PR nach der Umsetzung archivieren (`openspec archive nachweisgenerator`): Die Anforderungen gehen nach `openspec/specs/nachweismatrix/` über, und die Prüfung verlangt ab dann ihre Belege. So ist `main` nie in einem Zustand, in dem gültige Anforderungen unbelegt sind.

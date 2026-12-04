@@ -1,13 +1,30 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "nachweis"
 dynamic = ["version"]
-description = "Nachweiskette: Anforderungen (OpenSpec) mit OpenFastTrace-Kennungen prüfen und belegen"
+description = "Anforderungen nachweisen: Nachweiskette mit OpenSpec und OpenFastTrace, Nachweismatrix, Freigabedokument, Änderungs- und Abnahmeprotokoll"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "kochcoding" }]
 requires-python = ">=3.11"
 dependencies = []
+keywords = ["anforderungen", "nachweis", "abnahme", "requirements", "traceability", "openspec", "openfasttrace"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Natural Language :: German",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.urls]
+Repository = "https://github.com/kochcoding/requirementManagement"
+Changelog = "https://github.com/kochcoding/requirementManagement/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

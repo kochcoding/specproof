@@ -70,7 +70,7 @@ def paket_fuer(system: str, maschine: str) -> Paket:
     except KeyError:
         raise OftFehler(
             f"Für {system}/{maschine} gibt es kein OpenFastTrace-Paket. "
-            "Setze NACHWEIS_OFT auf ein vorhandenes Programm."
+            "Abhilfe: NACHWEIS_OFT auf ein vorhandenes OpenFastTrace-Programm setzen."
         ) from None
 
 

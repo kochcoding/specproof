@@ -21,6 +21,6 @@
 - [x] 4.2 Probe ohne Software: `init --ohne-code` in einem leeren Git-Repository, ein Messprotokoll ablegen, `pruefen` und `abnahme --streng` grün – Integrationstest
 - [x] 4.3 `README.md`: Einbindung (GitHub mit einer Zeile, andere CI mit einem Befehl) und Release-Ablauf – `python -m nachweis ci` grün
 
-## Workflow follow-up
+## Abschluss
 
 - Im selben PR nach der Umsetzung archivieren (`openspec archive einbindung`), damit gültige Anforderungen auf `main` nie unbelegt sind.
