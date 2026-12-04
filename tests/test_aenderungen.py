@@ -1,0 +1,135 @@
+from pathlib import Path
+
+import pytest
+
+from hilfen import anforderung_md, spec_md
+from nachweis import aenderungen, generator, kennungen, staende, stand
+
+DATEI = Path("openspec/specs/x/spec.md")
+
+
+def lies(*bloecke: str) -> list[kennungen.Anforderung]:
+    return kennungen.lies_anforderungen(spec_md(*bloecke), DATEI)
+
+
+ALT = lies(
+    anforderung_md("req~a~1", "A"),
+    anforderung_md("req~b~1", "B"),
+    anforderung_md("req~c~1", "C"),
+)
+
+
+# [utest~test_neu_geaendert_entfallen~1->req~aenderungen-zwischen-staenden~1]
+def test_neu_geaendert_entfallen():
+    neu = lies(
+        anforderung_md("req~a~2", "A", "Das System SHALL etwas anderes tun."),
+        anforderung_md("req~c~1", "C"),
+        anforderung_md("req~d~1", "D"),
+    )
+    a = aenderungen.vergleiche(ALT, neu, "baseline/1.0", "HEAD")
+    assert a.neu == [aenderungen.Eintrag("req~d", "D", revision_neu="1")]
+    assert a.geaendert == [aenderungen.Eintrag("req~a", "A", "1", "2")]
+    assert a.entfallen == [aenderungen.Eintrag("req~b", "B", revision_alt="1")]
+    assert a.text_geaendert == [] and a.unveraendert == 1
+
+
+# [utest~test_umformulierung_ohne_revisionssprung~1->req~revision-ohne-sprung~1]
+def test_umformulierung_ohne_revisionssprung():
+    neu = lies(
+        anforderung_md("req~a~1", "A", "Das System SHALL etwas Bestimmtes tun."),
+        anforderung_md("req~b~1", "B"),
+        anforderung_md("req~c~1", "C"),
+    )
+    a = aenderungen.vergleiche(ALT, neu, "baseline/1.0", "HEAD")
+    assert a.text_geaendert == [aenderungen.Eintrag("req~a", "A", "1", "1")]
+    assert a.geaendert == [] and a.unveraendert == 2
+
+
+# [utest~test_geaenderte_nachweisart_ohne_revisionssprung~1->req~revision-ohne-sprung~1]
+def test_geaenderte_nachweisart_ohne_revisionssprung():
+    neu = lies(
+        anforderung_md("req~a~1", "A", needs="impl, utest, meas"),
+        anforderung_md("req~b~1", "B"),
+        anforderung_md("req~c~1", "C"),
+    )
+    assert [x.kennung for x in aenderungen.vergleiche(ALT, neu, "v", "b").text_geaendert] == ["req~a"]
+
+
+# [utest~test_nur_leerraum_ist_keine_aenderung~1->req~revision-ohne-sprung~1]
+def test_nur_leerraum_ist_keine_aenderung():
+    neu = lies(
+        anforderung_md("req~a~1", "A", "Das System\nSHALL    etwas tun."),
+        anforderung_md("req~b~1", "B"),
+        anforderung_md("req~c~1", "C"),
+    )
+    a = aenderungen.vergleiche(ALT, neu, "baseline/1.0", "HEAD")
+    assert a.leer and a.unveraendert == 3
+
+
+def test_bloecke_ohne_eindeutige_kennung_werden_uebergangen():
+    neu = ALT + kennungen.lies_anforderungen(spec_md("### Requirement: Ohne\nDas System SHALL.\n"), DATEI)
+    assert aenderungen.vergleiche(ALT, neu, "v", "b").leer
+
+
+# [itest~test_aenderungen_zwischen_baseline_und_head~1->req~aenderungen-zwischen-staenden~1]
+def test_aenderungen_zwischen_baseline_und_head(git_repo, tmp_path):
+    git_repo.schreibe(
+        "openspec/specs/x/spec.md",
+        spec_md(anforderung_md("req~a~1", "A"), anforderung_md("req~b~1", "B"), anforderung_md("req~c~1", "C")),
+    )
+    git_repo.commit()
+    git_repo.tag("baseline/1.0")
+    git_repo.schreibe(
+        "openspec/specs/x/spec.md",
+        spec_md(
+            anforderung_md("req~a~2", "A", "Das System SHALL mehr tun."),
+            anforderung_md("req~c~1", "C", "Das System SHALL etwas anders tun."),
+            anforderung_md("req~d~1", "D"),
+        ),
+    )
+    git_repo.commit()
+
+    a, (html, csv) = generator.aenderungsprotokoll(
+        git_repo.wurzel, stand.git_lauf(git_repo.wurzel), "baseline/1.0", "HEAD", tmp_path / "aus"
+    )
+    assert [x.kennung for x in a.neu] == ["req~d"]
+    assert [(x.kennung, x.revision_alt, x.revision_neu) for x in a.geaendert] == [("req~a", "1", "2")]
+    assert [x.kennung for x in a.entfallen] == ["req~b"]
+    assert [x.kennung for x in a.text_geaendert] == ["req~c"]
+    text = html.read_text(encoding="utf-8")
+    assert "1 → 2" in text and "Text geändert, Revision gleich" in text
+    assert csv.read_text(encoding="utf-8-sig").splitlines()[0] == "Änderung;Kennung;Revision alt;Revision neu;Titel"
+
+
+# [itest~test_vergleich_laesst_arbeitsverzeichnis_unberuehrt~1->req~aenderungen-zwischen-staenden~1]
+def test_vergleich_laesst_arbeitsverzeichnis_unberuehrt(git_repo):
+    datei = git_repo.schreibe("openspec/specs/x/spec.md", spec_md(anforderung_md("req~a~1", "A")))
+    git_repo.commit()
+    git_repo.tag("baseline/1.0")
+    in_arbeit = spec_md(anforderung_md("req~a~2", "A", "Das System SHALL gerade umgebaut werden."))
+    datei.write_text(in_arbeit, encoding="utf-8", newline="\n")
+    vorher = git_repo.git("status", "--porcelain")
+
+    alt = staende.lies_stand(stand.git_lauf(git_repo.wurzel), "baseline/1.0")
+
+    assert [a.kennungen for a in alt] == [("req~a~1",)]
+    assert datei.read_text(encoding="utf-8") == in_arbeit
+    assert git_repo.git("status", "--porcelain") == vorher
+
+
+def test_umgezogener_spezifikationsordner(git_repo):
+    git_repo.schreibe("openspec/specs/x/spec.md", spec_md(anforderung_md("req~a~1", "A")))
+    git_repo.commit()
+    git_repo.git("mv", "openspec/specs", "anforderungen")
+    git_repo.schreibe("nachweis.toml", '[trace]\nspezifikationen = "anforderungen"\n')
+    git_repo.commit()
+    git = stand.git_lauf(git_repo.wurzel)
+    a = aenderungen.vergleiche(staende.lies_stand(git, "HEAD~1"), staende.lies_stand(git, "HEAD"), "HEAD~1", "HEAD")
+    assert a.leer and a.unveraendert == 1
+
+
+def test_unbekannter_stand(git_repo):
+    git_repo.schreibe("README.md", "x")
+    git_repo.commit()
+    with pytest.raises(staende.StandFehler, match="baseline/9.9"):
+        staende.lies_stand(stand.git_lauf(git_repo.wurzel), "baseline/9.9")

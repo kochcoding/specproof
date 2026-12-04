@@ -1,10 +1,10 @@
-"""Erzeugt die Nachweismatrix eines Projekts aus Spezifikationen, OpenFastTrace, JUnit und Nachweisdatensätzen."""
+"""Erzeugt Nachweismatrix, Freigabedokument, Änderungsprotokoll und Abnahmeprotokoll eines Projekts."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from . import ausgabe, junit, kennungen, manuell, matrix, oft, pruefung, stand
+from . import aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, oft, pruefung, staende, stand
 
 
 def erzeuge(
@@ -33,3 +33,64 @@ def schreibe(m: matrix.Matrix, ordner: Path, titel: str) -> tuple[Path, Path]:
     ausgabe.schreibe_html(m, html_datei, titel)
     ausgabe.schreibe_csv(m, csv_datei)
     return html_datei, csv_datei
+
+
+def gueltige_baselines(wurzel: Path, git: stand.GitLauf) -> list[freigaben.Baseline]:
+    konfig = pruefung.lies_konfiguration(wurzel)
+    return freigaben.gueltige(freigaben.baselines(git), freigaben.lies(wurzel / konfig.freigaben))
+
+
+# [impl->req~abnahme-vorbehalt~1]
+def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
+    """Gründe, warum ein Abnahmeprotokoll nur Entwurf ist. Leer heißt: abnahmefähig."""
+    gruende = []
+    if s.entwurf:
+        gruende.append("Das Arbeitsverzeichnis enthält ungespeicherte Änderungen.")
+    if s.baseline == stand.KEINE_BASELINE:
+        gruende.append("Es gibt keine Baseline: Der Anforderungsstand ist nicht vom Auftraggeber freigegeben.")
+    elif s.baseline not in {b.name for b in gueltig}:
+        gruende.append(f"Die Baseline {s.baseline} hat keinen gültigen Freigabedatensatz.")
+    return gruende
+
+
+# [impl->req~abnahmeprotokoll~1]
+def abnahme(
+    wurzel: Path,
+    oft_lauf: pruefung.OftLauf,
+    git: stand.GitLauf,
+    ordner: Path,
+    junit_dateien: list[Path] | None = None,
+    baseline: str | None = None,
+) -> tuple[matrix.Matrix, list[str], list[Path]]:
+    """Schreibt Nachweismatrix und Abnahmeprotokoll aus EINEM Lauf, also mit demselben Stand."""
+    konfig = pruefung.lies_konfiguration(wurzel)
+    m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline)
+    gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git))
+    html_datei, csv_datei = schreibe(m, ordner, konfig.titel)
+    protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / "abnahmeprotokoll.html", html_datei.name)
+    return m, gruende, [protokoll, html_datei, csv_datei]
+
+
+# [impl->req~freigabe-dokument~1]
+def freigabe(
+    wurzel: Path, git: stand.GitLauf, baseline: str, ordner: Path
+) -> tuple[Path, stand.Stand, aenderungen.Aenderungen | None]:
+    """Freigabedokument für den aktuellen Stand; mit Änderungen gegenüber der jüngsten freigegebenen Baseline."""
+    konfig = pruefung.lies_konfiguration(wurzel)
+    anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
+    s = stand.ermittle(git, baseline)
+    vorige = next((b for b in gueltige_baselines(wurzel, git) if b.name != baseline), None)
+    aend = None
+    if vorige is not None:
+        aend = aenderungen.vergleiche(staende.lies_stand(git, vorige.name), anforderungen, vorige.name, "dieser Stand")
+    name = "freigabe-" + baseline.replace("/", "-") + ".html"
+    datei = dokumente.schreibe_freigabe(anforderungen, s, baseline, konfig.projekt, ordner / name, aend)
+    return datei, s, aend
+
+
+def aenderungsprotokoll(
+    wurzel: Path, git: stand.GitLauf, von: str, bis: str, ordner: Path
+) -> tuple[aenderungen.Aenderungen, tuple[Path, Path]]:
+    konfig = pruefung.lies_konfiguration(wurzel)
+    a = aenderungen.vergleiche(staende.lies_stand(git, von), staende.lies_stand(git, bis), von, bis)
+    return a, dokumente.schreibe_aenderungen(a, ordner, konfig.projekt)

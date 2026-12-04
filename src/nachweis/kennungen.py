@@ -27,6 +27,12 @@ class Anforderung:
     titel: str
     kennungen: tuple[str, ...]
     hat_needs: bool
+    text: str = ""  # Block ohne Überschrift und ohne Kennungszeile: Text, Needs, Szenarien
+
+    @property
+    def faehigkeit(self) -> str:
+        """Name der Fähigkeit (Ordner der spec.md)."""
+        return self.datei.parent.name
 
 
 @dataclass(frozen=True)
@@ -58,19 +64,21 @@ def lies_anforderungen(text: str, datei: Path) -> list[Anforderung]:
                     titel=aktuell["titel"],
                     kennungen=tuple(aktuell["kennungen"]),
                     hat_needs=aktuell["needs"],
+                    text=re.sub(r"\n{3,}", "\n\n", "\n".join(aktuell["zeilen"]).strip("\n")),
                 )
             )
 
     for nummer, zeile in enumerate(text.splitlines(), start=1):
-        if ZAUN.match(zeile):
-            im_codeblock = not im_codeblock
-            continue
-        if im_codeblock:
+        if ZAUN.match(zeile) or im_codeblock:
+            if ZAUN.match(zeile):
+                im_codeblock = not im_codeblock
+            if aktuell is not None:
+                aktuell["zeilen"].append(zeile)
             continue
         treffer = ANFORDERUNG.match(zeile)
         if treffer:
             abschliessen()
-            aktuell = {"zeile": nummer, "titel": treffer.group(1), "kennungen": [], "needs": False}
+            aktuell = {"zeile": nummer, "titel": treffer.group(1), "kennungen": [], "needs": False, "zeilen": []}
             continue
         if NAECHSTE_UEBERSCHRIFT.match(zeile):
             abschliessen()
@@ -78,8 +86,11 @@ def lies_anforderungen(text: str, datei: Path) -> list[Anforderung]:
             continue
         if aktuell is None:
             continue
-        for typ, name, revision in KENNUNG.findall(zeile):
+        gefunden = KENNUNG.findall(zeile)
+        for typ, name, revision in gefunden:
             aktuell["kennungen"].append(f"{typ}~{name}~{revision}")
+        if not gefunden:
+            aktuell["zeilen"].append(zeile.rstrip())
         if NEEDS.match(zeile.strip()):
             aktuell["needs"] = True
     abschliessen()
