@@ -1,0 +1,16 @@
+# Beispiel eines manuellen Nachweises (Messprotokoll). Format: docs/konventionen.md, Abschnitt 5.
+kennung = "req~messgenauigkeit~1"
+methode = "messung"
+version = "v1.1 (a3f9c2e)"
+datum = 2026-12-03
+pruefer = "M. Muster"
+urteil = "bestanden"
+beschreibung = "Referenzthermometer, drei Messpunkte (0 °C, 25 °C, 60 °C), größte Abweichung 0,3 K"
+anhaenge = ["mp-01-messwerte.csv"]
+
+[messwert]
+wert = 0.3
+einheit = "K"
+min = -0.5
+max = 0.5
+

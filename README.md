@@ -10,7 +10,7 @@ Ergebnis** sie nachgewiesen ist.
 |---|---|---|
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Was soll gelten? | Anforderungen im Repository; Änderungen laufen als Vorschlag, der vor dem Code freigegeben wird |
 | [OpenFastTrace](https://github.com/itsallcode/openfasttrace) | Ist alles verknüpft? | Liest Anforderungen, Code und Tests und meldet fehlende Belege |
-| `nachweis` (dieses Repository) | Hat der Beleg bestanden? | Prüft Kennungen und Vollständigkeit; erzeugt die Nachweismatrix (in Arbeit) |
+| `nachweis` (dieses Repository) | Hat der Beleg bestanden? | Prüft Kennungen und Vollständigkeit; erzeugt die Nachweismatrix aus Testergebnissen und manuellen Nachweisen |
 
 ```
 Anforderung (OpenSpec) ──Kennung──▶ Code ──▶ Test
@@ -33,6 +33,7 @@ Voraussetzungen: Python ≥ 3.11, Node.js (für OpenSpec). OpenFastTrace lädt d
 pip install -e ".[test]"
 pytest                                   # Tests
 python -m nachweis pruefen --html ausgabe/trace.html
+pytest --junitxml=ausgabe/junit.xml && python -m nachweis matrix   # Nachweismatrix (HTML + CSV)
 DO_NOT_TRACK=1 npx @fission-ai/openspec@2.3.0 validate --all --strict
 ```
 
@@ -50,7 +51,9 @@ alle Anforderungen gelesen hat und keine Lücke meldet; sonst mit 1 und einer Li
 
 ## Stand
 
-- ✅ Prüfung der Nachweiskette mit 6 eigenen, belegten Anforderungen (`openspec/specs/nachweiskette/`)
-- 📝 Vorschlag zur Freigabe: Nachweisgenerator mit Testergebnissen und manuellen Nachweisen
-  (`openspec/changes/nachweisgenerator/`)
-- ⏳ Danach: Vorlagen für Baseline-Freigabe, Änderungs- und Abnahmeprotokoll; Einbindung in andere Projekte
+- ✅ Prüfung der Nachweiskette (`openspec/specs/nachweiskette/`, 6 Anforderungen)
+- ✅ Nachweismatrix aus JUnit-Ergebnissen und manuellen Nachweisen, mit Versionsstempel, als HTML und CSV
+  (`openspec/specs/nachweismatrix/`, 6 Anforderungen)
+- Alle 12 eigenen Anforderungen sind belegt; die CI erzeugt die Matrix bei jedem Lauf und scheitert, wenn
+  eine nicht erfüllt ist.
+- ⏳ Als Nächstes: Vorlagen für Baseline-Freigabe, Änderungs- und Abnahmeprotokoll; Einbindung in andere Projekte
