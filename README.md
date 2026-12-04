@@ -62,4 +62,6 @@ alle Anforderungen gelesen hat und keine Lücke meldet; sonst mit 1 und einer Li
 - Alle 18 eigenen Anforderungen sind belegt; die CI erzeugt Matrix und Abnahmeprotokoll bei jedem Lauf und
   scheitert, wenn eine Anforderung nicht erfüllt ist. Ablauf von Freigabe bis Abnahme: `docs/konventionen.md`
   Abschnitte 6 und 6a.
-- ⏳ Als Nächstes: wiederverwendbarer CI-Baustein und Einbindung in andere Projekte
+- 📝 Vorschlag zur Freigabe: Einbindung in andere Projekte – `nachweis ci`, GitHub-Baustein, `nachweis init`;
+  schließt die Lücke, dass manuelle Nachweise in der Prüfung nicht zählten (`openspec/changes/einbindung/`)
+- ⏳ Danach: Release `v1.0.0`, erster Einsatz im KI-Betriebssystem
