@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import kennungen, oft
+from . import freigaben, kennungen, oft, stand
+from .dokumente import Projekt
 
 KONFIGDATEI = "nachweis.toml"
 VORGABEN = {
@@ -22,6 +23,7 @@ MATRIX_VORGABEN = {
     "ausgabe": "ausgabe",
     "titel": "Nachweismatrix",
 }
+PROJEKT_VORGABEN = {"name": "", "auftraggeber": "", "auftragnehmer": "", "freigaben": "freigaben"}
 ZUSAMMENFASSUNG = re.compile(r"^(not ok|ok) - \d+ total")
 
 OftLauf = Callable[[list[str]], subprocess.CompletedProcess[str]]
@@ -35,17 +37,21 @@ class Konfiguration:
     nachweise: str = MATRIX_VORGABEN["nachweise"]
     ausgabe: str = MATRIX_VORGABEN["ausgabe"]
     titel: str = MATRIX_VORGABEN["titel"]
+    projekt: Projekt = Projekt()
+    freigaben: str = PROJEKT_VORGABEN["freigaben"]
 
 
 def lies_konfiguration(wurzel: Path) -> Konfiguration:
     werte = dict(VORGABEN)
     matrix = dict(MATRIX_VORGABEN)
+    projekt = dict(PROJEKT_VORGABEN)
     datei = wurzel / KONFIGDATEI
     if datei.is_file():
         with datei.open("rb") as f:
             inhalt = tomllib.load(f)
         werte.update(inhalt.get("trace", {}))
         matrix.update(inhalt.get("matrix", {}))
+        projekt.update(inhalt.get("projekt", {}))
     return Konfiguration(
         spezifikationen=werte["spezifikationen"],
         quellen=tuple(werte["quellen"]),
@@ -53,6 +59,10 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         nachweise=matrix["nachweise"],
         ausgabe=matrix["ausgabe"],
         titel=matrix["titel"],
+        projekt=Projekt(
+            name=str(projekt["name"]), auftraggeber=str(projekt["auftraggeber"]), auftragnehmer=str(projekt["auftragnehmer"])
+        ),
+        freigaben=str(projekt["freigaben"]),
     )
 
 
@@ -100,9 +110,14 @@ def bewerte_trace(lauf: subprocess.CompletedProcess[str]) -> tuple[bool, str]:
     return ok, "\n".join(zeilen)
 
 
-def pruefe_projekt(wurzel: Path, oft_lauf: OftLauf, html: Path | None = None) -> Ergebnis:
+def pruefe_projekt(
+    wurzel: Path, oft_lauf: OftLauf, html: Path | None = None, git: stand.GitLauf | None = None
+) -> Ergebnis:
     konfig = lies_konfiguration(wurzel)
     ergebnis = Ergebnis()
+    git = git or stand.git_lauf(wurzel)
+    # Keine Baseline ohne belegte Freigabe (docs/konventionen.md Abschnitt 6).
+    ergebnis.befunde += freigaben.pruefe(freigaben.baselines(git), freigaben.lies(wurzel / konfig.freigaben))
 
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
     ergebnis.anforderungen = len(anforderungen)

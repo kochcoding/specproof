@@ -82,3 +82,18 @@ def test_sammle_liest_alle_spezifikationen(tmp_path):
         (ordner / "spec.md").write_text(spezifikation(anforderung(name, f"`{kennung}`\n\nNeeds: impl")), encoding="utf-8")
     alle = kennungen.sammle(tmp_path)
     assert kennungen.erwartete_kennungen(alle) == {"req~eins~1", "req~zwei~3"}
+
+
+def test_anforderungstext_ohne_kennungszeile():
+    text = spezifikation(anforderung("A", "`req~a~1`\n\nNeeds: impl, utest"))
+    (a,) = kennungen.lies_anforderungen(text, DATEI)
+    assert a.text.splitlines() == [
+        "Das System SHALL etwas tun.",
+        "",
+        "Needs: impl, utest",
+        "",
+        "#### Scenario: S",
+        "- **WHEN** a",
+        "- **THEN** b",
+    ]
+    assert a.faehigkeit == "beispiel"

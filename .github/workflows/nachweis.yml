@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # Historie und Tags: Prüfung und Matrix brauchen die Baselines
 
       - uses: actions/setup-python@v7
         with:
@@ -38,8 +40,8 @@ jobs:
       - name: Nachweiskette prüfen
         run: python -m nachweis pruefen --html ausgabe/trace.html
 
-      - name: Nachweismatrix erzeugen
-        run: python -m nachweis matrix --streng
+      - name: Nachweismatrix und Abnahmeprotokoll erzeugen
+        run: python -m nachweis abnahme --streng
 
       - name: Berichte ablegen
         if: always()

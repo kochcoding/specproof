@@ -116,11 +116,73 @@ dürfen im Repository bleiben. Veraltete Test-Tags meldet ohnehin `python -m nac
 
 ## 6. Stände und Freigaben
 
-- Ein **Baseline** ist ein vereinbarter, eingefrorener Stand der Anforderungen: Git-Tag
-  `baseline/<x.y>` auf dem Commit, den der Kunde freigegeben hat.
-- Die Freigabe des Kunden (unterschriebenes PDF oder Freigabe-Mail) liegt unter `freigaben/` und nennt
-  Baseline und Commit. Ein Tag ohne Freigabedokument ist keine Baseline.
-- Vorlagen dafür folgen in einem eigenen Änderungsvorschlag.
+Ein **Baseline** ist ein vereinbarter, eingefrorener Stand der Anforderungen: Git-Tag `baseline/<x.y>`
+auf dem Commit, den der Kunde freigegeben hat. **Ein Tag ohne Freigabe ist keine Baseline** – das prüft
+`python -m nachweis pruefen`.
+
+### Ablauf einer Freigabe
+
+1. Auf einem committeten Stand das Freigabedokument erzeugen:
+
+       python -m nachweis freigabe --baseline baseline/1.0
+
+   Es steht in `ausgabe/freigabe-baseline-1.0.html` und führt alle Anforderungen im Wortlaut auf, mit
+   Commit und Unterschriftsfeld. Ab der zweiten Baseline enthält es die Änderungen gegenüber der letzten
+   freigegebenen. Bei ungespeicherten Änderungen trägt es den Vermerk „Entwurf – nicht freigabefähig“.
+2. Der Kunde unterschreibt. Das unterschriebene Dokument (PDF oder Freigabe-Mail) und ein
+   **Freigabedatensatz** kommen per PR nach `freigaben/`.
+3. Ein Mensch setzt den Tag `baseline/1.0` auf den Commit, den Dokument und Datensatz nennen.
+   Das Werkzeug setzt nie Tags.
+
+Freigabedatensatz `freigaben/baseline-1.0.toml` (Beispiel:
+[`tests/daten/freigaben/baseline-1.0.toml`](../tests/daten/freigaben/baseline-1.0.toml)):
+
+    baseline        = "baseline/1.0"                     # Pflicht
+    commit          = "a3f9c2e81b07"                     # Pflicht: freigegebener Commit, mind. 7 Zeichen
+    datum           = 2026-12-10                         # Pflicht
+    freigegeben_von = "M. Muster, Muster GmbH"           # Pflicht
+    dokument        = "baseline-1.0-unterschrieben.pdf"  # Pflicht: liegt neben dem Datensatz
+
+Die Prüfung meldet jeden Tag `baseline/*`, zu dem kein Datensatz vorliegt, dessen Datensatz einen anderen
+Commit nennt (verschobener Tag) oder dessen Dokument fehlt. Ein Datensatz ohne Tag ist kein Befund – das
+ist der Zustand zwischen Unterschrift und Tag.
+
+**Lesezugriff:** `freigaben/` enthält unterschriebene Kundendokumente. Wer das Repository lesen darf,
+sieht sie. Kundenprojekte sind deshalb private Repositories.
+
+### Änderungen nach einer Baseline
+
+    python -m nachweis aenderungen --von baseline/1.0 [--bis HEAD]
+
+Erzeugt `ausgabe/aenderungen.html` und `.csv`: neue, geänderte (Revision alt → neu) und entfallene
+Anforderungen. Gesondert steht **„Text geändert, Revision gleich“**: erlaubt bei reiner Umformulierung,
+aber vor der nächsten Freigabe bewusst ansehen. Zeilenumbrüche und Leerzeichen allein zählen nicht als
+Änderung. Das Arbeitsverzeichnis bleibt dabei unberührt.
+
+## 6a. Abnahme
+
+    python -m nachweis abnahme [--baseline baseline/1.0] [--streng]
+
+Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix – beide nennen denselben
+Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede nicht erfüllte oder nicht
+geprüfte Anforderung als offenen Punkt, eine Tabelle für weitere Mängel (wesentlich / unwesentlich, Frist),
+die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
+
+Es trägt den Vermerk **„Entwurf – nicht abnahmefähig“** mit Grund, wenn ungespeicherte Änderungen bestehen
+oder die Baseline keinen gültigen Freigabedatensatz hat. Für die Abnahme gilt das Protokoll aus der CI
+(Artefakt des Laufs auf dem abzunehmenden Commit).
+
+Die Formulierung der Abnahmeerklärung ist keine Rechtsberatung; vor dem ersten Kundeneinsatz prüfen lassen.
+
+Projektangaben für die Dokumente stehen in `nachweis.toml`:
+
+    [projekt]
+    name          = "Temperaturlogger"
+    auftraggeber  = "Muster GmbH"
+    auftragnehmer = "…"
+    freigaben     = "freigaben"   # Ordner der Freigabedatensätze (Vorgabe)
+
+Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
 
 ## 7. Werkzeuge
 

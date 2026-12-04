@@ -2,6 +2,9 @@
 
     python -m nachweis pruefen [--wurzel PFAD] [--html DATEI]
     python -m nachweis matrix  [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--streng]
+    python -m nachweis abnahme [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--streng]
+    python -m nachweis freigabe --baseline NAME [--wurzel PFAD] [--ausgabe ORDNER]
+    python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis oft [ARGUMENTE ...]     # OpenFastTrace in der festgelegten Version
 
 Rückgabewerte: 0 = in Ordnung, 1 = Befunde (bei matrix nur mit --streng), 2 = Werkzeug- oder Eingabefehler.
@@ -15,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import generator, junit, manuell, matrix, oft, pruefung, stand
+from . import freigaben, generator, junit, manuell, matrix, oft, pruefung, staende, stand
 
 
 def _zwischenspeicher(wurzel: Path) -> Path:
@@ -70,6 +73,74 @@ def _matrix(argumente: argparse.Namespace) -> int:
     return 0
 
 
+def _ordner(argumente: argparse.Namespace, wurzel: Path) -> Path:
+    if argumente.ausgabe:
+        return Path(argumente.ausgabe).resolve()
+    return wurzel / pruefung.lies_konfiguration(wurzel).ausgabe
+
+
+def _oft_lauf(wurzel: Path):
+    programm = oft.hole(_zwischenspeicher(wurzel))
+
+    def lauf(args: list[str]):
+        return oft.fuehre_aus(programm, args, wurzel)
+
+    return lauf
+
+
+def _abnahme(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
+    m, gruende, dateien = generator.abnahme(
+        wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien, argumente.baseline
+    )
+    anzahl = m.anzahl()
+    print(f"Abnahmeprotokoll · Baseline {m.stand.baseline} · Commit {m.stand.commit}")
+    print(", ".join(f"{anzahl[x]} {x}" for x in matrix.ERGEBNISSE) + f" (von {len(m.zeilen)})")
+    if gruende:
+        print("ENTWURF – nicht abnahmefähig:")
+        for g in gruende:
+            print(f"  - {g}")
+    print()
+    for d in dateien:
+        print(d)
+    if argumente.streng and anzahl[matrix.ERFUELLT] != len(m.zeilen):
+        return 1
+    return 0
+
+
+def _freigabe(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel))
+    print(f"Freigabedokument · {argumente.baseline} · Commit {s.commit}" + (" · ENTWURF" if s.entwurf else ""))
+    if aend is not None:
+        print(
+            f"Änderungen gegenüber {aend.von}: {len(aend.neu)} neu, {len(aend.geaendert)} geändert, "
+            f"{len(aend.entfallen)} entfallen, {len(aend.text_geaendert)} Text geändert bei gleicher Revision"
+        )
+    print()
+    print(datei)
+    return 0
+
+
+def _aenderungen(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    a, (html_datei, csv_datei) = generator.aenderungsprotokoll(
+        wurzel, stand.git_lauf(wurzel), argumente.von, argumente.bis, _ordner(argumente, wurzel)
+    )
+    print(
+        f"Änderungsprotokoll {a.von} → {a.bis}: {len(a.neu)} neu, {len(a.geaendert)} geändert, "
+        f"{len(a.entfallen)} entfallen, {len(a.text_geaendert)} Text geändert bei gleicher Revision, "
+        f"{a.unveraendert} unverändert"
+    )
+    for x in a.text_geaendert:
+        print(f"  ! {x.kennung}~{x.revision_neu}: Text geändert, Revision gleich – Bedeutung prüfen")
+    print()
+    print(html_datei)
+    print(csv_datei)
+    return 0
+
+
 def _oft(rest: list[str]) -> int:
     programm = oft.hole(_zwischenspeicher(Path.cwd()))
     return subprocess.run([str(programm), *rest]).returncode
@@ -98,12 +169,34 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--baseline", help="Baseline-Kennung (Vorgabe: letzter Tag baseline/*)")
     m.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn nicht jede Anforderung erfüllt ist")
+    a = unter.add_parser("abnahme", help="Abnahmeprotokoll und Nachweismatrix aus einem Lauf erzeugen")
+    a.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    a.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
+    a.add_argument("--baseline", help="Baseline-Kennung (Vorgabe: letzter Tag baseline/*)")
+    a.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
+    a.add_argument("--streng", action="store_true", help="mit 1 enden, wenn nicht jede Anforderung erfüllt ist")
+    f = unter.add_parser("freigabe", help="Freigabedokument des aktuellen Anforderungsstands erzeugen")
+    f.add_argument("--baseline", required=True, help="Bezeichnung der neuen Baseline, z. B. baseline/1.0")
+    f.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    f.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
+    d = unter.add_parser("aenderungen", help="Änderungsprotokoll zwischen zwei Git-Ständen erzeugen")
+    d.add_argument("--von", required=True, help="älterer Stand, z. B. baseline/1.0")
+    d.add_argument("--bis", default="HEAD", help="neuerer Stand (Vorgabe: HEAD)")
+    d.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    d.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     unter.add_parser("oft", help="OpenFastTrace in der festgelegten Version direkt aufrufen")
     argumente = parser.parse_args(argv)
 
+    befehle = {"pruefen": _pruefen, "matrix": _matrix, "abnahme": _abnahme, "freigabe": _freigabe, "aenderungen": _aenderungen}
     try:
-        return _matrix(argumente) if argumente.befehl == "matrix" else _pruefen(argumente)
-    except (oft.OftFehler, junit.JunitFehler, manuell.ManuellFehler) as fehler:
+        return befehle[argumente.befehl](argumente)
+    except (
+        oft.OftFehler,
+        junit.JunitFehler,
+        manuell.ManuellFehler,
+        freigaben.FreigabeFehler,
+        staende.StandFehler,
+    ) as fehler:
         print(f"Fehler: {fehler}", file=sys.stderr)
         return 2
 

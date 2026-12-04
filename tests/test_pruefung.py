@@ -96,3 +96,12 @@ def test_konfiguration_aus_datei(tmp_path):
     konfig = pruefung.lies_konfiguration(tmp_path)
     assert konfig.quellen == ("anforderungen", "firmware")
     assert konfig.spezifikationen == "openspec/specs"
+
+
+def test_projektangaben_aus_der_konfiguration(tmp_path):
+    (tmp_path / "nachweis.toml").write_text(
+        '[projekt]\nname = "Logger"\nauftraggeber = "Muster GmbH"\nfreigaben = "kunde/freigaben"\n', encoding="utf-8"
+    )
+    konfig = pruefung.lies_konfiguration(tmp_path)
+    assert (konfig.projekt.name, konfig.projekt.auftraggeber, konfig.projekt.auftragnehmer) == ("Logger", "Muster GmbH", "")
+    assert konfig.freigaben == "kunde/freigaben"

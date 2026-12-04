@@ -22,7 +22,10 @@ class Stand:
 
 def git_lauf(wurzel: Path) -> GitLauf:
     def lauf(args: list[str]) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["git", *args], cwd=wurzel, capture_output=True, text=True, encoding="utf-8")
+        try:
+            return subprocess.run(["git", *args], cwd=wurzel, capture_output=True, text=True, encoding="utf-8")
+        except FileNotFoundError:
+            return subprocess.CompletedProcess(["git", *args], 127, "", "git ist nicht installiert")
 
     return lauf
 

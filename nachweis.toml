@@ -13,3 +13,9 @@ junit = ["ausgabe/junit.xml"]
 nachweise = "nachweise"
 ausgabe = "ausgabe"
 titel = "Nachweismatrix requirementManagement"
+
+# Angaben für Freigabedokument und Abnahmeprotokoll (siehe docs/konventionen.md Abschnitt 6a).
+# Fehlende Angaben erscheinen als Leerzeile zum Ausfüllen.
+[projekt]
+name = "requirementManagement"
+freigaben = "freigaben"
