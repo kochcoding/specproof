@@ -91,14 +91,30 @@ _ABSCHNITTE = (
     ("neu", "Neu"),
     ("geaendert", "Geändert"),
     ("entfallen", "Entfallen"),
-    ("text_geaendert", "Text geändert, Revision gleich"),
+    ("text_geaendert", "Text geändert bei gleicher Revision"),
 )
+_ZUSAMMENFASSUNG = {
+    "neu": "neu",
+    "geaendert": "geändert",
+    "entfallen": "entfallen",
+    "text_geaendert": "mit geändertem Text bei gleicher Revision",
+}
+
+
+def _alle(anzahl: int) -> str:
+    return "die <strong>eine Anforderung</strong>" if anzahl == 1 else f"alle <strong>{anzahl} Anforderungen</strong>"
+
+
+def _alle_erfuellt(anzahl: int) -> str:
+    if anzahl == 1:
+        return "die Anforderung ist erfüllt"
+    return f"alle {anzahl} Anforderungen sind erfüllt" if anzahl else "es gibt keine Anforderungen"
 
 
 def _aenderungen_teile(a: Aenderungen, ueberschrift: str = "h2") -> list[str]:
     teile = [
         f"<p>Von <code>{e(a.von)}</code> bis <code>{e(a.bis)}</code>: "
-        + ", ".join(f"{len(getattr(a, feld))} {name.lower()}" for feld, name in _ABSCHNITTE)
+        + ", ".join(f"{len(getattr(a, feld))} {_ZUSAMMENFASSUNG[feld]}" for feld, _ in _ABSCHNITTE)
         + f", {a.unveraendert} unverändert.</p>"
     ]
     for feld, name in _ABSCHNITTE:
@@ -156,10 +172,10 @@ def schreibe_freigabe(
 
     teile = [f"<h1>{e(titel)}</h1>"]
     if stand.entwurf:
-        teile.append(_vermerk(ENTWURF_FREIGABE, ["Das Arbeitsverzeichnis enthält ungespeicherte Änderungen."]))
+        teile.append(_vermerk(ENTWURF_FREIGABE, ["Das Arbeitsverzeichnis enthält nicht committete Änderungen."]))
     teile.append(_kopf(projekt, [("Baseline", baseline), ("Commit", stand.commit), ("Erstellt", stand.zeitpunkt)]))
     teile.append(
-        f"<p>Dieses Dokument führt alle <strong>{len(gueltig)} Anforderungen</strong> des Stands <code>{e(stand.commit)}</code> "
+        f"<p>Dieses Dokument führt {_alle(len(gueltig))} des Stands <code>{e(stand.commit)}</code> "
         "im Wortlaut auf. Maßgeblich ist der Text im Repository zu diesem Commit.</p>"
     )
     teile.append("<h2>Inhalt</h2><ul>")
@@ -184,7 +200,7 @@ def schreibe_freigabe(
 
     teile.append(
         f'<section class="erklaerung" id="freigabe"><h2>Freigabe</h2><p>Der Auftraggeber gibt den oben aufgeführten '
-        f"Anforderungsstand ({len(gueltig)} Anforderungen, Commit <code>{e(stand.commit)}</code>) als Baseline "
+        f"Anforderungsstand ({kennungen.anzahl_text(len(gueltig))}, Commit <code>{e(stand.commit)}</code>) als Baseline "
         f"<code>{e(baseline)}</code> frei.</p>"
         f'<div class="unterschriften">{_unterschrift("Auftraggeber")}</div></section>'
     )
@@ -215,7 +231,7 @@ def schreibe_abnahme(
     teile.append(
         f"<p>Grundlage ist die Nachweismatrix <code>{e(matrix_datei)}</code> aus demselben Lauf "
         f"(Commit <code>{e(s.commit)}</code>, erstellt {e(s.zeitpunkt)}).</p>"
-        f'<div class="summe"><strong>{len(m.zeilen)} Anforderungen:</strong> '
+        f'<div class="summe"><strong>{kennungen.anzahl_text(len(m.zeilen))}:</strong> '
         + "".join(f'<span class="{_klasse(x)}">{anzahl[x]} {e(x)}</span>' for x in ERGEBNISSE)
         + "</div>"
     )
@@ -231,7 +247,7 @@ def schreibe_abnahme(
         ]
         teile.append("</tbody></table>")
     else:
-        teile.append(f"<p>Keine – alle {len(m.zeilen)} Anforderungen sind erfüllt.</p>")
+        teile.append(f"<p>Keine – {_alle_erfuellt(len(m.zeilen))}.</p>")
 
     teile.append(
         "<h2>Weitere Mängel</h2><table><thead><tr><th>Nr.</th><th>Beschreibung</th><th>Einstufung</th>"

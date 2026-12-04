@@ -1,7 +1,9 @@
 # Konventionen
 
-Verbindlich für jedes Projekt, das dieses Werkzeug nutzt. Die Prüfung `python -m nachweis pruefen` setzt
-die Regeln 1 bis 4 durch.
+Verbindlich für jedes Projekt, das dieses Werkzeug nutzt. `python -m nachweis pruefen` setzt Kennung,
+`Needs:`-Zeile und Eindeutigkeit (Abschnitt 2), die Verknüpfungen (Abschnitte 4 und 5) und die
+Baseline-Regel (Abschnitt 7) durch; die Struktur aus Abschnitt 1 prüft `openspec validate --strict`.
+`python -m nachweis ci` führt beides aus.
 
 ## 1. Anforderungen schreiben (OpenSpec)
 
@@ -18,12 +20,12 @@ die Regeln 1 bis 4 durch.
 
 Direkt unter dem SHALL-Satz, jeweils auf eigener Zeile:
 
-    ### Requirement: Kein Modell-Schlüssel am Arbeitsplatz
-    Sobald ein Server verbunden ist, SHALL am Arbeitsplatz kein Modell-Schlüssel liegen.
+    ### Requirement: Alarm bei Übertemperatur
+    Wenn die gemessene Temperatur 28 °C überschreitet, SHALL das Gerät einen Alarm auslösen.
 
-    `req~modell-schluessel~1`
+    `req~alarm~1`
 
-    Needs: impl, utest, negtest
+    Needs: impl, utest
 
 - **Kennung** = `typ~kurzname~revision`. Typ ist `req`. Kurzname klein, ohne Umlaute, mit Bindestrichen,
   im ganzen Repository eindeutig. Die Kennung steht in Backticks, sonst stellt Markdown die Tilden als
@@ -38,11 +40,11 @@ Direkt unter dem SHALL-Satz, jeweils auf eigener Zeile:
 | `itest` | Integrations- oder Systemtest | wie `utest` |
 | `negtest` | Negativtest: schlägt an, wenn der Schutz fehlt | wie `utest` |
 | `insp` | Inspektion (Sichtprüfung, Review, Checkliste) | Nachweisdatensatz |
-| `meas` | Messung | Nachweisdatensatz mit Messwert und Grenzen |
+| `meas` | Messung | Nachweisdatensatz, optional mit Messwert und Grenzen |
 | `demo` | Demonstration im Gebrauch | Nachweisdatensatz |
 | `anal` | Analyse (Berechnung, Simulation, Modell) | Nachweisdatensatz |
 
-Projekte ohne Software verlangen typischerweise nur `insp`, `meas` und `demo`.
+Projekte ohne Software verlangen typischerweise nur `insp`, `meas`, `demo` und `anal`.
 
 ## 3. Revision
 
@@ -56,12 +58,12 @@ Projekte ohne Software verlangen typischerweise nur `insp`, `meas` und `demo`.
 
 - Umsetzung, als Kommentar über der Stelle:
 
-      # [impl->req~modell-schluessel~1]
+      # [impl->req~alarm~1]
 
 - Test, als Kommentar **direkt über der Testfunktion**, in der langen Form mit dem Testnamen:
 
-      # [utest~test_kein_schluessel_mit_server~1->req~modell-schluessel~1]
-      def test_kein_schluessel_mit_server(): ...
+      # [utest~test_alarm_ueber_28_grad~1->req~alarm~1]
+      def test_alarm_ueber_28_grad(): ...
 
   Der Name im Tag muss dem Testnamen entsprechen, den der Testrahmen ins JUnit-XML schreibt. Daran ordnet
   der Nachweisgenerator das Ergebnis zu.
@@ -88,6 +90,8 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
     max = 0.5
 
 - Fehlt eine Pflichtangabe, bricht `python -m nachweis matrix` mit Datei und fehlender Angabe ab.
+- `beschreibung`, `anhaenge` und `[messwert]` dienen der Nachvollziehbarkeit. Das Werkzeug wertet nur das
+  `urteil` aus und vergleicht den Messwert nicht mit den Grenzen.
 - Ein Datensatz zu einer älteren Revision gilt als **veraltet** und zählt nicht.
 - Die Methode bestimmt die Nachweisart: inspektion → `insp`, messung → `meas`, demonstration → `demo`,
   analyse → `anal`.
@@ -95,7 +99,7 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
   Anforderung mit `Needs: meas` ist mit einem passenden Messprotokoll verknüpft, ohne Code und Tests.
   (OpenFastTrace sieht die Datensätze nicht; `python -m nachweis` gibt ihm dafür erzeugte Verweise mit.)
 
-## 5a. Nachweismatrix
+## 6. Nachweismatrix
 
     python -m nachweis matrix [--junit ausgabe/junit.xml] [--baseline baseline/1.0] [--streng]
 
@@ -112,15 +116,15 @@ Ergebnis je Anforderung:
 | **erfüllt** | sonst |
 
 Die Matrix nennt Baseline, geprüften Commit und Erstellungszeitpunkt. Hat das Arbeitsverzeichnis
-ungespeicherte Änderungen, trägt sie den Vermerk **„Entwurf – nicht abnahmefähig“**.
+nicht committete Änderungen, trägt sie den Vermerk **„Entwurf – nicht abnahmefähig“**.
 
 Veraltete Belege (zu einer älteren Revision) zählen nicht, blockieren aber auch nicht: Alte Messprotokolle
 dürfen im Repository bleiben. Veraltete Test-Tags meldet ohnehin `python -m nachweis pruefen`.
 
-## 6. Stände und Freigaben
+## 7. Stände und Freigaben
 
-Ein **Baseline** ist ein vereinbarter, eingefrorener Stand der Anforderungen: Git-Tag `baseline/<x.y>`
-auf dem Commit, den der Kunde freigegeben hat. **Ein Tag ohne Freigabe ist keine Baseline** – das prüft
+Eine **Baseline** ist ein vereinbarter, eingefrorener Stand der Anforderungen: Git-Tag `baseline/<x.y>`
+auf dem Commit, den der Auftraggeber freigegeben hat. **Ein Tag ohne Freigabe ist keine Baseline** – das prüft
 `python -m nachweis pruefen`.
 
 ### Ablauf einer Freigabe
@@ -131,8 +135,8 @@ auf dem Commit, den der Kunde freigegeben hat. **Ein Tag ohne Freigabe ist keine
 
    Es steht in `ausgabe/freigabe-baseline-1.0.html` und führt alle Anforderungen im Wortlaut auf, mit
    Commit und Unterschriftsfeld. Ab der zweiten Baseline enthält es die Änderungen gegenüber der letzten
-   freigegebenen. Bei ungespeicherten Änderungen trägt es den Vermerk „Entwurf – nicht freigabefähig“.
-2. Der Kunde unterschreibt. Das unterschriebene Dokument (PDF oder Freigabe-Mail) und ein
+   freigegebenen. Bei nicht committeten Änderungen trägt es den Vermerk „Entwurf – nicht freigabefähig“.
+2. Der Auftraggeber unterschreibt. Das unterschriebene Dokument (PDF oder Freigabe-Mail) und ein
    **Freigabedatensatz** kommen per PR nach `freigaben/`.
 3. Ein Mensch setzt den Tag `baseline/1.0` auf den Commit, den Dokument und Datensatz nennen.
    Das Werkzeug setzt nie Tags.
@@ -150,19 +154,19 @@ Die Prüfung meldet jeden Tag `baseline/*`, zu dem kein Datensatz vorliegt, dess
 Commit nennt (verschobener Tag) oder dessen Dokument fehlt. Ein Datensatz ohne Tag ist kein Befund – das
 ist der Zustand zwischen Unterschrift und Tag.
 
-**Lesezugriff:** `freigaben/` enthält unterschriebene Kundendokumente. Wer das Repository lesen darf,
-sieht sie. Kundenprojekte sind deshalb private Repositories.
+**Lesezugriff:** `freigaben/` enthält vom Auftraggeber unterschriebene Dokumente. Wer das Repository
+lesen darf, sieht sie. Kundenprojekte sind deshalb private Repositories.
 
 ### Änderungen nach einer Baseline
 
     python -m nachweis aenderungen --von baseline/1.0 [--bis HEAD]
 
 Erzeugt `ausgabe/aenderungen.html` und `.csv`: neue, geänderte (Revision alt → neu) und entfallene
-Anforderungen. Gesondert steht **„Text geändert, Revision gleich“**: erlaubt bei reiner Umformulierung,
+Anforderungen. Gesondert steht **„Text geändert bei gleicher Revision“**: erlaubt bei reiner Umformulierung,
 aber vor der nächsten Freigabe bewusst ansehen. Zeilenumbrüche und Leerzeichen allein zählen nicht als
 Änderung. Das Arbeitsverzeichnis bleibt dabei unberührt.
 
-## 6a. Abnahme
+## 8. Abnahme
 
     python -m nachweis abnahme [--baseline baseline/1.0] [--streng]
 
@@ -171,11 +175,12 @@ Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jed
 geprüfte Anforderung als offenen Punkt, eine Tabelle für weitere Mängel (wesentlich / unwesentlich, Frist),
 die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
 
-Es trägt den Vermerk **„Entwurf – nicht abnahmefähig“** mit Grund, wenn ungespeicherte Änderungen bestehen
+Es trägt den Vermerk **„Entwurf – nicht abnahmefähig“** mit Grund, wenn nicht committete Änderungen bestehen
 oder die Baseline keinen gültigen Freigabedatensatz hat. Für die Abnahme gilt das Protokoll aus der CI
 (Artefakt des Laufs auf dem abzunehmenden Commit).
 
-Die Formulierung der Abnahmeerklärung ist keine Rechtsberatung; vor dem ersten Kundeneinsatz prüfen lassen.
+Die Abnahmeerklärung ist ein Formulierungsvorschlag, keine Rechtsberatung; sie ist gegen den jeweiligen
+Vertrag zu prüfen.
 
 Projektangaben für die Dokumente stehen in `nachweis.toml`:
 
@@ -187,12 +192,15 @@ Projektangaben für die Dokumente stehen in `nachweis.toml`:
 
 Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
 
-## 7. Werkzeuge
+## 9. Werkzeuge
 
 - Der ganze Prüfablauf ist ein Befehl: `python -m nachweis ci` (OpenSpec validieren, Nachweiskette
   prüfen, Abnahmeprotokoll und Nachweismatrix). Er braucht die volle Git-Historie und Node.js (`npx`).
 - OpenSpec wird mit fester Version aufgerufen: `npx @fission-ai/openspec@2.3.0 …`. OpenSpec sendet sonst
   anonyme Nutzungsdaten (Befehlsname, Version); abschalten mit `DO_NOT_TRACK=1`. `python -m nachweis ci`
   setzt das selbst.
-- OpenFastTrace lädt `python -m nachweis` selbst, in der im Code festgelegten Version und mit geprüfter
-  Prüfsumme. Direkter Aufruf: `python -m nachweis oft trace …`.
+- `python -m nachweis` lädt OpenFastTrace beim ersten Aufruf selbst herunter, in der im Code festgelegten
+  Version und mit geprüfter Prüfsumme. Fertige Pakete gibt es für Windows x64, Linux x64 und macOS arm64;
+  auf anderen Plattformen zeigt die Umgebungsvariable `NACHWEIS_OFT` auf ein vorhandenes
+  OpenFastTrace-Programm. `NACHWEIS_CACHE` legt den Ablageort fest (Vorgabe: `.cache/` im Projekt).
+  Direkter Aufruf: `python -m nachweis oft trace …`.

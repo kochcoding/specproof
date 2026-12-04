@@ -10,3 +10,6 @@ __pycache__/
 .pytest_cache/
 build/
 dist/
+# Von KI-Assistenten erzeugte Hilfsdateien (z. B. openspec init)
+.agents/
+.claude/

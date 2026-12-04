@@ -95,7 +95,7 @@ def vergleiche_eingelesen(erwartet: set[str], elemente: list[oft.Element], spezi
         for k in sorted(erwartet - gelesen)
     ]
     befunde += [
-        f"OpenFastTrace hat {k} eingelesen, das in keinem Requirement-Block steht" for k in sorted(gelesen - erwartet)
+        f"OpenFastTrace hat die Kennung {k} eingelesen, die in keinem Requirement-Block steht" for k in sorted(gelesen - erwartet)
     ]
     return befunde
 
@@ -117,7 +117,7 @@ def pruefe_projekt(
     konfig = lies_konfiguration(wurzel)
     ergebnis = Ergebnis()
     git = git or stand.git_lauf(wurzel)
-    # Keine Baseline ohne belegte Freigabe (docs/konventionen.md Abschnitt 6).
+    # Keine Baseline ohne belegte Freigabe (docs/konventionen.md Abschnitt 7).
     ergebnis.befunde += freigaben.pruefe(freigaben.baselines(git), freigaben.lies(wurzel / konfig.freigaben))
 
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)

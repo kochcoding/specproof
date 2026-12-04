@@ -8,7 +8,7 @@
 
 ## 2. Baseline und Freigabe
 
-- [x] 2.1 Format des Freigabedatensatzes in `docs/konventionen.md` Abschnitt 6 beschreiben, Hinweis auf Lesezugriff; Beispiel unter `tests/daten/` – im PR sichtbar
+- [x] 2.1 Format des Freigabedatensatzes in `docs/konventionen.md` Abschnitt 7 beschreiben, Hinweis auf Lesezugriff; Beispiel unter `tests/daten/` – im PR sichtbar
 - [x] 2.2 Prüfung „Baseline nur mit belegter Freigabe“ in `python -m nachweis pruefen` – Tests (`utest` und `itest`) für `req~baseline-belegt~1`
 - [x] 2.3 CI: Checkout mit `fetch-depth: 0`, damit Prüfung und Matrix die Baselines sehen – CI-Lauf grün
 - [x] 2.4 Befehl `python -m nachweis freigabe [--baseline NAME]` mit Inhaltsverzeichnis je Fähigkeit und Änderungen gegenüber der vorigen Baseline – Tests für `req~freigabe-dokument~1`, `python -m nachweis pruefen` grün
@@ -21,9 +21,9 @@
 ## 4. Abnahmeprotokoll
 
 - [x] 4.1 Befehl `python -m nachweis abnahme`: Protokoll und Matrix aus einem Lauf, offene Punkte, Mängelfelder, Abnahmeerklärung, Unterschriften – Tests für `req~abnahmeprotokoll~1`
-- [x] 4.2 Entwurfsvermerk bei ungespeicherten Änderungen oder fehlender Freigabe – Tests für `req~abnahme-vorbehalt~1`
+- [x] 4.2 Entwurfsvermerk bei nicht committeten Änderungen oder fehlender Freigabe – Tests für `req~abnahme-vorbehalt~1`
 - [x] 4.3 Ablauf Freigabe → Tag → Änderung → Abnahme in `README.md` und `docs/konventionen.md` beschreiben – `python -m nachweis pruefen` und `python -m nachweis matrix --streng` grün
 
-## Workflow follow-up
+## Abschluss
 
 - Im selben PR nach der Umsetzung archivieren (`openspec archive abnahmeunterlagen`), damit gültige Anforderungen auf `main` nie unbelegt sind.

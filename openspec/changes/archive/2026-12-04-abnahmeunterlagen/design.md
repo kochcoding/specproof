@@ -10,7 +10,7 @@ ein Mensch, nie das Werkzeug.
 ## Goals / Non-Goals
 
 **Goals:**
-- Jedes Dokument nennt den Commit, aus dem es entstanden ist, und trägt bei ungespeicherten Änderungen
+- Jedes Dokument nennt den Commit, aus dem es entstanden ist, und trägt bei nicht committeten Änderungen
   sichtbar einen Entwurfsvermerk.
 - Die Regel „kein Tag ohne Freigabe“ wird geprüft statt nur beschrieben.
 - Was der Kunde freigibt, ist Wort für Wort der Text aus der Spezifikation.
@@ -61,13 +61,13 @@ bewusst ansehen.
 (Commit, Zeitpunkt). Das Protokoll verweist auf die Matrix und übernimmt deren Zusammenfassung.
 
 **Entwurfsvermerk bei der Abnahme.** Das Protokoll ist „Entwurf – nicht abnahmefähig“, wenn
-ungespeicherte Änderungen bestehen oder die genannte Baseline keinen gültigen Freigabedatensatz hat.
+nicht committete Änderungen bestehen oder die genannte Baseline keinen gültigen Freigabedatensatz hat.
 Es wird trotzdem erzeugt, damit man es vorab durchsehen kann.
 
 **Abnahmeerklärung** mit drei Ankreuzfeldern: „Abnahme erteilt“, „Abnahme erteilt; die aufgeführten Mängel
 werden nachgebessert“, „Abnahme verweigert wegen der aufgeführten wesentlichen Mängel“. Mängel werden als
-„wesentlich“ oder „unwesentlich“ eingestuft. Die Formulierung ist keine Rechtsberatung und vor dem ersten
-Kundeneinsatz zu prüfen.
+„wesentlich“ oder „unwesentlich“ eingestuft. Die Formulierung ist ein Vorschlag, keine Rechtsberatung, und
+gegen den jeweiligen Vertrag zu prüfen.
 
 **Projektangaben** stehen in `nachweis.toml` unter `[projekt]` (`name`, `auftraggeber`, `auftragnehmer`).
 Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.

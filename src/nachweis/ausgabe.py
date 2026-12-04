@@ -6,7 +6,7 @@ import csv
 import html
 from pathlib import Path
 
-from . import __version__
+from . import __version__, kennungen
 from .matrix import ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, Beleg, Matrix, METHODEN
 
 SPALTEN = ["Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis"]
@@ -85,7 +85,7 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
         f"<h1>{e(titel)}</h1>",
     ]
     if s.entwurf:
-        teile.append(f'<div class="entwurf">{ENTWURF}: Das Arbeitsverzeichnis enthält ungespeicherte Änderungen.</div>')
+        teile.append(f'<div class="entwurf">{ENTWURF}: Das Arbeitsverzeichnis enthält nicht committete Änderungen.</div>')
     teile.append(
         '<dl class="kopf">'
         f"<dt>Baseline</dt><dd>{e(s.baseline)}</dd>"
@@ -94,7 +94,7 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
         f"<dt>Erzeugt mit</dt><dd>nachweis {e(__version__)}</dd></dl>"
     )
     teile.append(
-        f'<div class="summe"><strong>{len(matrix.zeilen)} Anforderungen:</strong> '
+        f'<div class="summe"><strong>{kennungen.anzahl_text(len(matrix.zeilen))}:</strong> '
         + "".join(f'<span class="{_klasse(x)}">{anzahl[x]} {e(x)}</span>' for x in ERGEBNISSE)
         + "</div>"
     )

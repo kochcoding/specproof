@@ -68,7 +68,7 @@ def test_nicht_eingelesene_anforderung_wird_gemeldet(projekt):
 # [utest~test_kennung_ausserhalb_eines_blocks_wird_gemeldet~1->req~vollstaendig-gelesen~1]
 def test_kennung_ausserhalb_eines_blocks_wird_gemeldet(projekt):
     ergebnis = pruefung.pruefe_projekt(projekt, falsches_oft(aspec(("a", "1"), ("fremd", "1")), "ok - 3 total", 0))
-    assert ergebnis.befunde == ["OpenFastTrace hat req~fremd~1 eingelesen, das in keinem Requirement-Block steht"]
+    assert ergebnis.befunde == ["OpenFastTrace hat die Kennung req~fremd~1 eingelesen, die in keinem Requirement-Block steht"]
 
 
 # [utest~test_luecke_laesst_pruefung_scheitern~1->req~luecke-bricht-ab~1]

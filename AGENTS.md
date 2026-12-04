@@ -1,6 +1,6 @@
-# Hinweise für KI-Assistenten
+# Regeln für Beiträge
 
-Gilt für jeden Assistenten (Claude Code, Codex, Copilot, …). Menschen lesen zuerst die README.
+Gilt für Menschen und KI-Assistenten (Claude Code, Codex, Copilot, …). Einen Überblick gibt die README.
 
 ## Sprache
 

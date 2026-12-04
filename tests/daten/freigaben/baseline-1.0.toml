@@ -1,4 +1,4 @@
-# Beispiel eines Freigabedatensatzes. Format: docs/konventionen.md, Abschnitt 6.
+# Beispiel eines Freigabedatensatzes. Format: docs/konventionen.md, Abschnitt 7.
 # In einem Projekt liegt er unter freigaben/, daneben das unterschriebene Dokument.
 baseline = "baseline/1.0"
 commit = "a3f9c2e81b07"

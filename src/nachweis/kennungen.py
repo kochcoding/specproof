@@ -45,6 +45,11 @@ class Befund:
         return f"{self.datei.as_posix()}:{self.zeile}: {self.text}"
 
 
+def anzahl_text(anzahl: int) -> str:
+    """„1 Anforderung“ bzw. „n Anforderungen“ für Dokumente und Ausgaben."""
+    return f"{anzahl} Anforderung" if anzahl == 1 else f"{anzahl} Anforderungen"
+
+
 def ohne_revision(kennung: str) -> str:
     """``req~name~3`` -> ``req~name``."""
     return kennung.rsplit("~", 1)[0]

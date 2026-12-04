@@ -25,8 +25,8 @@ def test_sauberer_stand_ohne_entwurf():
     assert s == stand.Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", False)
 
 
-# [utest~test_ungespeicherte_aenderungen_machen_entwurf~1->req~versionsstempel~1]
-def test_ungespeicherte_aenderungen_machen_entwurf():
+# [utest~test_nicht_committete_aenderungen_machen_entwurf~1->req~versionsstempel~1]
+def test_nicht_committete_aenderungen_machen_entwurf():
     assert stand.ermittle(falsches_git(status=" M src/x.py\n"), jetzt=JETZT).entwurf
 
 

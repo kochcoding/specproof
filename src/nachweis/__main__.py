@@ -9,7 +9,7 @@
     python -m nachweis init    [--wurzel PFAD] [--ohne-code]
     python -m nachweis oft [ARGUMENTE ...]     # OpenFastTrace in der festgelegten Version
 
-Rückgabewerte: 0 = in Ordnung, 1 = Befunde (bei matrix nur mit --streng), 2 = Werkzeug- oder Eingabefehler.
+Rückgabewerte: 0 = in Ordnung, 1 = Befunde (bei matrix und abnahme nur mit --streng), 2 = Werkzeug- oder Eingabefehler.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from . import (
     generator,
     grundausstattung,
     junit,
+    kennungen,
     manuell,
     matrix,
     oft,
@@ -51,7 +52,7 @@ def _pruefen(argumente: argparse.Namespace) -> int:
 
     ergebnis = pruefung.pruefe_projekt(wurzel, lauf, Path(argumente.html) if argumente.html else None)
 
-    print(f"OpenFastTrace {oft.VERSION} · {ergebnis.anforderungen} Anforderungen\n")
+    print(f"OpenFastTrace {oft.VERSION} · {kennungen.anzahl_text(ergebnis.anforderungen)}\n")
     if ergebnis.oft_bericht:
         print(ergebnis.oft_bericht + "\n")
     if ergebnis.ok:
@@ -151,7 +152,7 @@ def _aenderungen(argumente: argparse.Namespace) -> int:
         f"{a.unveraendert} unverändert"
     )
     for x in a.text_geaendert:
-        print(f"  ! {x.kennung}~{x.revision_neu}: Text geändert, Revision gleich – Bedeutung prüfen")
+        print(f"  ! {x.kennung}~{x.revision_neu}: Text geändert bei gleicher Revision – Bedeutung prüfen")
     print()
     print(html_datei)
     print(csv_datei)
@@ -216,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     c = unter.add_parser("ci", help="fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll")
     c.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     c.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
-    c.add_argument("--baseline", help="Baseline-Kennung (Vorgabe: letzter Tag baseline/*)")
+    c.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     c.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     i = unter.add_parser("init", help="Grundausstattung in einem Projekt anlegen (überschreibt nichts)")
     i.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
@@ -227,13 +228,13 @@ def main(argv: list[str] | None = None) -> int:
     m = unter.add_parser("matrix", help="Nachweismatrix als HTML und CSV erzeugen")
     m.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     m.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
-    m.add_argument("--baseline", help="Baseline-Kennung (Vorgabe: letzter Tag baseline/*)")
+    m.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     m.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn nicht jede Anforderung erfüllt ist")
     a = unter.add_parser("abnahme", help="Abnahmeprotokoll und Nachweismatrix aus einem Lauf erzeugen")
     a.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     a.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
-    a.add_argument("--baseline", help="Baseline-Kennung (Vorgabe: letzter Tag baseline/*)")
+    a.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     a.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     a.add_argument("--streng", action="store_true", help="mit 1 enden, wenn nicht jede Anforderung erfüllt ist")
     f = unter.add_parser("freigabe", help="Freigabedokument des aktuellen Anforderungsstands erzeugen")

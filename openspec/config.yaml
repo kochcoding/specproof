@@ -15,7 +15,7 @@ rules:
   tasks:
     - Jede Aufgabe, die Code oder Tests schreibt, nennt die Kennungen, die sie belegt.
     - Umsetzung trägt den Tag `[impl->req~kurzname~N]`, ein Test den Tag in der langen Form `[utest~<testname>~1->req~kurzname~N]` direkt über der Testfunktion.
-    - Letzte Aufgabe jeder Gruppe mit Code - `python -m nachweis pruefen` läuft grün.
+    - Letzte Aufgabe jeder Gruppe mit Code – `python -m nachweis pruefen` läuft grün.
 
 operations:
   archive:

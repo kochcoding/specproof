@@ -60,17 +60,17 @@ Needs: impl, utest
 - **THEN** steht die Anforderung als „nicht geprüft“ und der Beleg als „veraltet“ in der Matrix
 
 ### Requirement: Jede Matrix nennt ihren Stand
-Der Generator SHALL jede Nachweismatrix mit Baseline-Kennung, geprüftem Commit und Erstellungszeitpunkt versehen und SHALL sie als „Entwurf – nicht abnahmefähig“ kennzeichnen, wenn das Arbeitsverzeichnis ungespeicherte Änderungen enthält.
+Der Generator SHALL jede Nachweismatrix mit dem Namen der Baseline, dem geprüften Commit und dem Erstellungszeitpunkt versehen und SHALL sie als „Entwurf – nicht abnahmefähig“ kennzeichnen, wenn das Arbeitsverzeichnis nicht committete Änderungen enthält.
 
 `req~versionsstempel~1`
 
 Needs: impl, utest
 
 #### Scenario: Sauberer Stand
-- **WHEN** die Matrix auf einem Commit ohne ungespeicherte Änderungen erzeugt wird
+- **WHEN** die Matrix auf einem Commit ohne nicht committete Änderungen erzeugt wird
 - **THEN** nennt ihr Kopf Baseline, Commit und Zeitpunkt ohne Entwurfsvermerk
 
-#### Scenario: Ungespeicherte Änderungen
+#### Scenario: Nicht committete Änderungen
 - **WHEN** das Arbeitsverzeichnis geänderte Dateien enthält
 - **THEN** trägt die Matrix gut sichtbar den Vermerk „Entwurf – nicht abnahmefähig“
 

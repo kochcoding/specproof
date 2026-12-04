@@ -97,7 +97,7 @@ def test_aenderungen_zwischen_baseline_und_head(git_repo, tmp_path):
     assert [x.kennung for x in a.entfallen] == ["req~b"]
     assert [x.kennung for x in a.text_geaendert] == ["req~c"]
     text = html.read_text(encoding="utf-8")
-    assert "1 → 2" in text and "Text geändert, Revision gleich" in text
+    assert "1 → 2" in text and "Text geändert bei gleicher Revision" in text
     assert csv.read_text(encoding="utf-8-sig").splitlines()[0] == "Änderung;Kennung;Revision alt;Revision neu;Titel"
 
 
