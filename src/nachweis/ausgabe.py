@@ -6,6 +6,7 @@ import csv
 import html
 from pathlib import Path
 
+from . import __version__
 from .matrix import ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, Beleg, Matrix, METHODEN
 
 SPALTEN = ["Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis"]
@@ -72,6 +73,7 @@ def _klasse(ergebnis: str) -> str:
 
 # [impl->req~matrix-ausgabe~1]
 # [impl->req~versionsstempel~1]
+# [impl->req~werkzeugversion-im-dokument~1]
 def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") -> None:
     e = html.escape
     s = matrix.stand
@@ -88,7 +90,8 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
         '<dl class="kopf">'
         f"<dt>Baseline</dt><dd>{e(s.baseline)}</dd>"
         f"<dt>Geprüfter Commit</dt><dd>{e(s.commit)}</dd>"
-        f"<dt>Erstellt</dt><dd>{e(s.zeitpunkt)}</dd></dl>"
+        f"<dt>Erstellt</dt><dd>{e(s.zeitpunkt)}</dd>"
+        f"<dt>Erzeugt mit</dt><dd>nachweis {e(__version__)}</dd></dl>"
     )
     teile.append(
         f'<div class="summe"><strong>{len(matrix.zeilen)} Anforderungen:</strong> '

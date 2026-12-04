@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import re
 import subprocess
+import tempfile
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import freigaben, kennungen, oft, stand
+from . import freigaben, kennungen, manuell, oft, stand
 from .dokumente import Projekt
 
 KONFIGDATEI = "nachweis.toml"
@@ -124,22 +125,35 @@ def pruefe_projekt(
     ergebnis.befunde += [str(b) for b in kennungen.pruefe(anforderungen)]
 
     quellen = vorhandene_quellen(wurzel, konfig)
-
-    aspec = oft_lauf(["trace", "-o", "aspec", *quellen])
-    elemente = oft.lies_aspec(aspec.stdout)
-    ergebnis.befunde += vergleiche_eingelesen(
-        kennungen.erwartete_kennungen(anforderungen), elemente, konfig.spezifikationen
+    nachweisordner = wurzel / konfig.nachweise
+    zeilen = manuell.verweise(
+        manuell.lies(nachweisordner), kennungen.erwartete_kennungen(anforderungen), nachweisordner
     )
 
-    klartext = oft_lauf(["trace", "-c", "BLACK_AND_WHITE", "-v", "FAILURE_DETAILS", *quellen])
-    ok, bericht = bewerte_trace(klartext)
-    ergebnis.oft_bericht = bericht
-    if not ok:
-        ergebnis.befunde.append("OpenFastTrace meldet Lücken in der Nachweiskette (Bericht siehe oben)")
+    with tempfile.TemporaryDirectory(prefix="nachweis-trace-") as verweisordner:
+        if zeilen:
+            # OpenFastTrace sieht die Nachweisdatensätze nicht; die erzeugten Verweise machen sie zu Belegen.
+            (Path(verweisordner) / "manuell.py").write_text(
+                "# Von python -m nachweis erzeugt: Verweise aus den manuellen Nachweisen.\n" + "\n".join(zeilen) + "\n",
+                encoding="utf-8",
+            )
+            quellen = [*quellen, verweisordner]
 
-    if html is not None:
-        html.parent.mkdir(parents=True, exist_ok=True)
-        oft_lauf(["trace", "-o", "html", "-f", str(html.resolve()), *quellen])
-        if not html.is_file():
-            raise oft.OftFehler(f"HTML-Bericht wurde nicht erzeugt: {html}")
+        aspec = oft_lauf(["trace", "-o", "aspec", *quellen])
+        elemente = oft.lies_aspec(aspec.stdout)
+        ergebnis.befunde += vergleiche_eingelesen(
+            kennungen.erwartete_kennungen(anforderungen), elemente, konfig.spezifikationen
+        )
+
+        klartext = oft_lauf(["trace", "-c", "BLACK_AND_WHITE", "-v", "FAILURE_DETAILS", *quellen])
+        ok, bericht = bewerte_trace(klartext)
+        ergebnis.oft_bericht = bericht
+        if not ok:
+            ergebnis.befunde.append("OpenFastTrace meldet Lücken in der Nachweiskette (Bericht siehe oben)")
+
+        if html is not None:
+            html.parent.mkdir(parents=True, exist_ok=True)
+            oft_lauf(["trace", "-o", "html", "-f", str(html.resolve()), *quellen])
+            if not html.is_file():
+                raise oft.OftFehler(f"HTML-Bericht wurde nicht erzeugt: {html}")
     return ergebnis

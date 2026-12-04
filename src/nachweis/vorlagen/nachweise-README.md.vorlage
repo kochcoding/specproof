@@ -1,0 +1,13 @@
+# Manuelle Nachweise
+
+Je Inspektion, Messung, Demonstration oder Analyse eine TOML-Datei in diesem Ordner. Format und Regeln:
+`docs/konventionen.md`, Abschnitt 5.
+
+    kennung = "req~kurzname~1"          # Kennung MIT Revision
+    methode = "messung"                 # inspektion | messung | demonstration | analyse
+    version = "v1.0 (a3f9c2e)"          # geprüfter Stand
+    datum   = 2026-12-03
+    pruefer = "Vorname Nachname"
+    urteil  = "bestanden"               # bestanden | nicht bestanden
+
+Nur echte Prüfungen eintragen: Ein Datensatz ist ein Beleg gegenüber dem Kunden.

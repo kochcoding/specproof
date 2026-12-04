@@ -91,6 +91,9 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
 - Ein Datensatz zu einer älteren Revision gilt als **veraltet** und zählt nicht.
 - Die Methode bestimmt die Nachweisart: inspektion → `insp`, messung → `meas`, demonstration → `demo`,
   analyse → `anal`.
+- Auch die Prüfung zählt einen Datensatz zur **aktuellen** Revision als Beleg seiner Nachweisart: Eine
+  Anforderung mit `Needs: meas` ist mit einem passenden Messprotokoll verknüpft, ohne Code und Tests.
+  (OpenFastTrace sieht die Datensätze nicht; `python -m nachweis` gibt ihm dafür erzeugte Verweise mit.)
 
 ## 5a. Nachweismatrix
 
@@ -186,7 +189,10 @@ Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
 
 ## 7. Werkzeuge
 
+- Der ganze Prüfablauf ist ein Befehl: `python -m nachweis ci` (OpenSpec validieren, Nachweiskette
+  prüfen, Abnahmeprotokoll und Nachweismatrix). Er braucht die volle Git-Historie und Node.js (`npx`).
 - OpenSpec wird mit fester Version aufgerufen: `npx @fission-ai/openspec@2.3.0 …`. OpenSpec sendet sonst
-  anonyme Nutzungsdaten (Befehlsname, Version); abschalten mit `DO_NOT_TRACK=1` (in der CI automatisch aus).
+  anonyme Nutzungsdaten (Befehlsname, Version); abschalten mit `DO_NOT_TRACK=1`. `python -m nachweis ci`
+  setzt das selbst.
 - OpenFastTrace lädt `python -m nachweis` selbst, in der im Code festgelegten Version und mit geprüfter
   Prüfsumme. Direkter Aufruf: `python -m nachweis oft trace …`.

@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  DO_NOT_TRACK: "1"
-  OPENSPEC_TELEMETRY: "0"
-
 jobs:
   pruefen:
     runs-on: ubuntu-latest
@@ -24,29 +20,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-
       - name: Paket installieren
         run: pip install -e ".[test]"
 
       - name: Tests
         run: pytest --junitxml=ausgabe/junit.xml
 
-      - name: OpenSpec-Struktur prüfen
-        run: npx --yes @fission-ai/openspec@2.3.0 validate --all --strict --no-interactive
-
-      - name: Nachweiskette prüfen
-        run: python -m nachweis pruefen --html ausgabe/trace.html
-
-      - name: Nachweismatrix und Abnahmeprotokoll erzeugen
-        run: python -m nachweis abnahme --streng
-
-      - name: Berichte ablegen
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: nachweis-berichte
-          path: ausgabe/
-          if-no-files-found: warn
+      # Derselbe Baustein, den andere Projekte mit kochcoding/requirementManagement/aktion@<version> einbinden.
+      - name: Nachweis (eigener Baustein)
+        if: ${{ !cancelled() }}
+        uses: ./aktion

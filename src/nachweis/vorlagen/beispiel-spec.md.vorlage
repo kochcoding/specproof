@@ -1,0 +1,18 @@
+# beispiel Specification
+
+## Purpose
+
+Beispiel für ein Projekt ohne Software. Ersetzen oder löschen, sobald die eigenen Anforderungen stehen.
+
+## Requirements
+
+### Requirement: Beispiel – Messgenauigkeit
+Das Gerät SHALL die Temperatur auf ±0,5 K genau messen.
+
+`req~beispiel-messgenauigkeit~1`
+
+Needs: meas
+
+#### Scenario: Messung am Referenzpunkt
+- **WHEN** das Gerät bei 25 °C neben einem Referenzthermometer misst
+- **THEN** weicht der Messwert höchstens 0,5 K ab

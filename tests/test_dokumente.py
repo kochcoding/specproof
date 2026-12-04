@@ -154,3 +154,21 @@ def test_freigabe_mit_voriger_baseline_im_echten_repository(git_repo, tmp_path):
     assert a is not None and a.von == "baseline/1.0"
     assert [x.kennung for x in a.geaendert] == ["req~a"] and [x.kennung for x in a.neu] == ["req~b"]
     assert datei.name == "freigabe-baseline-1.1.html" and "Änderungen gegenüber baseline/1.0" in text(datei)
+
+
+# [utest~test_alle_vier_dokumente_nennen_die_werkzeugversion~1->req~werkzeugversion-im-dokument~1]
+def test_alle_vier_dokumente_nennen_die_werkzeugversion(tmp_path):
+    from nachweis import __version__, ausgabe
+
+    stempel = f"<dt>Erzeugt mit</dt><dd>nachweis {__version__}</dd>"
+    a = aenderungen.Aenderungen("baseline/1.0", "HEAD", neu=[aenderungen.Eintrag("req~export", "Export", revision_neu="1")])
+    m = matrix_mit_offenen_punkten()
+    dateien = [
+        dokumente.schreibe_freigabe(DREI, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "freigabe.html"),
+        dokumente.schreibe_aenderungen(a, tmp_path, PROJEKT)[0],
+        dokumente.schreibe_abnahme(m, PROJEKT, [], tmp_path / "abnahme.html", "nachweismatrix.html"),
+    ]
+    ausgabe.schreibe_html(m, tmp_path / "nachweismatrix.html", "Nachweismatrix")
+    dateien.append(tmp_path / "nachweismatrix.html")
+    for datei in dateien:
+        assert stempel in text(datei), datei.name

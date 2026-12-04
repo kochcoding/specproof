@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import kennungen
+from . import __version__, kennungen
 from .aenderungen import Aenderungen
 from .ausgabe import _CSS, _klasse
 from .matrix import ERFUELLT, ERGEBNISSE, Matrix
@@ -57,9 +57,11 @@ def _seite(titel: str, teile: list[str]) -> str:
     )
 
 
+# [impl->req~werkzeugversion-im-dokument~1]
 def _kopf(projekt: Projekt, zeilen: list[tuple[str, str]]) -> str:
     alle = [("Projekt", projekt.name), ("Auftraggeber", projekt.auftraggeber), ("Auftragnehmer", projekt.auftragnehmer)]
     alle += zeilen
+    alle.append(("Erzeugt mit", f"nachweis {__version__}"))
     return '<dl class="kopf">' + "".join(f"<dt>{e(k)}</dt><dd>{_wert(v)}</dd>" for k, v in alle) + "</dl>"
 
 

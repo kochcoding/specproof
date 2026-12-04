@@ -1,0 +1,60 @@
+# GitHub-Baustein: Nachweiskette prüfen, Abnahmeprotokoll und Nachweismatrix erzeugen.
+#
+# Einbinden – nach den Tests des Projekts, die JUnit-XML an die Stelle aus nachweis.toml schreiben:
+#
+#   - uses: actions/checkout@v7
+#     with:
+#       fetch-depth: 0            # Historie und Tags: ohne sie sieht die Prüfung keine Baselines
+#   - …Tests des Projekts…
+#   - uses: kochcoding/requirementManagement/aktion@v1.0.0
+#     if: ${{ !cancelled() }}     # auch nach roten Tests: die Dokumente zeigen, was fehlt
+#
+# Der Baustein installiert das Werkzeug aus seinem eigenen Ordner – also genau in der eingebundenen Version.
+# [impl->req~ci-baustein~1]
+name: Nachweis
+description: Prüft die Nachweiskette und erzeugt Abnahmeprotokoll und Nachweismatrix (requirementManagement).
+
+inputs:
+  wurzel:
+    description: Projektordner, relativ zum Arbeitsverzeichnis
+    default: "."
+  ausgabe:
+    description: Ausgabeordner für die Dokumente, relativ zum Projektordner
+    default: ausgabe
+  artefakt:
+    description: Name des Artefakts mit den Dokumenten
+    default: nachweis-berichte
+  python-version:
+    description: Python-Version für das Werkzeug
+    default: "3.12"
+  node-version:
+    description: Node.js-Version für die OpenSpec-Validierung
+    default: "22"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Werkzeug aus dem Baustein installieren
+      shell: bash
+      run: python -m pip install --quiet "$GITHUB_ACTION_PATH/.."
+
+    - name: Nachweis
+      shell: bash
+      working-directory: ${{ inputs.wurzel }}
+      run: python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}"
+
+    - name: Dokumente ablegen
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artefakt }}
+        path: ${{ inputs.wurzel }}/${{ inputs.ausgabe }}
+        if-no-files-found: warn

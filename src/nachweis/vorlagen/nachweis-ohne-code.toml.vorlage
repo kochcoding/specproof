@@ -1,0 +1,23 @@
+# Einstellungen für python -m nachweis (siehe docs/konventionen.md).
+# Projekt ohne Software: Belege sind Inspektion, Messung, Demonstration und Analyse.
+
+[trace]
+# Ordner mit den gültigen OpenSpec-Spezifikationen (ohne Änderungsvorschläge)
+spezifikationen = "openspec/specs"
+# Kein Code und keine Tests: OpenFastTrace liest nur die Anforderungen
+quellen = ["openspec/specs"]
+
+[matrix]
+# Keine automatischen Tests, also keine JUnit-Dateien
+junit = []
+# Manuelle Nachweise (Inspektion, Messung, Demonstration, Analyse) als TOML
+nachweise = "nachweise"
+ausgabe = "ausgabe"
+titel = "Nachweismatrix"
+
+[projekt]
+# Erscheinen in Freigabedokument und Abnahmeprotokoll; leer = Leerzeile zum Ausfüllen
+name = ""
+auftraggeber = ""
+auftragnehmer = ""
+freigaben = "freigaben"

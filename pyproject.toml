@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nachweis"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Nachweiskette: Anforderungen (OpenSpec) mit OpenFastTrace-Kennungen prüfen und belegen"
 requires-python = ">=3.11"
 dependencies = []
@@ -17,6 +17,13 @@ nachweis = "nachweis.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+# Die Version steht nur in src/nachweis/__init__.py.
+version = { attr = "nachweis.__version__" }
+
+[tool.setuptools.package-data]
+nachweis = ["vorlagen/*.vorlage"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
