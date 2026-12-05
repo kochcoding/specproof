@@ -1,0 +1,95 @@
+"""Das Beispielprojekt spielt die Anleitung durch: in einem frischen Git-Repository, mit den Befehlen aus
+seinem README, bis zur Abnahme ohne Entwurfsvermerk."""
+
+from __future__ import annotations
+
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from hilfen import GitRepo
+from nachweis import kennungen, pruefung
+
+REPO = Path(__file__).resolve().parents[1]
+BEISPIEL = REPO / "beispiel"
+ANLEITUNG = (BEISPIEL / "README.md").read_text(encoding="utf-8")
+
+
+def _umgebung() -> dict[str, str]:
+    umgebung = dict(os.environ)
+    umgebung["PYTHONPATH"] = os.pathsep.join([str(REPO / "src"), umgebung.get("PYTHONPATH", "")]).rstrip(os.pathsep)
+    umgebung.setdefault("NACHWEIS_CACHE", str(REPO / ".cache"))
+    umgebung["DO_NOT_TRACK"] = "1"
+    return umgebung
+
+
+def _befehl(projekt: Path, befehl: str) -> subprocess.CompletedProcess[str]:
+    """Führt einen Python-Befehl aus der Anleitung aus; er muss dort wörtlich stehen."""
+    assert befehl in ANLEITUNG, f"Befehl steht nicht in beispiel/README.md: {befehl}"
+    argumente = befehl.split()
+    assert argumente[0] == "python"
+    return subprocess.run(
+        [sys.executable, *argumente[1:]], cwd=projekt, env=_umgebung(), capture_output=True, text=True, encoding="utf-8"
+    )
+
+
+def _git(repo: GitRepo, befehl: str) -> str:
+    """Git-Befehl aus der Anleitung; die Testhilfe setzt nur Identität und Zeilenenden."""
+    assert befehl in ANLEITUNG, f"Befehl steht nicht in beispiel/README.md: {befehl}"
+    return repo.git(*shlex.split(befehl)[1:])
+
+
+# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~1]
+def test_beispiel_bis_zur_abnahme(tmp_path):
+    projekt = tmp_path / "temperaturlogger"
+    shutil.copytree(BEISPIEL, projekt)
+    repo = GitRepo(projekt)  # entspricht "git init"
+    assert "git init" in ANLEITUNG
+
+    # 1. Stand anlegen
+    _git(repo, "git add -A")
+    _git(repo, 'git commit -m "Anforderungen, Umsetzung und Nachweise"')
+    freigegeben = repo.git("rev-parse", "--short=12", "HEAD").strip()
+    assert "git rev-parse --short=12 HEAD" in ANLEITUNG
+
+    # 2. Tests und Nachweis
+    tests = _befehl(projekt, "python -m pytest --junitxml=ausgabe/junit.xml")
+    assert tests.returncode == 0, tests.stdout + tests.stderr
+    ci = _befehl(projekt, "python -m nachweis ci")
+    assert ci.returncode == 0, ci.stdout + ci.stderr
+    assert "3 erfüllt, 0 nicht erfüllt, 0 nicht geprüft" in ci.stdout
+    assert "keine Baseline" in ci.stdout
+
+    # 3. Freigabe
+    freigabe = _befehl(projekt, "python -m nachweis freigabe --baseline baseline/1.0")
+    assert freigabe.returncode == 0, freigabe.stdout + freigabe.stderr
+    (projekt / "freigaben").mkdir()
+    shutil.copy(projekt / "ausgabe/freigabe-baseline-1.0.html", projekt / "freigaben/baseline-1.0-unterschrieben.html")
+    assert "cp ausgabe/freigabe-baseline-1.0.html freigaben/baseline-1.0-unterschrieben.html" in ANLEITUNG
+    datensatz = ANLEITUNG.split("```toml\n", 1)[1].split("```", 1)[0].replace("<Commit aus Schritt 1>", freigegeben)
+    (projekt / "freigaben/baseline-1.0.toml").write_text(datensatz, encoding="utf-8", newline="\n")
+    _git(repo, "git add -A")
+    _git(repo, 'git commit -m "Freigabe baseline/1.0"')
+    _git(repo, 'git tag -a baseline/1.0 -m "Freigabe baseline/1.0" HEAD~1')
+
+    # 4. Abnahme
+    abnahme = _befehl(projekt, "python -m nachweis ci")
+    assert abnahme.returncode == 0, abnahme.stdout + abnahme.stderr
+    assert "Abnahmeprotokoll · Baseline baseline/1.0" in abnahme.stdout
+    assert "3 erfüllt, 0 nicht erfüllt, 0 nicht geprüft" in abnahme.stdout
+    assert "ENTWURF" not in abnahme.stdout
+    protokoll = (projekt / "ausgabe/abnahmeprotokoll.html").read_text(encoding="utf-8")
+    assert "Entwurf" not in protokoll
+
+
+# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~1]
+def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
+    konfig = pruefung.lies_konfiguration(REPO)
+    assert not any(q == "beispiel" or q.startswith("beispiel/") for q in konfig.quellen)
+    eigene = {k for a in kennungen.sammle(REPO / konfig.spezifikationen) for k in a.kennungen}
+    beispiel = {k for a in kennungen.sammle(BEISPIEL / "openspec/specs") for k in a.kennungen}
+    assert beispiel == {"req~alarm~1", "req~messgenauigkeit~1", "req~typenschild~1"}
+    assert not eigene & beispiel

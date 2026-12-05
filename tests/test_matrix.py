@@ -29,7 +29,7 @@ def nachweis(kennung: str, urteil: str = "bestanden", art: str = "meas") -> manu
 
 
 def eine_zeile(anf, elem, ergebnisse=None, nachweise=()) -> matrix.Zeile:
-    m = matrix.erzeuge([anf], [elem], ergebnisse or {}, list(nachweise), STAND)
+    m = matrix.erzeuge([anf], [elem], junit.Testergebnisse((ergebnisse or {}).values()), list(nachweise), STAND)
     (zeile,) = m.zeilen
     return zeile
 
@@ -172,3 +172,30 @@ def test_anzahl_je_ergebnis():
         ],
     )
     assert m.anzahl() == {matrix.ERFUELLT: 1, matrix.NICHT_ERFUELLT: 0, matrix.NICHT_GEPRUEFT: 1}
+
+
+# [utest~test_mehrdeutiger_verweis_ist_nicht_geprueft~1->req~test-zuordnung~1]
+def test_mehrdeutiger_verweis_ist_nicht_geprueft():
+    ergebnisse = junit.Testergebnisse(
+        [junit.TestErgebnis("test_init", junit.BESTANDEN, "2026-12-04", "tests.a"),
+         junit.TestErgebnis("test_init", junit.BESTANDEN, "2026-12-04", "tests.b")]
+    )
+    m = matrix.erzeuge(
+        [anforderung("req~a~1")], [element("req~a~1", ("impl", "utest"), abdeckung("test_init"))], ergebnisse, [], STAND
+    )
+    (z,) = m.zeilen
+    assert z.ergebnis == matrix.NICHT_GEPRUEFT
+    (b,) = z.belege
+    assert b.ergebnis == matrix.B_MEHRDEUTIG and "tests.a" in b.bezeichnung and "tests.b" in b.bezeichnung
+
+
+# [utest~test_verweis_mit_gruppe_belegt_die_anforderung~1->req~test-zuordnung~1]
+def test_verweis_mit_gruppe_belegt_die_anforderung():
+    ergebnisse = junit.Testergebnisse(
+        [junit.TestErgebnis("Init", junit.BESTANDEN, "2026-12-04", "Zaehler"),
+         junit.TestErgebnis("Init", junit.FEHLGESCHLAGEN, "2026-12-04", "Alarm")]
+    )
+    m = matrix.erzeuge(
+        [anforderung("req~a~1")], [element("req~a~1", ("impl", "utest"), abdeckung("Zaehler.Init"))], ergebnisse, [], STAND
+    )
+    assert m.zeilen[0].ergebnis == matrix.ERFUELLT

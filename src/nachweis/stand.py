@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import datetime as dt
 import subprocess
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from typing import Callable
 
 GitLauf = Callable[[list[str]], subprocess.CompletedProcess[str]]
 KEINE_BASELINE = "keine Baseline"
+HOECHSTENS_GENANNT = 10
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,7 @@ class Stand:
     commit: str
     zeitpunkt: str
     entwurf: bool
+    aenderungen: tuple[str, ...] = ()  # Pfade aus `git status`, sortiert; leer bei sauberem Stand
 
 
 def git_lauf(wurzel: Path) -> GitLauf:
@@ -30,15 +33,43 @@ def git_lauf(wurzel: Path) -> GitLauf:
     return lauf
 
 
+def _pfad(zeile: str) -> str:
+    """Pfad aus einer Zeile von `git status --porcelain`; bei Umbenennung der neue Name."""
+    pfad = zeile[3:].split(" -> ")[-1].strip()
+    if len(pfad) >= 2 and pfad.startswith('"') and pfad.endswith('"'):
+        # Git setzt Pfade mit Sonderzeichen in Anführungszeichen, Bytes als Oktal-Escapes.
+        pfad = codecs.escape_decode(pfad[1:-1].encode("latin-1", "backslashreplace"))[0].decode("utf-8", "replace")
+    return pfad
+
+
 # [impl->req~versionsstempel~1]
+# [impl->req~entwurf-begruendet~1]
 def ermittle(git: GitLauf, baseline: str | None = None, jetzt: dt.datetime | None = None) -> Stand:
     commit_lauf = git(["rev-parse", "--short=12", "HEAD"])
     commit = commit_lauf.stdout.strip() if commit_lauf.returncode == 0 else "unbekannt"
     status = git(["status", "--porcelain"])
+    aenderungen = tuple(sorted(_pfad(z) for z in status.stdout.splitlines() if z.strip())) if status.returncode == 0 else ()
     # Ohne lesbaren Git-Status lässt sich ein sauberer Stand nicht belegen: dann Entwurf.
-    entwurf = status.returncode != 0 or bool(status.stdout.strip()) or commit == "unbekannt"
+    entwurf = status.returncode != 0 or bool(aenderungen) or commit == "unbekannt"
     if baseline is None:
         tag = git(["describe", "--tags", "--abbrev=0", "--match", "baseline/*"])
         baseline = tag.stdout.strip() if tag.returncode == 0 and tag.stdout.strip() else KEINE_BASELINE
     zeitpunkt = (jetzt or dt.datetime.now().astimezone()).isoformat(timespec="seconds")
-    return Stand(baseline=baseline, commit=commit, zeitpunkt=zeitpunkt, entwurf=entwurf)
+    return Stand(baseline=baseline, commit=commit, zeitpunkt=zeitpunkt, entwurf=entwurf, aenderungen=aenderungen)
+
+
+# [impl->req~entwurf-begruendet~1]
+def entwurfsgrund(s: Stand) -> str:
+    """Satz für Dokument und Konsole: warum der Stand ein Entwurf ist, mit bis zu zehn Pfaden."""
+    if not s.aenderungen:
+        if s.commit == "unbekannt":
+            return "Der Stand ist nicht bestimmbar: kein Commit oder kein lesbarer Git-Status."
+        return "Das Arbeitsverzeichnis enthält nicht committete Änderungen."
+    genannt = ", ".join(s.aenderungen[:HOECHSTENS_GENANNT])
+    rest = len(s.aenderungen) - HOECHSTENS_GENANNT
+    if rest > 0:
+        genannt += f" und {rest} weitere"
+    return (
+        f"Das Arbeitsverzeichnis enthält nicht committete Änderungen: {genannt}. "
+        "Abhilfe: committen oder, wenn es Erzeugnisse des Testlaufs sind, in die .gitignore aufnehmen."
+    )

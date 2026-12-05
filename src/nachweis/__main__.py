@@ -64,6 +64,7 @@ def _pruefen(argumente: argparse.Namespace) -> int:
     return 1
 
 
+# [impl->req~entwurf-begruendet~1]
 def _matrix(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     konfig = pruefung.lies_konfiguration(wurzel)
@@ -79,6 +80,8 @@ def _matrix(argumente: argparse.Namespace) -> int:
 
     anzahl = m.anzahl()
     print(f"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}" + (" · ENTWURF" if m.stand.entwurf else ""))
+    if m.stand.entwurf:
+        print(f"  {stand.entwurfsgrund(m.stand)}")
     print(", ".join(f"{anzahl[e]} {e}" for e in matrix.ERGEBNISSE) + f" (von {len(m.zeilen)})")
     for z in m.zeilen:
         if z.ergebnis != matrix.ERFUELLT:
@@ -127,10 +130,13 @@ def _abnahme(argumente: argparse.Namespace) -> int:
     return 0
 
 
+# [impl->req~entwurf-begruendet~1]
 def _freigabe(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel))
     print(f"Freigabedokument · {argumente.baseline} · Commit {s.commit}" + (" · ENTWURF" if s.entwurf else ""))
+    if s.entwurf:
+        print(f"  {stand.entwurfsgrund(s)}")
     if aend is not None:
         print(
             f"Änderungen gegenüber {aend.von}: {len(aend.neu)} neu, {len(aend.geaendert)} geändert, "

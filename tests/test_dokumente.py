@@ -172,3 +172,12 @@ def test_alle_vier_dokumente_nennen_die_werkzeugversion(tmp_path):
     dateien.append(tmp_path / "nachweismatrix.html")
     for datei in dateien:
         assert stempel in text(datei), datei.name
+
+
+# [utest~test_freigabe_und_abnahme_nennen_ursache_des_entwurfs~1->req~entwurf-begruendet~1]
+def test_freigabe_und_abnahme_nennen_ursache_des_entwurfs(tmp_path):
+    s = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("nachweise/mp-02.toml",))
+    t = text(dokumente.schreibe_freigabe(DREI, s, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
+    assert "nachweise/mp-02.toml" in t
+    gruende = generator.vorbehalte(s, [freigaben.Baseline("baseline/1.0", "abc123def456")])
+    assert len(gruende) == 1 and "nachweise/mp-02.toml" in gruende[0]

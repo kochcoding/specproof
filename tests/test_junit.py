@@ -9,6 +9,14 @@ def schreibe(tmp_path, inhalt, name="junit.xml"):
     return datei
 
 
+def suite(*faelle: str) -> str:
+    return "<testsuites><testsuite>" + "".join(faelle) + "</testsuite></testsuites>"
+
+
+def fall(gruppe: str, name: str, ergebnis: str = "") -> str:
+    return f'<testcase classname="{gruppe}" name="{name}">{ergebnis}</testcase>'
+
+
 PYTEST_XML = """<?xml version="1.0" encoding="utf-8"?>
 <testsuites><testsuite name="pytest" timestamp="2026-12-04T17:31:00.123456+01:00">
   <testcase classname="tests.test_a" name="test_gut" time="0.01"/>
@@ -16,46 +24,102 @@ PYTEST_XML = """<?xml version="1.0" encoding="utf-8"?>
   <testcase classname="tests.test_a" name="test_kaputt" time="0.01"><error message="boom"/></testcase>
   <testcase classname="tests.test_a" name="test_aus" time="0.01"><skipped message="später"/></testcase>
   <testcase classname="tests.test_a" name="test_param[a]" time="0.01"/>
-  <testcase classname="tests.test_a" name="test_param[b]" time="0.01"><failure/></testcase>
+  <testcase classname="tests.test_a" name="test_param[b/c]" time="0.01"><failure/></testcase>
 </testsuite></testsuites>"""
 
 
 def test_status_je_test(tmp_path):
     ergebnisse = junit.lies([schreibe(tmp_path, PYTEST_XML)])
-    assert {n: e.status for n, e in ergebnisse.items()} == {
+    assert {e.name: e.status for e in ergebnisse} == {
         "test_gut": junit.BESTANDEN,
         "test_rot": junit.FEHLGESCHLAGEN,
         "test_kaputt": junit.FEHLER,
         "test_aus": junit.UEBERSPRUNGEN,
         "test_param": junit.FEHLGESCHLAGEN,
     }
-    assert ergebnisse["test_gut"].datum == "2026-12-04"
+    assert ergebnisse.finde("test_gut").datum == "2026-12-04"
 
 
-def test_varianten_das_schlechteste_zaehlt(tmp_path):
-    assert junit.lies([schreibe(tmp_path, PYTEST_XML)])["test_param"].status == junit.FEHLGESCHLAGEN
+# [utest~test_pytest_varianten_das_schlechteste_zaehlt~1->req~test-varianten~1]
+def test_pytest_varianten_das_schlechteste_zaehlt(tmp_path):
+    assert junit.lies([schreibe(tmp_path, PYTEST_XML)]).finde("test_param").status == junit.FEHLGESCHLAGEN
+
+
+# [utest~test_parametrisierter_googletest_zaehlt_als_ein_test~1->req~test-varianten~1]
+def test_parametrisierter_googletest_zaehlt_als_ein_test(tmp_path):
+    xml = suite(fall("Inst/FooTest", "DoesBlah/0"), fall("Inst/FooTest", "DoesBlah/kalt"))
+    ergebnisse = junit.lies([schreibe(tmp_path, xml)])
+    assert len(ergebnisse) == 1
+    assert ergebnisse.finde("DoesBlah").status == junit.BESTANDEN
+    assert ergebnisse.finde("FooTest.DoesBlah").status == junit.BESTANDEN
+
+
+# [utest~test_parametrisierter_googletest_eine_variante_rot~1->req~test-varianten~1]
+def test_parametrisierter_googletest_eine_variante_rot(tmp_path):
+    xml = suite(fall("Inst/FooTest", "DoesBlah/0"), fall("Inst/FooTest", "DoesBlah/1", "<failure/>"))
+    assert junit.lies([schreibe(tmp_path, xml)]).finde("DoesBlah").status == junit.FEHLGESCHLAGEN
+
+
+# [utest~test_typisierter_googletest_ist_nicht_mehrdeutig~1->req~test-varianten~1]
+def test_typisierter_googletest_ist_nicht_mehrdeutig(tmp_path):
+    xml = suite(fall("FooTest/0", "Init"), fall("FooTest/1", "Init"), fall("Prefix/FooTest/2", "Init"))
+    treffer = junit.lies([schreibe(tmp_path, xml)]).finde("Init")
+    assert isinstance(treffer, junit.TestErgebnis) and treffer.gruppe == "FooTest"
+
+
+@pytest.mark.parametrize(
+    "gruppe, erwartet",
+    [("Inst/FooTest", "FooTest"), ("FooTest/0", "FooTest"), ("Prefix/FooTest/0", "FooTest"), ("tests.test_a", "tests.test_a")],
+)
+def test_basisgruppe(gruppe, erwartet):
+    assert junit.basisgruppe(gruppe) == erwartet
 
 
 def test_einzelne_testsuite_ohne_huelle(tmp_path):
     xml = '<testsuite name="unity"><testcase classname="test_temp" name="test_alarm"/></testsuite>'
-    assert junit.lies([schreibe(tmp_path, xml)])["test_alarm"].status == junit.BESTANDEN
+    assert junit.lies([schreibe(tmp_path, xml)]).finde("test_alarm").status == junit.BESTANDEN
 
 
-def test_gleicher_name_in_zwei_gruppen_ist_mehrdeutig(tmp_path):
-    xml = (
-        "<testsuites><testsuite>"
-        '<testcase classname="tests.test_a" name="test_x"/><testcase classname="tests.test_b" name="test_x"/>'
-        "</testsuite></testsuites>"
-    )
-    with pytest.raises(junit.JunitFehler, match="nicht eindeutig"):
-        junit.lies([schreibe(tmp_path, xml)])
+# [utest~test_gleichnamige_tests_ohne_verweis_sind_kein_fehler~1->req~test-zuordnung~1]
+def test_gleichnamige_tests_ohne_verweis_sind_kein_fehler(tmp_path):
+    xml = suite(fall("tests.a", "test_init"), fall("tests.b", "test_init"), fall("tests.a", "test_alarm"))
+    ergebnisse = junit.lies([schreibe(tmp_path, xml)])
+    assert len(ergebnisse) == 3
+    assert ergebnisse.finde("test_alarm").status == junit.BESTANDEN
+
+
+# [utest~test_verweis_auf_gleichnamige_tests_ist_mehrdeutig~1->req~test-zuordnung~1]
+def test_verweis_auf_gleichnamige_tests_ist_mehrdeutig(tmp_path):
+    xml = suite(fall("tests.b", "test_init"), fall("tests.a", "test_init"))
+    assert junit.lies([schreibe(tmp_path, xml)]).finde("test_init") == junit.Mehrdeutig(("tests.a", "tests.b"))
+
+
+# [utest~test_verweis_mit_gruppe_waehlt_den_test~1->req~test-zuordnung~1]
+def test_verweis_mit_gruppe_waehlt_den_test(tmp_path):
+    xml = suite(fall("Zaehler", "Init"), fall("Alarm", "Init", "<failure/>"))
+    ergebnisse = junit.lies([schreibe(tmp_path, xml)])
+    assert ergebnisse.finde("Zaehler.Init").status == junit.BESTANDEN
+    assert ergebnisse.finde("Alarm.Init").status == junit.FEHLGESCHLAGEN
+
+
+# [utest~test_verweis_mit_gruppe_ueber_instanzteil~1->req~test-zuordnung~1]
+def test_verweis_mit_gruppe_ueber_instanzteil(tmp_path):
+    xml = suite(fall("Inst/FooTest", "DoesBlah/0"), fall("Anders", "DoesBlah"))
+    ergebnisse = junit.lies([schreibe(tmp_path, xml)])
+    assert ergebnisse.finde("FooTest.DoesBlah").gruppe == "FooTest"
+    assert isinstance(ergebnisse.finde("DoesBlah"), junit.Mehrdeutig)
+
+
+def test_unbekannter_verweis(tmp_path):
+    assert junit.lies([schreibe(tmp_path, suite(fall("a", "test_x")))]).finde("test_y") is None
 
 
 def test_mehrere_dateien(tmp_path):
     a = schreibe(tmp_path, '<testsuite><testcase classname="a" name="test_eins"/></testsuite>', "a.xml")
     b = schreibe(tmp_path, '<testsuite><testcase classname="b" name="test_zwei"><failure/></testcase></testsuite>', "b.xml")
     ergebnisse = junit.lies([a, b])
-    assert ergebnisse["test_eins"].status == junit.BESTANDEN and ergebnisse["test_zwei"].status == junit.FEHLGESCHLAGEN
+    assert ergebnisse.finde("test_eins").status == junit.BESTANDEN
+    assert ergebnisse.finde("test_zwei").status == junit.FEHLGESCHLAGEN
 
 
 def test_unlesbare_datei(tmp_path):
