@@ -84,3 +84,12 @@ def test_html_maskiert_eingaben(tmp_path):
     ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
     assert "<script>" not in text and "&lt;script&gt;" in text
+
+
+# [utest~test_matrix_nennt_ursache_des_entwurfs~1->req~entwurf-begruendet~1]
+def test_matrix_nennt_ursache_des_entwurfs(tmp_path):
+    m = beispiel()
+    m.stand = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("__pycache__/",))
+    ausgabe.schreibe_html(m, tmp_path / "m.html")
+    t = (tmp_path / "m.html").read_text(encoding="utf-8")
+    assert ausgabe.ENTWURF in t and "__pycache__/" in t

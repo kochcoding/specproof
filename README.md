@@ -65,6 +65,13 @@ ein vorhandenes OpenFastTrace-Programm.
 pip install "git+https://github.com/kochcoding/requirementManagement@v1.0.0"
 ```
 
+## Beispiel
+
+[`beispiel/`](beispiel/) ist ein kleines, vollständiges Projekt: ein Temperaturlogger mit je einer
+Anforderung, die durch einen Test, eine Messung und eine Inspektion nachgewiesen wird. Sein README führt
+Schritt für Schritt von den Anforderungen über die Freigabe bis zur Abnahme. Ein Integrationstest spielt
+genau diese Schritte bei jedem CI-Lauf durch.
+
 ## In einem Projekt einbinden
 
 **Grundausstattung** – im Projektordner, nach `openspec init`:

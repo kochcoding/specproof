@@ -1,0 +1,8 @@
+# Inspektionsprotokoll: belegt req~typenschild~1 (Needs: insp)
+kennung = "req~typenschild~1"
+methode = "inspektion"
+version = "Muster 1, SN 0001"
+datum   = 2026-12-03
+pruefer = "M. Muster"
+urteil  = "bestanden"
+beschreibung = "Typenschild auf der Rückseite, geklebt; Hersteller, Typ und Seriennummer lesbar."

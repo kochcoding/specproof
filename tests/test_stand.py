@@ -42,3 +42,29 @@ def test_ohne_git_ist_es_ein_entwurf():
 def test_baseline_vorgegeben_oder_fehlend():
     assert stand.ermittle(falsches_git(), baseline="Lastenheft 2.1", jetzt=JETZT).baseline == "Lastenheft 2.1"
     assert stand.ermittle(falsches_git(tag=None), jetzt=JETZT).baseline == stand.KEINE_BASELINE
+
+
+# [utest~test_entwurf_nennt_liegengebliebene_dateien~1->req~entwurf-begruendet~1]
+def test_entwurf_nennt_liegengebliebene_dateien():
+    s = stand.ermittle(falsches_git(status="?? __pycache__/\n"), jetzt=JETZT)
+    assert s.entwurf and s.aenderungen == ("__pycache__/",)
+    assert "__pycache__/" in stand.entwurfsgrund(s) and ".gitignore" in stand.entwurfsgrund(s)
+
+
+# [utest~test_entwurf_nennt_zehn_pfade_und_zaehlt_den_rest~1->req~entwurf-begruendet~1]
+def test_entwurf_nennt_zehn_pfade_und_zaehlt_den_rest():
+    status = "".join(f"?? datei-{n:02d}.txt\n" for n in range(24, 0, -1))
+    grund = stand.entwurfsgrund(stand.ermittle(falsches_git(status=status), jetzt=JETZT))
+    assert "datei-01.txt" in grund and "datei-10.txt" in grund and "datei-11.txt" not in grund
+    assert "und 14 weitere" in grund
+
+
+# [utest~test_sauberer_stand_ohne_pfadliste~1->req~entwurf-begruendet~1]
+def test_sauberer_stand_ohne_pfadliste():
+    s = stand.ermittle(falsches_git(), jetzt=JETZT)
+    assert not s.entwurf and s.aenderungen == ()
+
+
+def test_umbenennung_und_sonderzeichen_im_pfad():
+    status = 'R  alt.py -> neu.py\n?? "\303\244nderung.txt"\n'
+    assert stand.ermittle(falsches_git(status=status), jetzt=JETZT).aenderungen == ("neu.py", "änderung.txt")

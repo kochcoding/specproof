@@ -1,0 +1,22 @@
+# Einstellungen für python -m nachweis (siehe docs/konventionen.md im Repository des Werkzeugs).
+
+[trace]
+# Ordner mit den gültigen OpenSpec-Spezifikationen (ohne Änderungsvorschläge)
+spezifikationen = "openspec/specs"
+# Alles, was OpenFastTrace nach Verweisen durchsucht: Anforderungen, Umsetzung, Tests
+quellen = ["openspec/specs", "src", "tests"]
+
+[matrix]
+# Testergebnisse als JUnit-XML; die Tests schreiben sie vor `python -m nachweis ci`
+junit = ["ausgabe/junit.xml"]
+# Manuelle Nachweise (Inspektion, Messung, Demonstration, Analyse) als TOML
+nachweise = "nachweise"
+ausgabe = "ausgabe"
+titel = "Nachweismatrix Temperaturlogger"
+
+[projekt]
+# Erscheinen in Freigabedokument und Abnahmeprotokoll
+name = "Temperaturlogger (Beispiel)"
+auftraggeber = "Muster GmbH"
+auftragnehmer = "Beispiel Entwicklung"
+freigaben = "freigaben"

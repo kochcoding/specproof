@@ -1,0 +1,6 @@
+# Erzeugnisse von python -m nachweis
+ausgabe/
+.cache/
+# Erzeugnisse des Testlaufs – sonst ist jeder Stand nach den Tests ein Entwurf
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,14 @@
+# Messprotokoll: belegt req~messgenauigkeit~1 (Needs: meas)
+kennung = "req~messgenauigkeit~1"
+methode = "messung"
+version = "Muster 1, SN 0001"
+datum   = 2026-12-03
+pruefer = "M. Muster"
+urteil  = "bestanden"
+beschreibung = "Klimaschrank bei 0, 20 und 40 °C, Referenzthermometer Klasse A; größte Abweichung bei 40 °C."
+
+[messwert]
+wert = 0.3
+einheit = "K"
+min = -0.5
+max = 0.5

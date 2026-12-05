@@ -12,7 +12,7 @@ from . import __version__, kennungen
 from .aenderungen import Aenderungen
 from .ausgabe import _CSS, _klasse
 from .matrix import ERFUELLT, ERGEBNISSE, Matrix
-from .stand import Stand
+from .stand import Stand, entwurfsgrund
 
 e = html.escape
 
@@ -156,6 +156,7 @@ def schreibe_aenderungen(a: Aenderungen, ordner: Path, projekt: Projekt) -> tupl
 
 
 # [impl->req~freigabe-dokument~1]
+# [impl->req~entwurf-begruendet~1]
 def schreibe_freigabe(
     anforderungen: list[kennungen.Anforderung],
     stand: Stand,
@@ -172,7 +173,7 @@ def schreibe_freigabe(
 
     teile = [f"<h1>{e(titel)}</h1>"]
     if stand.entwurf:
-        teile.append(_vermerk(ENTWURF_FREIGABE, ["Das Arbeitsverzeichnis enthält nicht committete Änderungen."]))
+        teile.append(_vermerk(ENTWURF_FREIGABE, [entwurfsgrund(stand)]))
     teile.append(_kopf(projekt, [("Baseline", baseline), ("Commit", stand.commit), ("Erstellt", stand.zeitpunkt)]))
     teile.append(
         f"<p>Dieses Dokument führt {_alle(len(gueltig))} des Stands <code>{e(stand.commit)}</code> "

@@ -7,6 +7,7 @@ import html
 from pathlib import Path
 
 from . import __version__, kennungen
+from .stand import entwurfsgrund
 from .matrix import ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, Beleg, Matrix, METHODEN
 
 SPALTEN = ["Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis"]
@@ -74,6 +75,7 @@ def _klasse(ergebnis: str) -> str:
 # [impl->req~matrix-ausgabe~1]
 # [impl->req~versionsstempel~1]
 # [impl->req~werkzeugversion-im-dokument~1]
+# [impl->req~entwurf-begruendet~1]
 def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") -> None:
     e = html.escape
     s = matrix.stand
@@ -85,7 +87,7 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
         f"<h1>{e(titel)}</h1>",
     ]
     if s.entwurf:
-        teile.append(f'<div class="entwurf">{ENTWURF}: Das Arbeitsverzeichnis enthält nicht committete Änderungen.</div>')
+        teile.append(f'<div class="entwurf">{ENTWURF}: {e(entwurfsgrund(s))}</div>')
     teile.append(
         '<dl class="kopf">'
         f"<dt>Baseline</dt><dd>{e(s.baseline)}</dd>"

@@ -3,7 +3,8 @@
 Ergebnisregel je Anforderung:
 1. **nicht erfüllt**, wenn ein gültiger Beleg fehlgeschlagen ist;
 2. sonst **nicht geprüft**, wenn
-   - ein verknüpfter Test kein Ergebnis hat oder übersprungen wurde – auch wenn ein anderer bestanden hat,
+   - ein verknüpfter Test kein Ergebnis hat, übersprungen wurde oder sein Verweis mehrdeutig ist – auch wenn ein
+     anderer bestanden hat,
    - für eine verlangte Nachweisart kein bestandener, gültiger Beleg vorliegt, oder
    - gar keine Nachweisart außer der Umsetzung verlangt ist;
 3. sonst **erfüllt**.
@@ -41,6 +42,7 @@ B_DURCHGEFALLEN = "nicht bestanden"
 B_KEIN_ERGEBNIS = "kein Ergebnis"
 B_UEBERSPRUNGEN = "übersprungen"
 B_VERALTET = "veraltet"
+B_MEHRDEUTIG = "mehrdeutig"
 
 
 @dataclass(frozen=True)
@@ -88,12 +90,15 @@ _JUNIT_ZU_BELEG = {
 
 # [impl->req~ergebnis-durchgefallen~1]
 # [impl->req~ergebnis-fehlt~1]
-def _automatischer_beleg(abdeckung: oft.Abdeckung, ergebnisse: dict[str, junit.TestErgebnis], stand: Stand) -> Beleg:
+# [impl->req~test-zuordnung~1]
+def _automatischer_beleg(abdeckung: oft.Abdeckung, ergebnisse: junit.Testergebnisse, stand: Stand) -> Beleg:
     if not abdeckung.passende_revision:
         return Beleg(abdeckung.art, abdeckung.name, B_VERALTET)
-    test = ergebnisse.get(abdeckung.name)
+    test = ergebnisse.finde(abdeckung.name)
     if test is None:
         return Beleg(abdeckung.art, abdeckung.name, B_KEIN_ERGEBNIS)
+    if isinstance(test, junit.Mehrdeutig):
+        return Beleg(abdeckung.art, f"{abdeckung.name} (Gruppen: {', '.join(test.gruppen)})", B_MEHRDEUTIG)
     return Beleg(abdeckung.art, abdeckung.name, _JUNIT_ZU_BELEG[test.status], version=stand.commit, datum=test.datum)
 
 
@@ -107,10 +112,11 @@ def _manueller_beleg(nachweis: manuell.ManuellerNachweis, kennung: str) -> Beleg
 
 # [impl->req~ergebnis-durchgefallen~1]
 # [impl->req~ergebnis-fehlt~1]
+# [impl->req~test-zuordnung~1]
 def bewerte(verlangt: tuple[str, ...], belege: tuple[Beleg, ...]) -> str:
     if any(b.gueltig and b.ergebnis == B_DURCHGEFALLEN for b in belege):
         return NICHT_ERFUELLT
-    if any(b.ergebnis in (B_KEIN_ERGEBNIS, B_UEBERSPRUNGEN) for b in belege):
+    if any(b.ergebnis in (B_KEIN_ERGEBNIS, B_UEBERSPRUNGEN, B_MEHRDEUTIG) for b in belege):
         return NICHT_GEPRUEFT
     if not verlangt:
         return NICHT_GEPRUEFT
@@ -123,7 +129,7 @@ def bewerte(verlangt: tuple[str, ...], belege: tuple[Beleg, ...]) -> str:
 def erzeuge(
     anforderungen: list[kennungen.Anforderung],
     elemente: list[oft.Element],
-    ergebnisse: dict[str, junit.TestErgebnis],
+    ergebnisse: junit.Testergebnisse,
     nachweise: list[manuell.ManuellerNachweis],
     stand: Stand,
 ) -> Matrix:

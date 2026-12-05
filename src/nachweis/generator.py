@@ -41,11 +41,12 @@ def gueltige_baselines(wurzel: Path, git: stand.GitLauf) -> list[freigaben.Basel
 
 
 # [impl->req~abnahme-vorbehalt~1]
+# [impl->req~entwurf-begruendet~1]
 def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
     """Gründe, warum ein Abnahmeprotokoll nur Entwurf ist. Leer heißt: abnahmefähig."""
     gruende = []
     if s.entwurf:
-        gruende.append("Das Arbeitsverzeichnis enthält nicht committete Änderungen.")
+        gruende.append(stand.entwurfsgrund(s))
     if s.baseline == stand.KEINE_BASELINE:
         gruende.append("Es gibt keine Baseline: Der Anforderungsstand ist nicht vom Auftraggeber freigegeben.")
     elif s.baseline not in {b.name for b in gueltig}:

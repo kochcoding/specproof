@@ -69,6 +69,26 @@ Projekte ohne Software verlangen typischerweise nur `insp`, `meas`, `demo` und `
   der Nachweisgenerator das Ergebnis zu.
 - Das Kommentarzeichen richtet sich nach der Sprache (`//` in C, C++, TypeScript).
 
+### Testnamen und Zuordnung
+
+- Der Name im Tag nennt den Test (`name` im JUnit-XML) oder seine Gruppe und den Test (`classname.name`).
+  Bei GoogleTest ist die Gruppe die Testgruppe:
+
+      // [utest~Zaehler.Init~1->req~zaehler~1]
+      TEST(Zaehler, Init) { … }
+
+- Gleichnamige Tests ohne Verweis stören nicht. Nennt ein Verweis ohne Gruppe einen Namen, der in mehreren
+  Gruppen vorkommt, steht der Beleg als **„mehrdeutig“** mit den Gruppen in der Matrix, und die Anforderung
+  ist „nicht geprüft“. Abhilfe: die Gruppe mitnennen. Bei pytest ist die Gruppe der Modulpfad, etwa
+  `tests.test_alarm.test_init`.
+- Varianten eines Tests zählen als ein Test; das schlechteste Ergebnis zählt. Das gilt für pytest-Parameter
+  (`test_x[a]` → `test_x`), parametrisierte GoogleTest-Tests (`Inst/FooTest.DoesBlah/0` →
+  `FooTest.DoesBlah`) und typisierte (`FooTest/0` → `FooTest`). Grenze: Typisierte GoogleTest-Tests mit selbst
+  vergebenem Typnamen (`FooTest/Int`) erscheinen unter der Gruppe `Int`.
+- Ein Testname, auf den ein Verweis zielt, besteht aus Buchstaben, Ziffern, Unterstrich, Bindestrich und
+  Punkt. Schreibt ein Testrahmen Freitext-Namen mit Leerzeichen ins JUnit-XML, braucht der belegende Test
+  einen Namen in dieser Form. Was der Testrahmen schreibt, steht im JUnit-XML.
+
 ## 5. Manuelle Nachweise
 
 Inspektion, Messung, Demonstration und Analyse werden als je eine TOML-Datei unter `nachweise/` abgelegt
@@ -112,11 +132,14 @@ Ergebnis je Anforderung:
 | Ergebnis | Wann |
 |---|---|
 | **nicht erfüllt** | ein gültiger Beleg ist durchgefallen (Test fehlgeschlagen oder Fehler, Urteil „nicht bestanden“) |
-| **nicht geprüft** | ein verknüpfter Test hat kein Ergebnis oder wurde übersprungen (auch wenn ein anderer bestanden hat); oder für eine verlangte Nachweisart fehlt ein bestandener, gültiger Beleg; oder es ist gar keine Nachweisart außer `impl` verlangt |
+| **nicht geprüft** | ein verknüpfter Test hat kein Ergebnis, wurde übersprungen oder sein Verweis ist mehrdeutig (auch wenn ein anderer bestanden hat); oder für eine verlangte Nachweisart fehlt ein bestandener, gültiger Beleg; oder es ist gar keine Nachweisart außer `impl` verlangt |
 | **erfüllt** | sonst |
 
 Die Matrix nennt Baseline, geprüften Commit und Erstellungszeitpunkt. Hat das Arbeitsverzeichnis
-nicht committete Änderungen, trägt sie den Vermerk **„Entwurf – nicht abnahmefähig“**.
+nicht committete Änderungen, trägt sie den Vermerk **„Entwurf – nicht abnahmefähig“** und nennt bis zu zehn
+betroffene Pfade. Auch nicht versionierte Dateien zählen, denn ein nicht eingechecktes Messprotokoll ändert
+das Ergebnis. Was der Testlauf liegen lässt (etwa `__pycache__/` oder `build/`), gehört deshalb in die
+`.gitignore` des Projekts.
 
 Veraltete Belege (zu einer älteren Revision) zählen nicht, blockieren aber auch nicht: Alte Messprotokolle
 dürfen im Repository bleiben. Veraltete Test-Tags meldet ohnehin `python -m nachweis pruefen`.
