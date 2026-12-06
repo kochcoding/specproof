@@ -119,11 +119,11 @@ Needs: impl, utest
 - **THEN** steht im Kopf „erzeugt mit nachweis“ und die Version aus dem Paket
 
 ### Requirement: Beispielprojekt belegt die Anleitung
-`req~beispielprojekt~2`
+`req~beispielprojekt~3`
 
 Verbindlichkeit: MUST
 
-Das Repository enthält ein Beispielprojekt im Format mit Zeile `Verbindlichkeit:` mit je einer Anforderung mit automatischem Test, Messung, Inspektion, begründeter Abweichung und ohne Umsetzung, und ein Integrationstest spielt damit den Ablauf aus dem README in einem frischen Git-Repository durch.
+Das Repository enthält ein Beispielprojekt im Format mit Zeile `Verbindlichkeit:` mit je einer Anforderung mit automatischem Test, Messung, Inspektion, begründeter Abweichung und ohne Umsetzung, und ein Integrationstest spielt damit den Ablauf aus dem README in einem frischen Git-Repository durch, einschließlich eines Mutationslaufs mit mutmut.
 
 Needs: itest
 
@@ -134,6 +134,10 @@ Needs: itest
 #### Scenario: Ablauf bis zur Abnahme
 - **WHEN** der Integrationstest das Beispiel mit Tests, `python -m nachweis ci`, Freigabedokument, Freigabedatensatz und Tag `baseline/1.0` durchspielt
 - **THEN** endet `python -m nachweis ci` mit 0, und das Abnahmeprotokoll zur Baseline `baseline/1.0` trägt keinen Entwurfsvermerk und nennt drei erfüllte Anforderungen, eine begründete Abweichung und eine optionale Anforderung
+
+#### Scenario: Mutationslauf
+- **WHEN** der Integrationstest im Beispiel mutmut und danach `python -m nachweis mutation` aufruft und den Vermerk committet
+- **THEN** endet der Befehl mit 0, und die Matrix des nächsten Laufs von `python -m nachweis ci` nennt bei der Anforderung mit automatischem Test einen gültigen Vermerk mit der Zuordnung „gesamte Testsuite“
 
 #### Scenario: Export
 - **WHEN** der Integrationstest nach der Abnahme `python -m nachweis export` aufruft

@@ -85,6 +85,7 @@ class Zeile:
     stufe: str = kennungen.ALTE_STUFE
     verlauf: tuple[Beleg, ...] = ()  # ältere Datensätze derselben Methode; zählen nicht
     intern: bool = False
+    mutation: str = ""  # Hinweis aus dem Mutationsvermerk; ändert das Ergebnis nicht
 
     @property
     def offen(self) -> bool:

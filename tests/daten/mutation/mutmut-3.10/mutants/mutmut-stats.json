@@ -1,0 +1,50 @@
+{
+    "tests_by_mangled_function_name": {
+        "temperaturlogger.x_alarm": [
+            "tests/test_temperaturlogger.py::test_alarm_ueber_28_grad",
+            "tests/test_temperaturlogger.py::test_logger_erfasst",
+            "tests/test_temperaturlogger.py::test_kein_alarm_genau_bei_28_grad"
+        ],
+        "temperaturlogger.x_mittelwert": [
+            "tests/test_temperaturlogger.py::test_mittelwert"
+        ],
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse": [
+            "tests/test_temperaturlogger.py::test_logger_erfasst"
+        ],
+        "temperaturlogger.x\u01c1Logger\u01c1__init__": [
+            "tests/test_temperaturlogger.py::test_logger_erfasst"
+        ]
+    },
+    "duration_by_test": {
+        "tests/test_temperaturlogger.py::test_alarm_ueber_28_grad": 0.00030640000477433205,
+        "tests/test_temperaturlogger.py::test_kein_alarm_genau_bei_28_grad": 0.0003181002102792263,
+        "tests/test_temperaturlogger.py::test_mittelwert": 0.00029380014166235924,
+        "tests/test_temperaturlogger.py::test_logger_erfasst": 0.0008833999745547771
+    },
+    "stats_time": 0.40625,
+    "function_hashes": {
+        "temperaturlogger.x_alarm": "d9caa3aba009",
+        "temperaturlogger.x_mittelwert": "86a2d6d035fd",
+        "temperaturlogger.x\u01c1Logger\u01c1__init__": "e372258ef767",
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse": "e81e77355cd8"
+    },
+    "function_dependencies": {
+        "temperaturlogger.x_alarm": [
+            "temperaturlogger.x\u01c1Logger\u01c1erfasse"
+        ]
+    },
+    "config_fingerprint": {
+        "test_execution": "2e38e77b22c3",
+        "test_selection": "2e38e77b22c3",
+        "timeout": "d3052321fdc3",
+        "type_check": "2e38e77b22c3",
+        "mutant_generation": "2e38e77b22c3"
+    },
+    "watched_file_hashes": {
+        "pyproject.toml": "b2e2b0ed209e"
+    },
+    "git_commit": null,
+    "test_file_hashes": {
+        "tests/test_temperaturlogger.py": "53a4bc59b783"
+    }
+}

@@ -29,7 +29,7 @@ def lies_csv(datei):
         return list(csv.reader(f, delimiter=";"))
 
 
-# [utest~test_html_und_csv_mit_denselben_zeilen~1->req~matrix-ausgabe~2]
+# [utest~test_html_und_csv_mit_denselben_zeilen~1->req~matrix-ausgabe~3]
 def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     m = beispiel()
     ausgabe.schreibe_html(m, tmp_path / "m.html")
@@ -39,7 +39,7 @@ def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     assert [z[0] for z in zeilen[1:]] == ["req~alarm", "req~messung", "req~export"]
     assert zeilen[1] == [
         "req~alarm", "2", "Alarm über 28 °C", "Test", "Test: test_alarm – bestanden", "abc123def456", "2026-12-04", "erfüllt",
-        "MUST", "",
+        "MUST", "", "",
     ]
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
     for kennung in ("req~alarm", "req~messung", "req~export"):
@@ -47,7 +47,7 @@ def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     assert "Messung: mp-01.toml – nicht bestanden (M. Muster)" in text
 
 
-# [utest~test_csv_oeffnet_in_excel~1->req~matrix-ausgabe~2]
+# [utest~test_csv_oeffnet_in_excel~1->req~matrix-ausgabe~3]
 def test_csv_oeffnet_in_excel(tmp_path):
     ausgabe.schreibe_csv(beispiel(), tmp_path / "m.csv")
     roh = (tmp_path / "m.csv").read_bytes()
@@ -55,7 +55,7 @@ def test_csv_oeffnet_in_excel(tmp_path):
     assert b";" in roh.splitlines()[0]
 
 
-# [utest~test_zusammenfassung_oben~1->req~matrix-ausgabe~2]
+# [utest~test_zusammenfassung_oben~1->req~matrix-ausgabe~3]
 def test_zusammenfassung_oben(tmp_path):
     ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -120,18 +120,18 @@ def mit_stufen() -> matrix.Matrix:
     return m
 
 
-# [utest~test_bisherige_spalten_bleiben_vorn~1->req~matrix-ausgabe~2]
+# [utest~test_bisherige_spalten_bleiben_vorn~1->req~matrix-ausgabe~3]
 def test_bisherige_spalten_bleiben_vorn(tmp_path):
     ausgabe.schreibe_csv(mit_stufen(), tmp_path / "m.csv")
     kopf, *zeilen = lies_csv(tmp_path / "m.csv")
-    assert kopf[:8] == SPALTEN_1_0 and kopf[8:] == ["Verbindlichkeit", "Verlauf"]
+    assert kopf[:8] == SPALTEN_1_0 and kopf[8:10] == ["Verbindlichkeit", "Verlauf"] and kopf[10:] == ["Mutation"]
     nach_kennung = {z[0]: z for z in zeilen}
     assert nach_kennung["req~iphone"][7:9] == ["begründet nicht umgesetzt", "SHOULD"]
     assert "Funktion X fehlt" in nach_kennung["req~iphone"][4]
     assert nach_kennung["req~genau"][9] == "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden"
 
 
-# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~matrix-ausgabe~2]
+# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~matrix-ausgabe~3]
 def test_zusammenfassung_mit_allen_fuenf_ergebnissen(tmp_path):
     ausgabe.schreibe_html(mit_stufen(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")

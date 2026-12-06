@@ -1,3 +1,6 @@
 # Von python -m nachweis erzeugt
 ausgabe/
 .cache/
+# Arbeitskopien der Mutationswerkzeuge (mutmut, StrykerJS)
+mutants/
+.stryker-tmp/

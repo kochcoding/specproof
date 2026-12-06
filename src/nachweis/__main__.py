@@ -8,6 +8,7 @@
     python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER]
     python -m nachweis validiere [--wurzel PFAD]   # OpenSpec in fester Version, streng, Stufen-Warnung übergangen
+    python -m nachweis mutation [--wurzel PFAD] [--bericht DATEI ...] [--mutmut ORDNER ...] [--vermerk DATEI]
     python -m nachweis init    [--wurzel PFAD] [--ohne-code]
     python -m nachweis oft [ARGUMENTE ...]     # OpenFastTrace in der festgelegten Version
 
@@ -32,13 +33,17 @@ from . import (
     kennungen,
     manuell,
     matrix,
+    mutation,
     oft,
     pruefung,
     staende,
     stand,
 )
 
-FEHLER = (oft.OftFehler, junit.JunitFehler, manuell.ManuellFehler, freigaben.FreigabeFehler, staende.StandFehler)
+FEHLER = (
+    oft.OftFehler, junit.JunitFehler, manuell.ManuellFehler, freigaben.FreigabeFehler, staende.StandFehler,
+    mutation.MutationFehler,
+)
 
 
 def _zwischenspeicher(wurzel: Path) -> Path:
@@ -103,9 +108,13 @@ def _ordner(argumente: argparse.Namespace, wurzel: Path) -> Path:
 
 
 def _oft_lauf(wurzel: Path):
-    programm = oft.hole(_zwischenspeicher(wurzel))
+    """OpenFastTrace erst beim ersten Aufruf holen: Ein Eingabefehler bricht so vor dem Herunterladen ab."""
+    programm: Path | None = None
 
     def lauf(args: list[str]):
+        nonlocal programm
+        if programm is None:
+            programm = oft.hole(_zwischenspeicher(wurzel))
         return oft.fuehre_aus(programm, args, wurzel)
 
     return lauf
@@ -124,6 +133,8 @@ def _abnahme(argumente: argparse.Namespace) -> int:
         print("ENTWURF – nicht abnahmefähig:")
         for g in gruende:
             print(f"  - {g}")
+    for h in m.hinweise:
+        print(f"  Hinweis: {h}")
     print()
     for d in dateien:
         print(d)
@@ -146,6 +157,8 @@ def _export(argumente: argparse.Namespace) -> int:
         print("ENTWURF – nicht abnahmefähig:")
         for g in gruende:
             print(f"  - {g}")
+    for h in m.hinweise:
+        print(f"  Hinweis: {h}")
     print()
     for d in dateien:
         print(d)
@@ -214,6 +227,41 @@ def _ci(argumente: argparse.Namespace) -> int:
     )
 
 
+# [impl->req~mutation-vermerk~1]
+# [impl->req~mutation-ohne-mutanten~1]
+# [impl->req~mutation-stand~1]
+def _mutation(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    lauf = generator.mutationsvermerk(
+        wurzel,
+        _oft_lauf(wurzel),
+        stand.git_lauf(wurzel),
+        [Path(b).resolve() for b in argumente.bericht] if argumente.bericht else None,
+        [Path(o).resolve() for o in argumente.mutmut] if argumente.mutmut else None,
+        Path(argumente.vermerk).resolve() if argumente.vermerk else None,
+    )
+    v = lauf.vermerk
+    print(f"Mutationsvermerk · Commit {v['commit']} · {', '.join(v['werkzeuge'])}")
+    for b in lauf.berichte:
+        for datei in b.verworfen:
+            print(f"  Verworfen: {datei} – Quelltext im Bericht passt nicht zum Stand ({b.quelle})")
+    if not lauf.auswertungen:
+        print("  Keine Anforderung hat Code in einer untersuchten Datei.")
+    for a in lauf.auswertungen:
+        kopf = f"{a.erkannt} von {a.gueltig} erkannt ({a.zuordnung})" if a.gueltig else "keine Mutanten"
+        print(f"  {a.kennung}: {kopf}")
+        for n in a.nicht_erkannt:
+            print(f"    nicht erkannt: {n['datei']}:{n['zeile']} {n['beschreibung']} – {n['grund']}")
+    ohne = [(a.kennung, s) for a in lauf.auswertungen for s in a.ohne_mutanten]
+    if ohne:
+        print("Stellen ohne Mutanten:")
+        for kennung, s in ohne:
+            print(f"  {s.datei}:{s.zeile} ({kennung})")
+    print()
+    print(lauf.datei)
+    return 0
+
+
 def _validiere(argumente: argparse.Namespace) -> int:
     return ablauf.validiere_openspec(Path(argumente.wurzel).resolve())
 
@@ -253,6 +301,11 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     v = unter.add_parser("validiere", help="OpenSpec in fester Version streng validieren (Stufen SHOULD und MAY erlaubt)")
     v.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    mu = unter.add_parser("mutation", help="Ergebnisse von Mutationswerkzeugen lesen und den Mutationsvermerk schreiben")
+    mu.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    mu.add_argument("--bericht", action="append", help="Bericht im offenen Format, z. B. von StrykerJS oder Mull (mehrfach möglich)")
+    mu.add_argument("--mutmut", action="append", help="Arbeitsordner von mutmut 3.10, z. B. mutants (mehrfach möglich)")
+    mu.add_argument("--vermerk", help="Vermerkdatei (Vorgabe aus nachweis.toml: nachweise/mutation.json)")
     i = unter.add_parser("init", help="Grundausstattung in einem Projekt anlegen (überschreibt nichts)")
     i.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     i.add_argument("--ohne-code", action="store_true", help="für Projekte ohne Software (nur manuelle Nachweise)")
@@ -298,6 +351,7 @@ def main(argv: list[str] | None = None) -> int:
         "aenderungen": _aenderungen,
         "ci": _ci,
         "validiere": _validiere,
+        "mutation": _mutation,
         "init": _init,
     }
     try:

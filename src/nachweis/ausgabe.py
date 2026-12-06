@@ -13,6 +13,7 @@ from .matrix import BEGRUENDET, ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, OPTIONAL, 
 # Neue Spalten nur hinten anfügen: Programme lesen die CSV früherer Versionen nach Spaltenposition.
 SPALTEN = [
     "Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis", "Verbindlichkeit", "Verlauf",
+    "Mutation",
 ]
 ENTWURF = "Entwurf – nicht abnahmefähig"
 
@@ -54,12 +55,14 @@ def zeilen_als_text(matrix: Matrix) -> list[list[str]]:
             z.ergebnis,
             z.stufe,
             _feld([_verlauf_text(b) for b in z.verlauf]),
+            z.mutation,
         ]
         for z in matrix.zeilen
     ]
 
 
-# [impl->req~matrix-ausgabe~2]
+# [impl->req~matrix-ausgabe~3]
+# [impl->req~mutation-in-matrix~1]
 def schreibe_csv(matrix: Matrix, datei: Path) -> None:
     datei.parent.mkdir(parents=True, exist_ok=True)
     # utf-8-sig und Semikolon: So öffnet Excel mit deutscher Einstellung die Datei direkt richtig.
@@ -84,7 +87,7 @@ td.k { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
 .e-erfuellt { color: #1a7f37; font-weight: 600; } .e-nicht-erfuellt { color: #b42318; font-weight: 700; }
 .e-nicht-geprueft { color: #9a6700; font-weight: 600; }
 .e-begruendet { color: #57606a; font-weight: 600; } .e-optional { color: #57606a; }
-.verlauf { color: #57606a; }
+.verlauf, .mutation { color: #57606a; } .mutation li { white-space: normal; }
 ul { margin: 0; padding-left: 16px; } .hinweise { margin-top: 12px; color: #57606a; }
 """
 
@@ -95,7 +98,8 @@ def _klasse(ergebnis: str) -> str:
     }.get(ergebnis, "e-nicht-geprueft")
 
 
-# [impl->req~matrix-ausgabe~2]
+# [impl->req~matrix-ausgabe~3]
+# [impl->req~mutation-in-matrix~1]
 # [impl->req~versionsstempel~1]
 # [impl->req~werkzeugversion-im-dokument~1]
 # [impl->req~entwurf-begruendet~1]
@@ -131,13 +135,15 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
         versionen = "<br>".join(e(v) for v in _versionen(z))
         daten = "<br>".join(e(d) for d in _daten(z))
         verlauf = "".join(f"<li>{e(_verlauf_text(b))}</li>" for b in z.verlauf)
+        mutation = "".join(f"<li>{e(t)}</li>" for t in z.mutation.split(" | ") if t)
         teile.append(
             "<tr>"
             f'<td class="k">{e(z.kennung)}</td><td>{e(z.revision)}</td><td>{e(z.titel)}</td>'
             f"<td>{e(', '.join(z.methoden))}</td><td><ul>{belege}</ul></td>"
             f'<td class="k">{versionen}</td><td>{daten}</td>'
             f'<td class="{_klasse(z.ergebnis)}">{e(z.ergebnis)}</td>'
-            f'<td class="k">{e(z.stufe)}</td><td class="verlauf"><ul>{verlauf}</ul></td></tr>'
+            f'<td class="k">{e(z.stufe)}</td><td class="verlauf"><ul>{verlauf}</ul></td>'
+            f'<td class="mutation"><ul>{mutation}</ul></td></tr>'
         )
     teile.append("</tbody></table>")
     if matrix.hinweise:

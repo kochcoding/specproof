@@ -20,3 +20,8 @@ name = "Temperaturlogger (Beispiel)"
 auftraggeber = "Muster GmbH"
 auftragnehmer = "Beispiel Entwicklung"
 freigaben = "freigaben"
+
+[mutation]
+# Arbeitsordner von mutmut 3.10 nach `mutmut run`; der Vermerk wird eingecheckt
+mutmut = ["mutants"]
+vermerk = "nachweise/mutation.json"
