@@ -34,9 +34,11 @@ Needs: impl, utest, itest
 - **THEN** erscheint er nicht unter den Belegen, die OpenFastTrace übergeben werden
 
 ### Requirement: Ein Ablauf für jede CI
-Der Befehl `python -m nachweis ci` SHALL nacheinander die OpenSpec-Spezifikationen mit fester Version und abgeschalteter Nutzungsdatenübermittlung validieren, die Nachweiskette prüfen und Abnahmeprotokoll und Nachweismatrix schreiben, SHALL alle Schritte auch nach einem Fehlschlag ausführen und SHALL mit einem Rückgabewert ungleich 0 enden, wenn ein Schritt fehlschlägt.
-
 `req~ci-ablauf~1`
+
+Verbindlichkeit: MUST
+
+Der Befehl `python -m nachweis ci` validiert nacheinander die OpenSpec-Spezifikationen mit fester Version und abgeschalteter Nutzungsdatenübermittlung, prüft die Nachweiskette und schreibt Abnahmeprotokoll und Nachweismatrix; er führt alle Schritte auch nach einem Fehlschlag aus und endet mit einem Rückgabewert ungleich 0, wenn ein Schritt fehlschlägt.
 
 Needs: impl, utest
 
@@ -53,9 +55,11 @@ Needs: impl, utest
 - **THEN** sind in dessen Umgebung `DO_NOT_TRACK=1` und `OPENSPEC_TELEMETRY=0` gesetzt
 
 ### Requirement: Flacher Klon wird abgelehnt
-Der Befehl `python -m nachweis ci` SHALL mit Rückgabewert 2 und einer Meldung abbrechen, die Grund und Abhilfe nennt, wenn das Repository ohne vollständige Historie geklont ist.
-
 `req~flacher-checkout~1`
+
+Verbindlichkeit: MUST
+
+Der Befehl `python -m nachweis ci` bricht mit Rückgabewert 2 und einer Meldung ab, die Grund und Abhilfe nennt, wenn das Repository ohne vollständige Historie geklont ist.
 
 Needs: impl, utest
 
@@ -64,9 +68,11 @@ Needs: impl, utest
 - **THEN** bricht der Befehl ab, bevor er etwas prüft, und die Meldung nennt `fetch-depth: 0`
 
 ### Requirement: GitHub-Baustein in fester Version
-Der GitHub-Baustein SHALL das Werkzeug in genau der Version installieren, in der er eingebunden ist, SHALL `python -m nachweis ci` ausführen und SHALL die erzeugten Dokumente als Artefakt ablegen, auch wenn ein Schritt fehlschlägt.
-
 `req~ci-baustein~1`
+
+Verbindlichkeit: MUST
+
+Der GitHub-Baustein installiert das Werkzeug in genau der Version, in der er eingebunden ist, führt `python -m nachweis ci` aus und legt die erzeugten Dokumente als Artefakt ab, auch wenn ein Schritt fehlschlägt.
 
 Needs: impl, utest
 
@@ -79,9 +85,11 @@ Needs: impl, utest
 - **THEN** liegen die Dokumente trotzdem als Artefakt am CI-Lauf
 
 ### Requirement: Grundausstattung ohne Überschreiben
-Der Befehl `python -m nachweis init` SHALL in einem Projekt `nachweis.toml`, die Ordner `nachweise/` und `freigaben/`, die Konventionen mit Werkzeugversion und die OpenSpec-Regeln anlegen und SHALL keine vorhandene Datei verändern.
-
 `req~init-grundausstattung~1`
+
+Verbindlichkeit: MUST
+
+Der Befehl `python -m nachweis init` legt in einem Projekt `nachweis.toml`, die Ordner `nachweise/` und `freigaben/`, die Konventionen mit Werkzeugversion und die OpenSpec-Regeln an und verändert keine vorhandene Datei.
 
 Needs: impl, utest
 
@@ -98,9 +106,11 @@ Needs: impl, utest
 - **THEN** nennt `nachweis.toml` als Quellen nur die Spezifikationen und keine JUnit-Dateien, und eine Beispielanforderung verlangt `Needs: meas`
 
 ### Requirement: Dokumente nennen die Werkzeugversion
-Nachweismatrix, Freigabedokument, Änderungsprotokoll und Abnahmeprotokoll SHALL die Version des Werkzeugs nennen, mit der sie erzeugt wurden.
-
 `req~werkzeugversion-im-dokument~1`
+
+Verbindlichkeit: MUST
+
+Nachweismatrix, Freigabedokument, Änderungsprotokoll und Abnahmeprotokoll nennen die Version des Werkzeugs, mit der sie erzeugt wurden.
 
 Needs: impl, utest
 

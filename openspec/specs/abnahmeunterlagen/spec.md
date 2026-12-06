@@ -9,9 +9,11 @@ Kennungen, Texte, Commit und Ergebnisse im Dokument immer zum Repository passen.
 ## Requirements
 
 ### Requirement: Freigabedokument mit vollständigem Anforderungsstand
-Der Generator SHALL ein Freigabedokument erzeugen, das jede gültige Anforderung mit Kennung, Revision, Titel, Text und Szenarien aufführt und Projekt, Baseline-Bezeichnung, Commit, Erstellungszeitpunkt sowie ein Unterschriftsfeld für den Auftraggeber enthält.
-
 `req~freigabe-dokument~1`
+
+Verbindlichkeit: MUST
+
+Der Generator erzeugt ein Freigabedokument, das jede gültige Anforderung mit Kennung, Revision, Titel, Text und Szenarien aufführt und Projekt, Baseline-Bezeichnung, Commit, Erstellungszeitpunkt sowie ein Unterschriftsfeld für den Auftraggeber enthält.
 
 Needs: impl, utest
 
@@ -28,9 +30,11 @@ Needs: impl, utest
 - **THEN** trägt das Dokument sichtbar den Vermerk „Entwurf – nicht freigabefähig“
 
 ### Requirement: Baseline nur mit belegter Freigabe
-Die Prüfung SHALL jeden Git-Tag `baseline/*` als Befund melden, zu dem unter `freigaben/` kein Freigabedatensatz vorliegt, dessen Freigabedatensatz einen anderen Commit nennt als den, auf den der Tag zeigt, oder dessen genanntes Freigabedokument fehlt.
-
 `req~baseline-belegt~1`
+
+Verbindlichkeit: MUST
+
+Die Prüfung meldet jeden Git-Tag `baseline/*` als Befund, zu dem unter `freigaben/` kein Freigabedatensatz vorliegt, dessen Freigabedatensatz einen anderen Commit nennt als den, auf den der Tag zeigt, oder dessen genanntes Freigabedokument fehlt.
 
 Needs: impl, utest, itest
 
@@ -51,9 +55,11 @@ Needs: impl, utest, itest
 - **THEN** meldet die Prüfung zu dieser Baseline keinen Befund
 
 ### Requirement: Änderungsprotokoll zwischen zwei Ständen
-Der Generator SHALL für zwei Git-Stände ein Änderungsprotokoll als HTML und CSV erzeugen, das jede Anforderung als neu, geändert (mit alter und neuer Revision) oder entfallen ausweist und unveränderte Anforderungen nur zählt.
-
 `req~aenderungen-zwischen-staenden~1`
+
+Verbindlichkeit: MUST
+
+Der Generator erzeugt für zwei Git-Stände ein Änderungsprotokoll als HTML und CSV, das jede Anforderung als neu, geändert (mit alter und neuer Revision) oder entfallen ausweist und unveränderte Anforderungen nur zählt.
 
 Needs: impl, utest, itest
 
@@ -66,9 +72,11 @@ Needs: impl, utest, itest
 - **THEN** sind danach im Arbeitsverzeichnis keine Dateien verändert
 
 ### Requirement: Textänderung ohne Revisionssprung wird sichtbar
-Der Generator SHALL eine Anforderung, deren Titel, Text, Needs-Zeile oder Szenarien sich zwischen zwei Ständen geändert haben, deren Revision aber gleich geblieben ist, im Änderungsprotokoll gesondert als „Text geändert, Revision gleich“ ausweisen.
-
 `req~revision-ohne-sprung~1`
+
+Verbindlichkeit: MUST
+
+Der Generator weist eine Anforderung, deren Titel, Text, Needs-Zeile oder Szenarien sich zwischen zwei Ständen geändert haben, deren Revision aber gleich geblieben ist, im Änderungsprotokoll gesondert als „Text geändert, Revision gleich“ aus.
 
 Needs: impl, utest
 
@@ -81,9 +89,11 @@ Needs: impl, utest
 - **THEN** gilt die Anforderung als unverändert
 
 ### Requirement: Abnahmeprotokoll aus demselben Lauf wie die Matrix
-Der Generator SHALL ein Abnahmeprotokoll erzeugen, das Projekt, Baseline, Commit und die Zusammenfassung der im selben Lauf erzeugten Nachweismatrix nennt, jede nicht erfüllte oder nicht geprüfte Anforderung als offenen Punkt aufführt und Felder für weitere Mängel, die Abnahmeerklärung und die Unterschriften beider Seiten enthält.
-
 `req~abnahmeprotokoll~1`
+
+Verbindlichkeit: MUST
+
+Der Generator erzeugt ein Abnahmeprotokoll, das Projekt, Baseline, Commit und die Zusammenfassung der im selben Lauf erzeugten Nachweismatrix nennt, jede nicht erfüllte oder nicht geprüfte Anforderung als offenen Punkt aufführt und Felder für weitere Mängel, die Abnahmeerklärung und die Unterschriften beider Seiten enthält.
 
 Needs: impl, utest
 
@@ -96,9 +106,11 @@ Needs: impl, utest
 - **THEN** wird im selben Lauf die Nachweismatrix geschrieben, und beide nennen denselben Commit und Zeitpunkt
 
 ### Requirement: Kein abnahmefähiges Protokoll ohne sauberen, freigegebenen Stand
-Das Abnahmeprotokoll SHALL sichtbar den Vermerk „Entwurf – nicht abnahmefähig“ tragen, wenn das Arbeitsverzeichnis nicht committete Änderungen hat oder die genannte Baseline keinen gültigen Freigabedatensatz hat.
-
 `req~abnahme-vorbehalt~1`
+
+Verbindlichkeit: MUST
+
+Das Abnahmeprotokoll trägt sichtbar den Vermerk „Entwurf – nicht abnahmefähig“, wenn das Arbeitsverzeichnis nicht committete Änderungen hat oder die genannte Baseline keinen gültigen Freigabedatensatz hat.
 
 Needs: impl, utest
 
@@ -111,9 +123,11 @@ Needs: impl, utest
 - **THEN** trägt das Protokoll keinen Entwurfsvermerk
 
 ### Requirement: Entwurfsvermerk nennt seine Ursache
-Falls nicht committete Änderungen einen Stand zum Entwurf machen, dann SHALL das Werkzeug in der Konsolenausgabe, in der Nachweismatrix, im Freigabedokument und im Abnahmeprotokoll die betroffenen Pfade nennen, höchstens zehn in sortierter Reihenfolge, und die übrigen zählen.
-
 `req~entwurf-begruendet~1`
+
+Verbindlichkeit: MUST
+
+Falls nicht committete Änderungen einen Stand zum Entwurf machen, dann nennt das Werkzeug in der Konsolenausgabe, in der Nachweismatrix, im Freigabedokument und im Abnahmeprotokoll die betroffenen Pfade, höchstens zehn in sortierter Reihenfolge, und zählt die übrigen.
 
 Needs: impl, utest
 

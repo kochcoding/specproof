@@ -8,9 +8,11 @@ nachgewiesen ist. Sie ist das Dokument, das dem Kunden zur Abnahme vorgelegt wir
 ## Requirements
 
 ### Requirement: Durchgefallener Test macht die Anforderung unerfüllt
-Der Generator SHALL eine Anforderung als „nicht erfüllt“ ausweisen, wenn mindestens ein mit ihr verknüpfter Test im Testergebnis als fehlgeschlagen oder als Fehler steht.
-
 `req~ergebnis-durchgefallen~1`
+
+Verbindlichkeit: MUST
+
+Der Generator weist eine Anforderung als „nicht erfüllt“ aus, wenn mindestens ein mit ihr verknüpfter Test im Testergebnis als fehlgeschlagen oder als Fehler steht.
 
 Needs: impl, utest
 
@@ -19,9 +21,11 @@ Needs: impl, utest
 - **THEN** steht die Anforderung als „nicht erfüllt“ in der Matrix und der fehlgeschlagene Test ist genannt
 
 ### Requirement: Fehlendes Ergebnis gilt nie als bestanden
-Der Generator SHALL eine Anforderung als „nicht geprüft“ ausweisen, wenn für einen verknüpften Test kein Ergebnis vorliegt oder der Test übersprungen wurde.
-
 `req~ergebnis-fehlt~1`
+
+Verbindlichkeit: MUST
+
+Der Generator weist eine Anforderung als „nicht geprüft“ aus, wenn für einen verknüpften Test kein Ergebnis vorliegt oder der Test übersprungen wurde.
 
 Needs: impl, utest
 
@@ -34,9 +38,11 @@ Needs: impl, utest
 - **THEN** steht die Anforderung als „nicht geprüft“ in der Matrix
 
 ### Requirement: Manuelle Nachweise zählen gleichwertig
-Der Generator SHALL manuelle Nachweise aus Nachweisdatensätzen lesen und SHALL einen Datensatz ablehnen, dem Kennung mit Revision, Methode, geprüfte Version, Datum, Prüfer oder Urteil fehlt.
-
 `req~manueller-nachweis~1`
+
+Verbindlichkeit: MUST
+
+Der Generator liest manuelle Nachweise aus Nachweisdatensätzen und lehnt einen Datensatz ab, dem Kennung mit Revision, Methode, geprüfte Version, Datum, Prüfer oder Urteil fehlt.
 
 Needs: impl, utest
 
@@ -49,9 +55,11 @@ Needs: impl, utest
 - **THEN** bricht der Generator mit einer Meldung ab, die Datei und fehlende Angabe nennt
 
 ### Requirement: Beleg zu einer alten Revision ist veraltet
-Der Generator SHALL einen Beleg, der auf eine ältere Revision der Anforderung verweist, nicht als Nachweis werten und ihn als „veraltet“ ausweisen.
-
 `req~veraltete-revision~1`
+
+Verbindlichkeit: MUST
+
+Der Generator wertet einen Beleg, der auf eine ältere Revision der Anforderung verweist, nicht als Nachweis und weist ihn als „veraltet“ aus.
 
 Needs: impl, utest
 
@@ -60,9 +68,11 @@ Needs: impl, utest
 - **THEN** steht die Anforderung als „nicht geprüft“ und der Beleg als „veraltet“ in der Matrix
 
 ### Requirement: Jede Matrix nennt ihren Stand
-Der Generator SHALL jede Nachweismatrix mit dem Namen der Baseline, dem geprüften Commit und dem Erstellungszeitpunkt versehen und SHALL sie als „Entwurf – nicht abnahmefähig“ kennzeichnen, wenn das Arbeitsverzeichnis nicht committete Änderungen enthält.
-
 `req~versionsstempel~1`
+
+Verbindlichkeit: MUST
+
+Der Generator versieht jede Nachweismatrix mit dem Namen der Baseline, dem geprüften Commit und dem Erstellungszeitpunkt und kennzeichnet sie als „Entwurf – nicht abnahmefähig“, wenn das Arbeitsverzeichnis nicht committete Änderungen enthält.
 
 Needs: impl, utest
 
@@ -96,9 +106,11 @@ Needs: impl, utest
 - **THEN** nennt sie oben die Anzahl der Anforderungen je Ergebnis, auch „begründet nicht umgesetzt“ und „optional“
 
 ### Requirement: Testverweis nur auf eindeutige Testergebnisse
-Der Generator SHALL einen Testverweis den Testergebnissen zuordnen, deren Gruppe und Name zusammen (`Gruppe.Name`) oder, wenn es solche nicht gibt, deren Name dem Namensteil des Verweises entspricht, SHALL gleichnamige Tests, auf die kein Verweis zielt, nicht beanstanden und SHALL einen Verweis, dessen Testergebnisse in mehr als einer Gruppe liegen, als „mehrdeutig“ mit den Gruppen ausweisen und nicht als bestanden werten.
-
 `req~test-zuordnung~1`
+
+Verbindlichkeit: MUST
+
+Der Generator ordnet einen Testverweis den Testergebnissen zu, deren Gruppe und Name zusammen (`Gruppe.Name`) oder, wenn es solche nicht gibt, deren Name dem Namensteil des Verweises entspricht; gleichnamige Tests, auf die kein Verweis zielt, beanstandet er nicht, und einen Verweis, dessen Testergebnisse in mehr als einer Gruppe liegen, weist er als „mehrdeutig“ mit den Gruppen aus und wertet ihn nicht als bestanden.
 
 Needs: impl, utest
 
@@ -119,9 +131,11 @@ Needs: impl, utest
 - **THEN** zählt das Ergebnis dieses Tests
 
 ### Requirement: Varianten eines Tests zählen gemeinsam
-Der Generator SHALL vor der Zuordnung im Testnamen einen Parameterteil in eckigen Klammern am Ende und alles ab dem ersten Schrägstrich entfernen, SHALL von einer Gruppe mit Schrägstrichen nur den letzten Teil verwenden, der nicht nur aus Ziffern besteht, und SHALL für die so zusammengefassten Varianten eines Tests das schlechteste Ergebnis werten.
-
 `req~test-varianten~1`
+
+Verbindlichkeit: MUST
+
+Der Generator entfernt vor der Zuordnung im Testnamen einen Parameterteil in eckigen Klammern am Ende und alles ab dem ersten Schrägstrich, verwendet von einer Gruppe mit Schrägstrichen nur den letzten Teil, der nicht nur aus Ziffern besteht, und wertet für die so zusammengefassten Varianten eines Tests das schlechteste Ergebnis.
 
 Needs: impl, utest
 
