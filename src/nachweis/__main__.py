@@ -6,6 +6,7 @@
     python -m nachweis freigabe --baseline NAME [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER]
+    python -m nachweis validiere [--wurzel PFAD]   # OpenSpec in fester Version, streng, Stufen-Warnung übergangen
     python -m nachweis init    [--wurzel PFAD] [--ohne-code]
     python -m nachweis oft [ARGUMENTE ...]     # OpenFastTrace in der festgelegten Version
 
@@ -89,7 +90,7 @@ def _matrix(argumente: argparse.Namespace) -> int:
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
     print(f"\n{html_datei}\n{csv_datei}")
-    if argumente.streng and anzahl[matrix.ERFUELLT] != len(m.zeilen):
+    if argumente.streng and m.offene():
         return 1
     return 0
 
@@ -125,7 +126,7 @@ def _abnahme(argumente: argparse.Namespace) -> int:
     print()
     for d in dateien:
         print(d)
-    if argumente.streng and anzahl[matrix.ERFUELLT] != len(m.zeilen):
+    if argumente.streng and m.offene():
         return 1
     return 0
 
@@ -192,6 +193,10 @@ def _ci(argumente: argparse.Namespace) -> int:
     )
 
 
+def _validiere(argumente: argparse.Namespace) -> int:
+    return ablauf.validiere_openspec(Path(argumente.wurzel).resolve())
+
+
 def _init(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     ergebnis = grundausstattung.lege_an(wurzel, argumente.ohne_code)
@@ -225,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     c.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     c.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
+    v = unter.add_parser("validiere", help="OpenSpec in fester Version streng validieren (Stufen SHOULD und MAY erlaubt)")
+    v.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     i = unter.add_parser("init", help="Grundausstattung in einem Projekt anlegen (überschreibt nichts)")
     i.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     i.add_argument("--ohne-code", action="store_true", help="für Projekte ohne Software (nur manuelle Nachweise)")
@@ -236,13 +243,13 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     m.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     m.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
-    m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn nicht jede Anforderung erfüllt ist")
+    m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
     a = unter.add_parser("abnahme", help="Abnahmeprotokoll und Nachweismatrix aus einem Lauf erzeugen")
     a.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     a.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     a.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     a.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
-    a.add_argument("--streng", action="store_true", help="mit 1 enden, wenn nicht jede Anforderung erfüllt ist")
+    a.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
     f = unter.add_parser("freigabe", help="Freigabedokument des aktuellen Anforderungsstands erzeugen")
     f.add_argument("--baseline", required=True, help="Bezeichnung der neuen Baseline, z. B. baseline/1.0")
     f.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
@@ -262,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         "freigabe": _freigabe,
         "aenderungen": _aenderungen,
         "ci": _ci,
+        "validiere": _validiere,
         "init": _init,
     }
     try:

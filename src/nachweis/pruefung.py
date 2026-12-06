@@ -6,11 +6,12 @@ import re
 import subprocess
 import tempfile
 import tomllib
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
-from . import freigaben, kennungen, manuell, oft, stand
+from . import freigaben, kennungen, manuell, matrix, oft, stand
 from .dokumente import Projekt
 
 KONFIGDATEI = "nachweis.toml"
@@ -26,6 +27,16 @@ MATRIX_VORGABEN = {
 }
 PROJEKT_VORGABEN = {"name": "", "auftraggeber": "", "auftragnehmer": "", "freigaben": "freigaben"}
 ZUSAMMENFASSUNG = re.compile(r"^(not ok|ok) - \d+ total")
+DEFEKTE = re.compile(r"^not ok - \d+ total, (\d+) direct, (\d+) transitive defects")
+# Dateien, aus denen OpenFastTrace 4.12.1 keine Verweise liest (Probe vom 06.12.2026). .txt, .md und .rst fehlen
+# absichtlich: Dokumentation enthält Verweise als Beispiele. Projekte ergänzen in nachweis.toml [trace]
+# weitere_dateitypen = [".vhi", "README.txt"] – mit Punkt eine Endung, sonst ein Dateiname.
+WEITERE_ENDUNGEN = (".s", ".S", ".asm", ".vhd", ".vhdl", ".ino", ".ld", ".cmake", ".mk", ".ps1")
+WEITERE_NAMEN = ("Makefile", "CMakeLists.txt")
+UEBERSPRINGEN = {".git", ".cache", ".venv", "venv", "node_modules", "__pycache__"}
+VERWEIS = re.compile(
+    r"\[\s*([a-z][a-z0-9]*)(?:~([A-Za-z0-9][A-Za-z0-9_.-]*)~(\d+))?\s*->\s*([a-z][a-z0-9]*~[A-Za-z0-9][A-Za-z0-9_.-]*~\d+)\s*\]"
+)
 
 OftLauf = Callable[[list[str]], subprocess.CompletedProcess[str]]
 
@@ -40,6 +51,7 @@ class Konfiguration:
     titel: str = MATRIX_VORGABEN["titel"]
     projekt: Projekt = Projekt()
     freigaben: str = PROJEKT_VORGABEN["freigaben"]
+    weitere_dateitypen: tuple[str, ...] = ()
 
 
 def lies_konfiguration(wurzel: Path) -> Konfiguration:
@@ -64,6 +76,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
             name=str(projekt["name"]), auftraggeber=str(projekt["auftraggeber"]), auftragnehmer=str(projekt["auftragnehmer"])
         ),
         freigaben=str(projekt["freigaben"]),
+        weitere_dateitypen=tuple(str(t) for t in werte.get("weitere_dateitypen", ())),
     )
 
 
@@ -76,6 +89,7 @@ class Ergebnis:
     anforderungen: int = 0
     befunde: list[str] = field(default_factory=list)
     oft_bericht: str = ""
+    ausnahmen: list[tuple[str, str]] = field(default_factory=list)  # (Kennung, begründet nicht umgesetzt | optional)
 
     @property
     def ok(self) -> bool:
@@ -100,15 +114,98 @@ def vergleiche_eingelesen(erwartet: set[str], elemente: list[oft.Element], spezi
     return befunde
 
 
-# [impl->req~luecke-bricht-ab~1]
-def bewerte_trace(lauf: subprocess.CompletedProcess[str]) -> tuple[bool, str]:
-    """Liefert (ok, Bericht). Wirft OftFehler, wenn OpenFastTrace kein Urteil abgegeben hat."""
+# [impl->req~luecke-bricht-ab~2]
+def bewerte_trace(lauf: subprocess.CompletedProcess[str], ausgenommen: int = 0) -> tuple[bool, str]:
+    """Liefert (ok, Bericht). Wirft OftFehler, wenn OpenFastTrace kein Urteil abgegeben hat.
+
+    ``ausgenommen``: Anzahl der Anforderungen, deren fehlende Abdeckung kein Fehler ist (begründet oder optional).
+    Sind alle Mängel genau diese, gilt die Kette als in Ordnung; jeder weitere Mangel zählt.
+    """
     zeilen = [z for z in lauf.stdout.splitlines() if z.strip()]
-    urteil = next((ZUSAMMENFASSUNG.match(z) for z in reversed(zeilen) if ZUSAMMENFASSUNG.match(z)), None)
+    urteil = next((z for z in reversed(zeilen) if ZUSAMMENFASSUNG.match(z)), None)
     if urteil is None:
         raise oft.OftFehler(f"OpenFastTrace hat kein Ergebnis gemeldet (Rückgabewert {lauf.returncode}): {lauf.stderr.strip()}")
-    ok = urteil.group(1) == "ok" and lauf.returncode == 0
-    return ok, "\n".join(zeilen)
+    bericht = "\n".join(zeilen)
+    if ZUSAMMENFASSUNG.match(urteil).group(1) == "ok":
+        return lauf.returncode == 0, bericht
+    defekte = DEFEKTE.match(urteil)
+    if ausgenommen and defekte and int(defekte.group(1)) + int(defekte.group(2)) == ausgenommen:
+        return True, bericht
+    return False, bericht
+
+
+# [impl->req~weitere-dateitypen~1]
+def weitere_verweise(wurzel: Path, quellen: list[str], zusaetzlich: tuple[str, ...] = ()) -> list[str]:
+    """Verweise aus Dateien, die OpenFastTrace nicht liest, als Zeilen für die erzeugte Verweisdatei.
+
+    Kurzformen bekommen Pfad und Zeile als Namen (``[impl~firmware-start.s-12~1->req~x~1]``), damit der Bericht
+    von OpenFastTrace die Fundstelle zeigt; Langformen bleiben, wie sie sind.
+    """
+    endungen = set(WEITERE_ENDUNGEN) | {z for z in zusaetzlich if z.startswith(".")}
+    namen = set(WEITERE_NAMEN) | {z for z in zusaetzlich if not z.startswith(".")}
+    zeilen: list[str] = []
+    gesehen: set[Path] = set()
+    for quelle in quellen:
+        basis = wurzel / quelle
+        kandidaten = [basis] if basis.is_file() else sorted(p for p in basis.rglob("*") if p.is_file())
+        for datei in kandidaten:
+            relativ = datei.relative_to(wurzel)
+            if datei in gesehen or any(teil in UEBERSPRINGEN for teil in relativ.parts[:-1]):
+                continue
+            if datei.suffix not in endungen and datei.name not in namen:
+                continue
+            gesehen.add(datei)
+            for nummer, zeile in enumerate(datei.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
+                for i, (art, name, revision, ziel) in enumerate(VERWEIS.findall(zeile)):
+                    if not name:
+                        name = manuell.gueltiger_name(f"{relativ.as_posix()}-{nummer}" + (f"-{i + 1}" if i else ""))
+                        revision = "1"
+                    zeilen.append(f"# [{art}~{name}~{revision}->{ziel}]")
+    return zeilen
+
+
+@contextmanager
+def trace_quellen(
+    wurzel: Path, konfig: Konfiguration, anforderungen: list[kennungen.Anforderung], nachweise: list[manuell.ManuellerNachweis]
+) -> Iterator[list[str]]:
+    """Quellen für OpenFastTrace: die konfigurierten plus eine erzeugte Datei mit den Verweisen aus manuellen
+    Nachweisen und aus Dateitypen, die OpenFastTrace selbst nicht liest."""
+    quellen = vorhandene_quellen(wurzel, konfig)
+    zeilen = manuell.verweise(nachweise, kennungen.erwartete_kennungen(anforderungen), wurzel / konfig.nachweise)
+    zeilen += weitere_verweise(wurzel, quellen, konfig.weitere_dateitypen)
+    with tempfile.TemporaryDirectory(prefix="nachweis-trace-") as verweisordner:
+        if zeilen:
+            (Path(verweisordner) / "manuell.py").write_text(
+                "# Von python -m nachweis erzeugt: Verweise aus manuellen Nachweisen und weiteren Dateitypen.\n"
+                + "\n".join(zeilen)
+                + "\n",
+                encoding="utf-8",
+            )
+            quellen = [*quellen, verweisordner]
+        yield quellen
+
+
+# [impl->req~luecke-bricht-ab~2]
+def ausnahmen(
+    anforderungen: list[kennungen.Anforderung], elemente: list[oft.Element], nachweise: list[manuell.ManuellerNachweis]
+) -> list[tuple[str, str]]:
+    """(Kennung, Ergebnis) der Anforderungen, deren fehlende Abdeckung kein Fehler ist: ``SHOULD``/``SHOULD NOT``
+    begründet nicht umgesetzt, ``MAY`` ohne Umsetzung. Ein Verweis auf eine falsche Revision hebt die Ausnahme auf."""
+    nach_kennung = {e.kennung: e for e in elemente}
+    ergebnis: list[tuple[str, str]] = []
+    for a in anforderungen:
+        if len(a.kennungen) != 1:
+            continue
+        kennung = a.kennungen[0]
+        element = nach_kennung.get(kennung)
+        if element is None or element.abgedeckt or any(not ab.passende_revision for ab in element.abdeckungen):
+            continue
+        aktuell, _ = manuell.juengste([n for n in nachweise if n.kennung == kennung])
+        begruendet = any(n.urteil == manuell.NICHT_UMSETZBAR for n in aktuell)
+        art = matrix.ausnahme(a.stufe, matrix.ist_umgesetzt(element, aktuell), begruendet)
+        if art:
+            ergebnis.append((kennung, art))
+    return ergebnis
 
 
 def pruefe_projekt(
@@ -123,30 +220,18 @@ def pruefe_projekt(
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
     ergebnis.anforderungen = len(anforderungen)
     ergebnis.befunde += [str(b) for b in kennungen.pruefe(anforderungen)]
+    nachweise = manuell.lies(wurzel / konfig.nachweise)
 
-    quellen = vorhandene_quellen(wurzel, konfig)
-    nachweisordner = wurzel / konfig.nachweise
-    zeilen = manuell.verweise(
-        manuell.lies(nachweisordner), kennungen.erwartete_kennungen(anforderungen), nachweisordner
-    )
-
-    with tempfile.TemporaryDirectory(prefix="nachweis-trace-") as verweisordner:
-        if zeilen:
-            # OpenFastTrace sieht die Nachweisdatensätze nicht; die erzeugten Verweise machen sie zu Belegen.
-            (Path(verweisordner) / "manuell.py").write_text(
-                "# Von python -m nachweis erzeugt: Verweise aus den manuellen Nachweisen.\n" + "\n".join(zeilen) + "\n",
-                encoding="utf-8",
-            )
-            quellen = [*quellen, verweisordner]
-
+    with trace_quellen(wurzel, konfig, anforderungen, nachweise) as quellen:
         aspec = oft_lauf(["trace", "-o", "aspec", *quellen])
         elemente = oft.lies_aspec(aspec.stdout)
         ergebnis.befunde += vergleiche_eingelesen(
             kennungen.erwartete_kennungen(anforderungen), elemente, konfig.spezifikationen
         )
+        ergebnis.ausnahmen = ausnahmen(anforderungen, elemente, nachweise)
 
         klartext = oft_lauf(["trace", "-c", "BLACK_AND_WHITE", "-v", "FAILURE_DETAILS", *quellen])
-        ok, bericht = bewerte_trace(klartext)
+        ok, bericht = bewerte_trace(klartext, len(ergebnis.ausnahmen))
         ergebnis.oft_bericht = bericht
         if not ok:
             ergebnis.befunde.append("OpenFastTrace meldet Lücken in der Nachweiskette (Bericht siehe oben)")

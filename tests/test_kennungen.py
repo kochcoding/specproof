@@ -97,3 +97,70 @@ def test_anforderungstext_ohne_kennungszeile():
         "- **THEN** b",
     ]
     assert a.faehigkeit == "beispiel"
+
+
+# ---------------------------------------------------------------- Feldzeilen (1.1.0)
+
+
+def neu(titel: str, felder: str, aussage: str = "Das Gerät speichert den Wert.") -> str:
+    return (
+        f"### Requirement: {titel}\n`req~{titel.lower()}~1`\n\n{felder}\n\n{aussage}\n\nNeeds: impl, utest\n\n"
+        "#### Scenario: S\n- **GIVEN** x\n- **WHEN** a\n- **THEN** b\n- **AND** c\n"
+    )
+
+
+def test_feldformat_ohne_befund_und_mit_teilen():
+    text = spezifikation(neu("A", "Verbindlichkeit: SHOULD NOT\n\nSichtbarkeit: intern"))
+    (a,) = kennungen.lies_anforderungen(text, DATEI)
+    assert befunde(text) == []
+    assert (a.stufe, a.intern, a.teile.aussage, a.teile.needs) == ("SHOULD NOT", True, "Das Gerät speichert den Wert.", ("impl", "utest"))
+    (s,) = a.teile.szenarien
+    assert [k for k, _ in s.schritte] == ["GIVEN", "WHEN", "THEN", "AND"]
+
+
+# [utest~test_unbekannte_verbindlichkeit_wird_gemeldet~1->req~verbindlichkeit-feld~1]
+def test_unbekannte_verbindlichkeit_wird_gemeldet():
+    (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: COULD")))
+    assert "„A“" in befund and "COULD" in befund and "MUST, MUST NOT, SHOULD, SHOULD NOT, MAY" in befund
+
+
+# [utest~test_zwei_zeilen_verbindlichkeit_werden_gemeldet~1->req~verbindlichkeit-feld~1]
+def test_zwei_zeilen_verbindlichkeit_werden_gemeldet():
+    (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: MUST\nVerbindlichkeit: SHOULD")))
+    assert "MUST, SHOULD" in befund
+
+
+# [utest~test_schluesselwort_in_der_aussage_wird_gemeldet~1->req~verbindlichkeit-feld~1]
+def test_schluesselwort_in_der_aussage_wird_gemeldet():
+    (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: SHOULD", "Das Gerät MUST den Wert speichern.")))
+    assert "Schlüsselwort MUST" in befund
+
+
+# [utest~test_schluesselwort_in_backticks_ist_erlaubt~1->req~verbindlichkeit-feld~1]
+def test_schluesselwort_in_backticks_ist_erlaubt():
+    assert befunde(spezifikation(neu("A", "Verbindlichkeit: MAY", "Die Stufe `MAY` gilt hier."))) == []
+
+
+# [utest~test_alte_schreibweise_hat_stufe_must~1->req~verbindlichkeit-feld~1]
+def test_alte_schreibweise_hat_stufe_must():
+    text = spezifikation(anforderung("A", "`req~a~1`\n\nNeeds: impl, utest"))
+    (a,) = kennungen.lies_anforderungen(text, DATEI)
+    assert befunde(text) == [] and a.stufe == "MUST" and "SHALL" in a.teile.aussage
+
+
+# [utest~test_unbekannte_sichtbarkeit_wird_gemeldet~1->req~sichtbarkeit-feld~1]
+def test_unbekannte_sichtbarkeit_wird_gemeldet():
+    (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: MUST\n\nSichtbarkeit: geheim")))
+    assert "geheim" in befund and "„intern“" in befund
+
+
+# [utest~test_ohne_sichtbarkeit_fuer_den_kunden~1->req~sichtbarkeit-feld~1]
+def test_ohne_sichtbarkeit_fuer_den_kunden():
+    text = spezifikation(neu("A", "Verbindlichkeit: MUST"))
+    (a,) = kennungen.lies_anforderungen(text, DATEI)
+    assert befunde(text) == [] and not a.intern
+
+
+def test_feldzeile_im_codeblock_zaehlt_nicht():
+    text = spezifikation(neu("A", "Verbindlichkeit: MUST", "Beispiel:\n\n```\nVerbindlichkeit: COULD\n```"))
+    assert befunde(text) == []

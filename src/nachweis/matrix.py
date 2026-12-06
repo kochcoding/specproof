@@ -10,6 +10,15 @@ Ergebnisregel je Anforderung:
 3. sonst **erfüllt**.
 Ein fehlendes Ergebnis kann so nie zu „erfüllt“ führen. Veraltete Belege zählen nicht, blockieren aber auch
 nicht (alte Messprotokolle bleiben im Repository liegen; veraltete Test-Tags meldet die Prüfung).
+
+Vorher gilt je Stufe (``Verbindlichkeit:``), wenn die Anforderung **nicht umgesetzt** ist – kein Umsetzungs- oder
+Testverweis zeigt auf sie, und kein Nachweisdatensatz zur aktuellen Revision ist bestanden oder durchgefallen:
+- ``SHOULD``/``SHOULD NOT`` mit Begründung („nicht umsetzbar“): **begründet nicht umgesetzt**;
+- ``MAY``: **optional**.
+Bei ``MUST``/``MUST NOT`` zählt eine Begründung wie ein durchgefallener Beleg. Ist eine ``SHOULD``- oder
+``MAY``-Anforderung umgesetzt, gilt die Regel oben, und eine Begründung wird nur angezeigt.
+
+Je Anforderung und Methode zählt nur der jüngste Nachweisdatensatz; ältere stehen im Verlauf.
 """
 
 from __future__ import annotations
@@ -22,7 +31,10 @@ from .stand import Stand
 ERFUELLT = "erfüllt"
 NICHT_ERFUELLT = "nicht erfüllt"
 NICHT_GEPRUEFT = "nicht geprüft"
-ERGEBNISSE = (ERFUELLT, NICHT_ERFUELLT, NICHT_GEPRUEFT)
+BEGRUENDET = "begründet nicht umgesetzt"
+OPTIONAL = "optional"
+ERGEBNISSE = (ERFUELLT, NICHT_ERFUELLT, NICHT_GEPRUEFT, BEGRUENDET, OPTIONAL)
+ABGESCHLOSSEN = (ERFUELLT, BEGRUENDET, OPTIONAL)  # alles andere ist ein offener Punkt
 
 AUTOMATISCH = {"utest", "itest", "negtest"}
 OHNE_BELEG = {"impl"}  # wird von OpenFastTrace geprüft, nicht in der Matrix
@@ -43,6 +55,7 @@ B_KEIN_ERGEBNIS = "kein Ergebnis"
 B_UEBERSPRUNGEN = "übersprungen"
 B_VERALTET = "veraltet"
 B_MEHRDEUTIG = "mehrdeutig"
+B_UNUMSETZBAR = "nicht umsetzbar"
 
 
 @dataclass(frozen=True)
@@ -53,6 +66,7 @@ class Beleg:
     version: str = ""
     datum: str = ""
     pruefer: str = ""
+    begruendung: str = ""
 
     @property
     def gueltig(self) -> bool:
@@ -68,6 +82,17 @@ class Zeile:
     belege: tuple[Beleg, ...]
     ergebnis: str
     hinweis: str = ""
+    stufe: str = kennungen.ALTE_STUFE
+    verlauf: tuple[Beleg, ...] = ()  # ältere Datensätze derselben Methode; zählen nicht
+    intern: bool = False
+
+    @property
+    def offen(self) -> bool:
+        return self.ergebnis not in ABGESCHLOSSEN
+
+    @property
+    def begruendungen(self) -> tuple[Beleg, ...]:
+        return tuple(b for b in self.belege if b.ergebnis == B_UNUMSETZBAR)
 
 
 @dataclass
@@ -78,6 +103,9 @@ class Matrix:
 
     def anzahl(self) -> dict[str, int]:
         return {e: sum(1 for z in self.zeilen if z.ergebnis == e) for e in ERGEBNISSE}
+
+    def offene(self) -> list[Zeile]:
+        return [z for z in self.zeilen if z.offen]
 
 
 _JUNIT_ZU_BELEG = {
@@ -102,18 +130,55 @@ def _automatischer_beleg(abdeckung: oft.Abdeckung, ergebnisse: junit.Testergebni
     return Beleg(abdeckung.art, abdeckung.name, _JUNIT_ZU_BELEG[test.status], version=stand.commit, datum=test.datum)
 
 
+_URTEIL_ZU_BELEG = {
+    manuell.BESTANDEN: B_BESTANDEN,
+    manuell.NICHT_BESTANDEN: B_DURCHGEFALLEN,
+    manuell.NICHT_UMSETZBAR: B_UNUMSETZBAR,
+}
+
+
 # [impl->req~veraltete-revision~1]
 def _manueller_beleg(nachweis: manuell.ManuellerNachweis, kennung: str) -> Beleg:
-    if nachweis.kennung != kennung:
-        return Beleg(nachweis.art, nachweis.datei.name, B_VERALTET, nachweis.version, nachweis.datum, nachweis.pruefer)
-    ergebnis = B_BESTANDEN if nachweis.urteil == "bestanden" else B_DURCHGEFALLEN
-    return Beleg(nachweis.art, nachweis.datei.name, ergebnis, nachweis.version, nachweis.datum, nachweis.pruefer)
+    ergebnis = B_VERALTET if nachweis.kennung != kennung else _URTEIL_ZU_BELEG[nachweis.urteil]
+    return Beleg(
+        nachweis.art, nachweis.datei.name, ergebnis, nachweis.version, nachweis.datum, nachweis.pruefer, nachweis.begruendung
+    )
+
+
+def ist_umgesetzt(element: oft.Element | None, nachweise_aktuell: list[manuell.ManuellerNachweis]) -> bool:
+    """Ein Umsetzungs- oder Testverweis zeigt auf die Anforderung (auch veraltet), oder ein zählender
+    Nachweisdatensatz zur aktuellen Revision ist bestanden oder durchgefallen."""
+    if element is not None and any(ab.art == "impl" or ab.art in AUTOMATISCH for ab in element.abdeckungen):
+        return True
+    return any(n.urteil != manuell.NICHT_UMSETZBAR for n in nachweise_aktuell)
+
+
+# [impl->req~stufe-should~1]
+# [impl->req~stufe-may~1]
+def ausnahme(stufe: str, umgesetzt: bool, begruendet: bool) -> str | None:
+    """BEGRUENDET oder OPTIONAL, wenn die Stufe die Anforderung ohne Umsetzung abschließt; sonst None."""
+    if umgesetzt:
+        return None
+    if stufe in kennungen.SOLL_STUFEN and begruendet:
+        return BEGRUENDET
+    if stufe == kennungen.DARF_STUFE:
+        return OPTIONAL
+    return None
 
 
 # [impl->req~ergebnis-durchgefallen~1]
 # [impl->req~ergebnis-fehlt~1]
 # [impl->req~test-zuordnung~1]
-def bewerte(verlangt: tuple[str, ...], belege: tuple[Beleg, ...]) -> str:
+# [impl->req~unumsetzbar-bei-muss~1]
+def bewerte(
+    verlangt: tuple[str, ...], belege: tuple[Beleg, ...], stufe: str = kennungen.ALTE_STUFE, umgesetzt: bool = True
+) -> str:
+    begruendet = any(b.ergebnis == B_UNUMSETZBAR for b in belege)
+    abschluss = ausnahme(stufe, umgesetzt, begruendet)
+    if abschluss:
+        return abschluss
+    if begruendet and stufe not in kennungen.SOLL_STUFEN and stufe != kennungen.DARF_STUFE:
+        return NICHT_ERFUELLT  # Eine Muss-Anforderung lässt sich nicht wegbegründen.
     if any(b.gueltig and b.ergebnis == B_DURCHGEFALLEN for b in belege):
         return NICHT_ERFUELLT
     if any(b.ergebnis in (B_KEIN_ERGEBNIS, B_UEBERSPRUNGEN, B_MEHRDEUTIG) for b in belege):
@@ -126,6 +191,9 @@ def bewerte(verlangt: tuple[str, ...], belege: tuple[Beleg, ...]) -> str:
     return ERFUELLT
 
 
+# [impl->req~protokoll-verlauf~1]
+# [impl->req~stufe-should~1]
+# [impl->req~stufe-may~1]
 def erzeuge(
     anforderungen: list[kennungen.Anforderung],
     elemente: list[oft.Element],
@@ -152,11 +220,12 @@ def erzeuge(
             belege += [
                 _automatischer_beleg(ab, ergebnisse, stand) for ab in element.abdeckungen if ab.art in AUTOMATISCH
             ]
-        belege += [
-            _manueller_beleg(n, kennung) for n in nachweise if kennungen.ohne_revision(n.kennung) == ohne_rev
-        ]
+        eigene = [n for n in nachweise if kennungen.ohne_revision(n.kennung) == ohne_rev]
+        aktuell, verlauf = manuell.juengste([n for n in eigene if n.kennung == kennung])
+        belege += [_manueller_beleg(n, kennung) for n in eigene if n.kennung != kennung or n in aktuell]
         if element and not verlangt:
             hinweis = "keine Nachweisart verlangt"
+        stufe = a.stufe
 
         matrix.zeilen.append(
             Zeile(
@@ -165,8 +234,11 @@ def erzeuge(
                 titel=a.titel,
                 methoden=tuple(METHODEN.get(n, n) for n in verlangt),
                 belege=tuple(belege),
-                ergebnis=bewerte(verlangt, tuple(belege)),
+                ergebnis=bewerte(verlangt, tuple(belege), stufe, ist_umgesetzt(element, aktuell)),
                 hinweis=hinweis,
+                stufe=stufe,
+                verlauf=tuple(_manueller_beleg(n, kennung) for n in verlauf),
+                intern=a.intern,
             )
         )
 

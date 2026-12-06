@@ -16,14 +16,16 @@ def erzeuge(
 ) -> matrix.Matrix:
     konfig = pruefung.lies_konfiguration(wurzel)
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
-    elemente = oft.lies_aspec(oft_lauf(["trace", "-o", "aspec", *pruefung.vorhandene_quellen(wurzel, konfig)]).stdout)
+    nachweise = manuell.lies(wurzel / konfig.nachweise)
+    # Dieselben Quellen wie die Prüfung, damit Umsetzungsverweise aus weiteren Dateitypen zählen.
+    with pruefung.trace_quellen(wurzel, konfig, anforderungen, nachweise) as quellen:
+        elemente = oft.lies_aspec(oft_lauf(["trace", "-o", "aspec", *quellen]).stdout)
 
     dateien = junit_dateien if junit_dateien is not None else [wurzel / j for j in konfig.junit]
     fehlend = [d for d in dateien if not d.is_file()]
     if fehlend:
         raise junit.JunitFehler(f"Testergebnis nicht gefunden: {', '.join(str(d) for d in fehlend)}")
     ergebnisse = junit.lies(dateien)
-    nachweise = manuell.lies(wurzel / konfig.nachweise)
 
     return matrix.erzeuge(anforderungen, elemente, ergebnisse, nachweise, stand.ermittle(git, baseline))
 

@@ -42,7 +42,7 @@ def _git(repo: GitRepo, befehl: str) -> str:
     return repo.git(*shlex.split(befehl)[1:])
 
 
-# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~1]
+# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~2]
 def test_beispiel_bis_zur_abnahme(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -85,7 +85,7 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     assert "Entwurf" not in protokoll
 
 
-# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~1]
+# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~2]
 def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     konfig = pruefung.lies_konfiguration(REPO)
     assert not any(q == "beispiel" or q.startswith("beispiel/") for q in konfig.quellen)

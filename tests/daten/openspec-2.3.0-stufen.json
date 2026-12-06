@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "id": "wunsch2",
+      "type": "change",
+      "valid": false,
+      "issues": [
+        {
+          "level": "WARNING",
+          "path": "x/spec.md",
+          "message": "ADDED \"Fahrenheit\" should contain SHALL or MUST (RFC 2119 best practice for English specs)"
+        }
+      ],
+      "durationMs": 140
+    },
+    {
+      "id": "x",
+      "type": "spec",
+      "valid": false,
+      "issues": [
+        {
+          "level": "WARNING",
+          "path": "requirements[1]",
+          "message": "Requirement \"Messwertspeicher\" should contain SHALL or MUST (RFC 2119 best practice for English specs)"
+        }
+      ],
+      "durationMs": 32
+    }
+  ],
+  "summary": {
+    "totals": {
+      "items": 2,
+      "passed": 0,
+      "failed": 2
+    },
+    "byType": {
+      "change": {
+        "items": 1,
+        "passed": 0,
+        "failed": 1
+      },
+      "spec": {
+        "items": 1,
+        "passed": 0,
+        "failed": 1
+      }
+    }
+  },
+  "version": "1.0",
+  "root": {
+    "path": "<projekt>",
+    "source": "nearest"
+  }
+}

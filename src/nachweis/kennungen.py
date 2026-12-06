@@ -4,6 +4,12 @@ Eine Anforderung ist ein Block, der mit ``### Requirement:`` beginnt und bis zur
 nächsten Überschrift der Ebene 2 oder 3 reicht. Jede Anforderung trägt genau eine
 OpenFastTrace-Kennung in Backticks (``req~kurzname~1``) und eine ``Needs:``-Zeile.
 Inhalt in Codeblöcken zählt nicht.
+
+Feldzeilen vor dem ersten Szenario (ab 1.1.0):
+- ``Verbindlichkeit: MUST`` – genau einer der Werte aus ``STUFEN``. Ohne diese Zeile ist es die alte
+  Schreibweise (``SHALL`` im Satz) mit der Stufe ``MUST``.
+- ``Sichtbarkeit: intern`` – optional; ohne die Zeile ist die Anforderung für den Kunden bestimmt.
+Alle übrigen Zeilen vor dem ersten Szenario sind die Aussage.
 """
 
 from __future__ import annotations
@@ -19,6 +25,97 @@ ANFORDERUNG = re.compile(r"^### Requirement:\s*(.*\S)")
 NAECHSTE_UEBERSCHRIFT = re.compile(r"^#{2,3} ")
 ZAUN = re.compile(r"^\s*(```|~~~)")
 
+STUFEN = ("MUST", "MUST NOT", "SHOULD", "SHOULD NOT", "MAY")
+ALTE_STUFE = "MUST"
+SOLL_STUFEN = ("SHOULD", "SHOULD NOT")
+DARF_STUFE = "MAY"
+INTERN = "intern"
+FELD_VERBINDLICHKEIT = re.compile(r"^Verbindlichkeit:(.*)$")
+FELD_SICHTBARKEIT = re.compile(r"^Sichtbarkeit:(.*)$")
+FELD_NEEDS = re.compile(r"^Needs:(.*)$")
+SCHLUESSELWORT = re.compile(r"\b(MUST|SHALL|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL)\b")
+CODE_SPANNE = re.compile(r"`[^`]*`")
+SZENARIO = re.compile(r"^####\s+(?:Scenario:\s*)?(.*\S)")
+SCHRITT = re.compile(r"^[-*]\s+(?:\*\*|__)?(GIVEN|WHEN|THEN|AND)(?:\*\*|__)?:?(?:\*\*|__)?\s*(.*)$", re.IGNORECASE)
+
+
+def _wert(roh: str) -> str:
+    """Wert einer Feldzeile ohne überzähligen Leerraum: ``MUST  NOT`` → ``MUST NOT``."""
+    return " ".join(roh.split())
+
+
+@dataclass(frozen=True)
+class Szenario:
+    titel: str
+    schritte: tuple[tuple[str, str], ...]  # (Schlüsselwort in Großbuchstaben oder leer, Text)
+
+
+@dataclass(frozen=True)
+class Teile:
+    """Eine Anforderung, zerlegt in Feldzeilen, Aussage und Szenarien."""
+
+    verbindlichkeit: tuple[str, ...]  # Werte aller Zeilen ``Verbindlichkeit:``
+    sichtbarkeit: tuple[str, ...]  # Werte aller Zeilen ``Sichtbarkeit:``
+    needs: tuple[str, ...]
+    aussage: str
+    pruefbar: str  # Aussage ohne Codeblöcke und ohne Text in Backticks: hier darf kein Schlüsselwort stehen
+    szenarien: tuple[Szenario, ...]
+
+
+# [impl->req~verbindlichkeit-feld~1]
+# [impl->req~sichtbarkeit-feld~1]
+def zerlege(text: str) -> Teile:
+    verbindlichkeit: list[str] = []
+    sichtbarkeit: list[str] = []
+    needs: list[str] = []
+    aussage: list[str] = []
+    pruefbar: list[str] = []
+    szenarien: list[tuple[str, list[tuple[str, str]]]] = []
+    im_codeblock = False
+    for zeile in text.splitlines():
+        zaun = bool(ZAUN.match(zeile))
+        if zaun or im_codeblock:
+            if zaun:
+                im_codeblock = not im_codeblock
+            if szenarien:
+                szenarien[-1][1].append(("", zeile))
+            else:
+                aussage.append(zeile)
+            continue
+        treffer = SZENARIO.match(zeile)
+        if treffer:
+            szenarien.append((treffer.group(1), []))
+            continue
+        if szenarien:
+            if zeile.strip():
+                schritt = SCHRITT.match(zeile.strip())
+                if schritt:
+                    szenarien[-1][1].append((schritt.group(1).upper(), schritt.group(2).strip()))
+                else:
+                    szenarien[-1][1].append(("", zeile.strip()))
+            continue
+        bereinigt = zeile.strip()
+        for muster, ziel in ((FELD_VERBINDLICHKEIT, verbindlichkeit), (FELD_SICHTBARKEIT, sichtbarkeit)):
+            feld = muster.match(bereinigt)
+            if feld:
+                ziel.append(_wert(feld.group(1)))
+                break
+        else:
+            feld = FELD_NEEDS.match(bereinigt)
+            if feld:
+                needs += [n.strip() for n in feld.group(1).split(",") if n.strip()]
+            else:
+                aussage.append(zeile.rstrip())
+                pruefbar.append(CODE_SPANNE.sub("", zeile))
+    return Teile(
+        verbindlichkeit=tuple(verbindlichkeit),
+        sichtbarkeit=tuple(sichtbarkeit),
+        needs=tuple(needs),
+        aussage=re.sub(r"\n{3,}", "\n\n", "\n".join(aussage).strip("\n")),
+        pruefbar="\n".join(pruefbar),
+        szenarien=tuple(Szenario(titel, tuple(schritte)) for titel, schritte in szenarien),
+    )
+
 
 @dataclass(frozen=True)
 class Anforderung:
@@ -33,6 +130,20 @@ class Anforderung:
     def faehigkeit(self) -> str:
         """Name der Fähigkeit (Ordner der spec.md)."""
         return self.datei.parent.name
+
+    @property
+    def teile(self) -> Teile:
+        return zerlege(self.text)
+
+    @property
+    def stufe(self) -> str:
+        """Verbindlichkeit; ohne (gültige) Zeile ``MUST`` – das meldet die Prüfung gesondert."""
+        werte = self.teile.verbindlichkeit
+        return werte[0] if len(werte) == 1 and werte[0] in STUFEN else ALTE_STUFE
+
+    @property
+    def intern(self) -> bool:
+        return INTERN in self.teile.sichtbarkeit
 
 
 @dataclass(frozen=True)
@@ -110,6 +221,34 @@ def sammle(spezifikationen: Path) -> list[Anforderung]:
     return anforderungen
 
 
+# [impl->req~verbindlichkeit-feld~1]
+# [impl->req~sichtbarkeit-feld~1]
+def pruefe_felder(a: Anforderung) -> list[Befund]:
+    t = a.teile
+    befunde: list[Befund] = []
+
+    def melde(text: str) -> None:
+        befunde.append(Befund(a.datei, a.zeile, f"Anforderung „{a.titel}“: {text}"))
+
+    if len(t.verbindlichkeit) > 1:
+        melde(f"mehrere Zeilen Verbindlichkeit ({', '.join(t.verbindlichkeit)}); erlaubt ist genau eine")
+    for wert in t.verbindlichkeit:
+        if wert not in STUFEN:
+            melde(f"Verbindlichkeit „{wert}“ ist unbekannt; erlaubt sind {', '.join(STUFEN)}")
+    if t.verbindlichkeit:
+        for wort in sorted(set(SCHLUESSELWORT.findall(t.pruefbar))):
+            melde(
+                f"die Aussage enthält das Schlüsselwort {wort}; es gehört nur in die Zeile Verbindlichkeit "
+                "(als Wort im Text in Backticks setzen)"
+            )
+    if len(t.sichtbarkeit) > 1:
+        melde(f"mehrere Zeilen Sichtbarkeit ({', '.join(t.sichtbarkeit)}); erlaubt ist höchstens eine")
+    for wert in t.sichtbarkeit:
+        if wert != INTERN:
+            melde(f"Sichtbarkeit „{wert}“ ist unbekannt; erlaubt ist nur „{INTERN}“")
+    return befunde
+
+
 # [impl->req~kennung-pflicht~1]
 # [impl->req~kennung-eindeutig~1]
 # [impl->req~needs-pflicht~1]
@@ -118,6 +257,7 @@ def pruefe(anforderungen: list[Anforderung]) -> list[Befund]:
     fundorte: dict[str, list[Anforderung]] = defaultdict(list)
 
     for a in anforderungen:
+        befunde += pruefe_felder(a)
         if not a.kennungen:
             befunde.append(Befund(a.datei, a.zeile, f"Anforderung „{a.titel}“ hat keine OpenFastTrace-Kennung"))
         elif len(a.kennungen) > 1:
