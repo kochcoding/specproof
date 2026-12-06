@@ -1,0 +1,103 @@
+## ADDED Requirements
+
+### Requirement: Verbindlichkeit steht in einer eigenen Zeile
+`req~verbindlichkeit-feld~1`
+
+Verbindlichkeit: MUST
+
+Die Prüfung meldet jede Anforderung, die mehr als eine Zeile `Verbindlichkeit:` hat, dort einen anderen Wert als `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY` nennt oder in ihrer Aussage außerhalb von Backticks eines der Wörter `MUST`, `SHALL`, `SHOULD`, `MAY`, `REQUIRED`, `RECOMMENDED` oder `OPTIONAL` in Großbuchstaben enthält. Eine Anforderung ohne diese Zeile gilt als alte Schreibweise mit der Stufe `MUST`.
+
+Needs: impl, utest
+
+#### Scenario: Unbekannter Wert
+- **WHEN** eine Anforderung die Zeile `Verbindlichkeit: COULD` enthält
+- **THEN** meldet die Prüfung einen Befund mit Datei, Zeile, Titel und den erlaubten Werten
+
+#### Scenario: Zwei Zeilen
+- **WHEN** eine Anforderung die Zeilen `Verbindlichkeit: MUST` und `Verbindlichkeit: SHOULD` enthält
+- **THEN** meldet die Prüfung einen Befund, der beide Werte nennt
+
+#### Scenario: Schlüsselwort zusätzlich in der Aussage
+- **WHEN** eine Anforderung mit `Verbindlichkeit: SHOULD` den Satz „Das Gerät MUST den Wert speichern“ enthält
+- **THEN** meldet die Prüfung einen Befund, der das Wort nennt
+
+#### Scenario: Schlüsselwort in Backticks
+- **WHEN** die Aussage einer Anforderung das Wort `MAY` in Backticks enthält
+- **THEN** meldet die Prüfung deswegen keinen Befund
+
+#### Scenario: Alte Schreibweise
+- **WHEN** eine Anforderung keine Zeile `Verbindlichkeit:` hat und ihr Satz `SHALL` enthält
+- **THEN** meldet die Prüfung keinen Befund, und die Anforderung hat die Stufe `MUST`
+
+### Requirement: Sichtbarkeit steht in einer eigenen Zeile
+`req~sichtbarkeit-feld~1`
+
+Verbindlichkeit: MUST
+
+Die Prüfung meldet jede Anforderung, die mehr als eine Zeile `Sichtbarkeit:` hat oder dort einen anderen Wert als `intern` nennt. Eine Anforderung ohne diese Zeile ist für den Kunden bestimmt.
+
+Needs: impl, utest
+
+#### Scenario: Unbekannter Wert
+- **WHEN** eine Anforderung die Zeile `Sichtbarkeit: geheim` enthält
+- **THEN** meldet die Prüfung einen Befund mit Datei, Zeile und dem erlaubten Wert `intern`
+
+#### Scenario: Ohne Zeile
+- **WHEN** eine Anforderung keine Zeile `Sichtbarkeit:` hat
+- **THEN** meldet die Prüfung keinen Befund, und die Anforderung ist für den Kunden bestimmt
+
+### Requirement: Verweise aus Dateien, die OpenFastTrace nicht liest
+`req~weitere-dateitypen~1`
+
+Verbindlichkeit: MUST
+
+Die Prüfung liest Verweise unter den Quellen auch aus Dateien mit den Endungen `.s`, `.S`, `.asm`, `.vhd`, `.vhdl`, `.ino`, `.ld`, `.cmake`, `.mk` und `.ps1`, aus Dateien namens `Makefile` und `CMakeLists.txt` sowie aus den Endungen und Dateinamen, die `nachweis.toml` unter `weitere_dateitypen` nennt, und übergibt sie OpenFastTrace mit Pfad und Zeile der Fundstelle im Namen des Belegs.
+
+Needs: impl, utest, itest
+
+#### Scenario: Assembler
+- **WHEN** die Datei `firmware/start.s` in Zeile 12 den Verweis `; [impl->req~start~1]` enthält
+- **THEN** meldet die Prüfung für `req~start~1` keine fehlende Umsetzung, und der Bericht von OpenFastTrace nennt `start.s` und die Zeile 12
+
+#### Scenario: Vom Projekt ergänzte Endung
+- **WHEN** `nachweis.toml` unter `weitere_dateitypen` die Endung `.vhi` nennt und eine solche Datei einen Verweis enthält
+- **THEN** zählt dieser Verweis als Beleg
+
+#### Scenario: Dokumentation bleibt außen vor
+- **WHEN** eine Datei `docs/anleitung.md` einen Verweis als Beispiel enthält und `.md` nicht unter `weitere_dateitypen` steht
+- **THEN** zählt dieser Verweis nicht als Beleg
+
+## MODIFIED Requirements
+
+### Requirement: Eine Lücke lässt die Prüfung scheitern
+`req~luecke-bricht-ab~2`
+
+Verbindlichkeit: MUST
+
+Die Prüfung endet mit einem Fehler, wenn OpenFastTrace eine Lücke in der Nachweiskette meldet, und bricht ab, wenn OpenFastTrace kein Ergebnis liefert. Ausgenommen ist nur die fehlende Abdeckung einer Anforderung der Stufe `SHOULD` oder `SHOULD NOT`, die begründet nicht umgesetzt ist, und einer Anforderung der Stufe `MAY` ohne Umsetzung; diese Anforderungen nennt die Prüfung in ihrer Ausgabe.
+
+Needs: impl, utest
+
+#### Scenario: Fehlender Nachweis
+- **WHEN** OpenFastTrace für eine Anforderung der Stufe `MUST` eine fehlende Abdeckung meldet
+- **THEN** endet die Prüfung mit Befunden und zeigt den Bericht von OpenFastTrace
+
+#### Scenario: Kein Ergebnis
+- **WHEN** die Ausgabe von OpenFastTrace keine Zusammenfassung enthält
+- **THEN** bricht die Prüfung mit einem Werkzeugfehler ab
+
+#### Scenario: Begründete Abweichung
+- **WHEN** eine Anforderung der Stufe `SHOULD` `Needs: impl, utest` verlangt, keinen Verweis hat und ein Datensatz mit dem Urteil „nicht umsetzbar“ zu ihrer aktuellen Revision vorliegt
+- **THEN** endet die Prüfung ohne Befund und nennt die Anforderung als begründet nicht umgesetzt
+
+#### Scenario: Offene Sollte-Anforderung
+- **WHEN** eine Anforderung der Stufe `SHOULD` weder Verweis noch Begründung hat
+- **THEN** endet die Prüfung mit einem Befund
+
+#### Scenario: Optionale Anforderung
+- **WHEN** eine Anforderung der Stufe `MAY` keinen Verweis hat
+- **THEN** endet die Prüfung ohne Befund und nennt die Anforderung als optional
+
+#### Scenario: Anderer Mangel bei optionaler Anforderung
+- **WHEN** ein Verweis auf eine ältere Revision einer Anforderung der Stufe `MAY` zeigt
+- **THEN** endet die Prüfung mit einem Befund
