@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, oft, pruefung, staende, stand
+from . import (
+    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, mutation, oft, pruefung,
+    staende, stand,
+)
 
 
 def erzeuge(
@@ -27,7 +31,74 @@ def erzeuge(
         raise junit.JunitFehler(f"Testergebnis nicht gefunden: {', '.join(str(d) for d in fehlend)}")
     ergebnisse = junit.lies(dateien)
 
-    return matrix.erzeuge(anforderungen, elemente, ergebnisse, nachweise, stand.ermittle(git, baseline))
+    m = matrix.erzeuge(anforderungen, elemente, ergebnisse, nachweise, stand.ermittle(git, baseline))
+    if ergebnisse.uebergangen:
+        m.hinweise.append(
+            f"{ergebnisse.uebergangen} Testergebnis(se) aus Arbeitskopien von Mutationswerkzeugen "
+            f"({', '.join(junit.ARBEITSKOPIEN)}) übergangen"
+        )
+    return _mit_mutation(m, wurzel, konfig, elemente)
+
+
+# [impl->req~mutation-in-matrix~1]
+# [impl->req~mutation-veraltet~1]
+def _mit_mutation(m: matrix.Matrix, wurzel: Path, konfig: pruefung.Konfiguration, elemente: list[oft.Element]) -> matrix.Matrix:
+    """Spalte Mutation aus dem Vermerk; ohne Vermerkdatei bleibt sie leer. Das Ergebnis bleibt unberührt."""
+    daten = mutation.lies_vermerk(wurzel / konfig.mutation_vermerk)
+    if daten is None:
+        return m
+    je_anforderung = mutation.stellen(elemente, wurzel)
+    quellen = mutation.Quelltexte(wurzel)
+    m.zeilen = [
+        replace(z, mutation=mutation.matrixtext(daten, k, je_anforderung.get(k, []), quellen))
+        for z in m.zeilen
+        for k in [f"{z.kennung}~{z.revision}"]
+    ]
+    return m
+
+
+@dataclass
+class Mutationslauf:
+    vermerk: dict
+    datei: Path
+    auswertungen: list[mutation.Auswertung]
+    berichte: list[mutation.Bericht] = field(default_factory=list)
+
+
+# [impl->req~mutation-bericht~1]
+# [impl->req~mutation-vermerk~1]
+# [impl->req~mutation-ohne-mutanten~1]
+def mutationsvermerk(
+    wurzel: Path,
+    oft_lauf: pruefung.OftLauf,
+    git: stand.GitLauf,
+    berichte: list[Path] | None = None,
+    mutmut: list[Path] | None = None,
+    vermerk_datei: Path | None = None,
+) -> Mutationslauf:
+    """Liest alle Mutationsergebnisse, wertet sie je Anforderung aus und schreibt den Vermerk. Ein unbrauchbarer
+    Bericht bricht ab, bevor etwas geschrieben ist."""
+    konfig = pruefung.lies_konfiguration(wurzel)
+    berichte = berichte if berichte is not None else [wurzel / b for b in konfig.mutation_berichte]
+    mutmut = mutmut if mutmut is not None else [wurzel / o for o in konfig.mutation_mutmut]
+    if not berichte and not mutmut:
+        raise mutation.MutationFehler(
+            "Keine Mutationsergebnisse angegeben: --bericht oder --mutmut, oder [mutation] in nachweis.toml"
+        )
+    dateien = mutation.Dateien(wurzel)
+    gelesen = [mutation.lies_bericht(b, dateien) for b in berichte]
+    gelesen += [mutation.lies_mutmut(o, wurzel) for o in mutmut]
+
+    anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
+    nachweise = manuell.lies(wurzel / konfig.nachweise)
+    with pruefung.trace_quellen(wurzel, konfig, anforderungen, nachweise) as quellen:
+        elemente = oft.lies_aspec(oft_lauf(["trace", "-o", "aspec", *quellen]).stdout)
+    auswertungen = mutation.werte_aus(gelesen, mutation.stellen(elemente, wurzel), mutation.Quelltexte(wurzel))
+    s = stand.ermittle(git, None)
+    daten = mutation.vermerk(auswertungen, [b.werkzeug for b in gelesen], s.commit, s.zeitpunkt, __version__)
+    datei = vermerk_datei or wurzel / konfig.mutation_vermerk
+    mutation.schreibe_vermerk(daten, datei)
+    return Mutationslauf(daten, datei, auswertungen, gelesen)
 
 
 def schreibe(m: matrix.Matrix, ordner: Path, titel: str) -> tuple[Path, Path]:

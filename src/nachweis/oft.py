@@ -150,6 +150,7 @@ class Element:
     fehlende_arten: tuple[str, ...]
     needs: tuple[str, ...] = ()
     abdeckungen: tuple["Abdeckung", ...] = ()
+    quellzeile: int = 0  # Zeile des Verweises in der Quelldatei (ab 1), 0 wenn unbekannt
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,13 @@ class Abdeckung:
     name: str  # bei Tests in langer Form: der Testname
     revision: str
     passende_revision: bool  # False: verweist auf eine andere Revision der Anforderung (veraltet)
+
+
+def _zahl(text: str) -> int:
+    try:
+        return int(text.strip())
+    except ValueError:
+        return 0
 
 
 def lies_aspec(xml_text: str) -> list[Element]:
@@ -194,6 +202,7 @@ def lies_aspec(xml_text: str) -> list[Element]:
                     fehlende_arten=fehlend,
                     needs=needs,
                     abdeckungen=abdeckungen,
+                    quellzeile=_zahl(objekt.findtext("sourceline", default="0")),
                 )
             )
     return elemente

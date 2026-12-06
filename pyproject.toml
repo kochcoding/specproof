@@ -27,7 +27,8 @@ Repository = "https://github.com/kochcoding/requirementManagement"
 Changelog = "https://github.com/kochcoding/requirementManagement/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+# mutmut: für den Mutationslauf im Integrationstest des Beispiels (fest, der Leser kennt das Format von 3.10)
+test = ["pytest>=8", "mutmut==3.10.0"]
 
 [project.scripts]
 nachweis = "nachweis.__main__:main"

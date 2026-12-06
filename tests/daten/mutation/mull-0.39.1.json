@@ -1,0 +1,88 @@
+{
+ "config": {
+  "Mull Version": "0.39.1"
+ },
+ "files": {
+  "/work/src/regler.c": {
+   "language": "cpp",
+   "mutants": [
+    {
+     "id": "cxx_gt_to_ge:/work/src/regler.c:5:14:5:15",
+     "mutatorName": "cxx_gt_to_ge",
+     "replacement": ">=",
+     "location": {
+      "start": {
+       "line": 5,
+       "column": 14
+      },
+      "end": {
+       "line": 5,
+       "column": 15
+      }
+     },
+     "status": "Survived"
+    },
+    {
+     "id": "cxx_gt_to_le:/work/src/regler.c:5:14:5:15",
+     "mutatorName": "cxx_gt_to_le",
+     "replacement": "<=",
+     "location": {
+      "start": {
+       "line": 5,
+       "column": 14
+      },
+      "end": {
+       "line": 5,
+       "column": 15
+      }
+     },
+     "status": "Killed"
+    },
+    {
+     "id": "cxx_lt_to_le:/work/src/regler.c:4:14:4:15",
+     "mutatorName": "cxx_lt_to_le",
+     "replacement": "<=",
+     "location": {
+      "start": {
+       "line": 4,
+       "column": 14
+      },
+      "end": {
+       "line": 4,
+       "column": 15
+      }
+     },
+     "status": "Survived"
+    },
+    {
+     "id": "cxx_lt_to_ge:/work/src/regler.c:4:14:4:15",
+     "mutatorName": "cxx_lt_to_ge",
+     "replacement": ">=",
+     "location": {
+      "start": {
+       "line": 4,
+       "column": 14
+      },
+      "end": {
+       "line": 4,
+       "column": 15
+      }
+     },
+     "status": "Killed"
+    }
+   ],
+   "source": "#include \"regler.h\"\n\nint begrenze(int wert, int min, int max) {\n    if (wert < min) return min;\n    if (wert > max) return max;\n    return wert;\n}\n"
+  }
+ },
+ "thresholds": {
+  "high": 80,
+  "low": 60
+ },
+ "schemaVersion": "1.7",
+ "framework": {
+  "brandingInformation": {},
+  "name": "Mull",
+  "version": "0.39.1"
+ },
+ "mutationScore": 50
+}

@@ -26,6 +26,7 @@ MATRIX_VORGABEN = {
     "titel": "Nachweismatrix",
 }
 PROJEKT_VORGABEN = {"name": "", "auftraggeber": "", "auftragnehmer": "", "freigaben": "freigaben"}
+MUTATION_VORGABEN = {"berichte": [], "mutmut": [], "vermerk": "nachweise/mutation.json"}
 ZUSAMMENFASSUNG = re.compile(r"^(not ok|ok) - \d+ total")
 DEFEKTE = re.compile(r"^not ok - \d+ total, (\d+) direct, (\d+) transitive defects")
 # Dateien, aus denen OpenFastTrace 4.12.1 keine Verweise liest (Probe vom 06.12.2026). .txt, .md und .rst fehlen
@@ -52,12 +53,16 @@ class Konfiguration:
     projekt: Projekt = Projekt()
     freigaben: str = PROJEKT_VORGABEN["freigaben"]
     weitere_dateitypen: tuple[str, ...] = ()
+    mutation_berichte: tuple[str, ...] = ()
+    mutation_mutmut: tuple[str, ...] = ()
+    mutation_vermerk: str = MUTATION_VORGABEN["vermerk"]
 
 
 def lies_konfiguration(wurzel: Path) -> Konfiguration:
     werte = dict(VORGABEN)
     matrix = dict(MATRIX_VORGABEN)
     projekt = dict(PROJEKT_VORGABEN)
+    mutation = dict(MUTATION_VORGABEN)
     datei = wurzel / KONFIGDATEI
     if datei.is_file():
         with datei.open("rb") as f:
@@ -65,6 +70,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         werte.update(inhalt.get("trace", {}))
         matrix.update(inhalt.get("matrix", {}))
         projekt.update(inhalt.get("projekt", {}))
+        mutation.update(inhalt.get("mutation", {}))
     return Konfiguration(
         spezifikationen=werte["spezifikationen"],
         quellen=tuple(werte["quellen"]),
@@ -77,6 +83,9 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         ),
         freigaben=str(projekt["freigaben"]),
         weitere_dateitypen=tuple(str(t) for t in werte.get("weitere_dateitypen", ())),
+        mutation_berichte=tuple(str(b) for b in mutation["berichte"]),
+        mutation_mutmut=tuple(str(m) for m in mutation["mutmut"]),
+        mutation_vermerk=str(mutation["vermerk"]),
     )
 
 

@@ -27,6 +27,9 @@ UEBERSPRUNGEN = "übersprungen"
 # Rangfolge: Je weiter hinten, desto schlechter. Das schlechteste Ergebnis einer Variante zählt.
 RANG = [BESTANDEN, UEBERSPRUNGEN, FEHLGESCHLAGEN, FEHLER]
 PARAMETER = re.compile(r"\[.*\]$")
+# Gruppen aus Arbeitskopien von Mutationswerkzeugen (StrykerJS, mutmut): gleiche Tests wie im Projekt. Bleibt eine
+# solche Kopie liegen, sammeln vitest oder pytest sie mit, und gleichnamige Tests machen Verweise mehrdeutig.
+ARBEITSKOPIEN = (".stryker-tmp/", "mutants/", "mutants.")
 
 
 class JunitFehler(ValueError):
@@ -67,7 +70,8 @@ class Testergebnisse:
     """Alle Testfälle eines Laufs, je Gruppe und Name zusammengefasst."""
 
     # [impl->req~test-varianten~1]
-    def __init__(self, faelle: Iterable[TestErgebnis] = ()):
+    def __init__(self, faelle: Iterable[TestErgebnis] = (), uebergangen: int = 0):
+        self.uebergangen = uebergangen  # Testfälle aus Arbeitskopien von Mutationswerkzeugen
         self._faelle: dict[tuple[str, str], TestErgebnis] = {}
         for fall in faelle:
             schluessel = (fall.gruppe, fall.name)
@@ -111,9 +115,12 @@ def _status(testfall: ET.Element) -> str:
 
 
 # [impl->req~test-zuordnung~1]
+# [impl->req~arbeitskopien-ausgenommen~1]
 def lies(dateien: list[Path]) -> Testergebnisse:
-    """Liest alle Testfälle. Gleiche Namen in verschiedenen Gruppen sind kein Fehler."""
+    """Liest alle Testfälle. Gleiche Namen in verschiedenen Gruppen sind kein Fehler. Testfälle aus Arbeitskopien
+    von Mutationswerkzeugen zählen nicht, nur ihre Anzahl."""
     faelle: list[TestErgebnis] = []
+    uebergangen = 0
     for datei in dateien:
         try:
             wurzel = ET.parse(datei).getroot()
@@ -123,6 +130,9 @@ def lies(dateien: list[Path]) -> Testergebnisse:
         for suite in suiten:
             datum = (suite.get("timestamp") or "")[:10]
             for testfall in suite.findall("testcase"):
+                if testfall.get("classname", "").replace("\\", "/").startswith(ARBEITSKOPIEN):
+                    uebergangen += 1
+                    continue
                 faelle.append(
                     TestErgebnis(
                         name=basisname(testfall.get("name", "")),
@@ -131,4 +141,4 @@ def lies(dateien: list[Path]) -> Testergebnisse:
                         gruppe=basisgruppe(testfall.get("classname", "")),
                     )
                 )
-    return Testergebnisse(faelle)
+    return Testergebnisse(faelle, uebergangen)
