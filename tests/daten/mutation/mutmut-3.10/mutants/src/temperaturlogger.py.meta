@@ -1,0 +1,97 @@
+{
+    "exit_code_by_key": {
+        "temperaturlogger.x_alarm__mutmut_1": 1,
+        "temperaturlogger.x_mittelwert__mutmut_1": 1,
+        "temperaturlogger.x_mittelwert__mutmut_2": 0,
+        "temperaturlogger.x_mittelwert__mutmut_3": 1,
+        "temperaturlogger.x_mittelwert__mutmut_4": 1,
+        "temperaturlogger.x\u01c1Logger\u01c1__init____mutmut_1": 1,
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_1": 0,
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_2": 1
+    },
+    "hash_by_function_name": {
+        "x_alarm": "d9caa3aba009",
+        "x_mittelwert": "86a2d6d035fd",
+        "x\u01c1Logger\u01c1__init__": "e372258ef767",
+        "x\u01c1Logger\u01c1erfasse": "e81e77355cd8"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_2": 2.588415,
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_1": 2.611131,
+        "temperaturlogger.x\u01c1Logger\u01c1__init____mutmut_1": 2.698458,
+        "temperaturlogger.x_mittelwert__mutmut_4": 2.782608,
+        "temperaturlogger.x_alarm__mutmut_1": 2.755579,
+        "temperaturlogger.x_mittelwert__mutmut_1": 2.891047,
+        "temperaturlogger.x_mittelwert__mutmut_2": 2.906835,
+        "temperaturlogger.x_mittelwert__mutmut_3": 2.92997
+    },
+    "estimated_durations_by_key": {
+        "temperaturlogger.x_mittelwert__mutmut_1": 0.00029380014166235924,
+        "temperaturlogger.x_mittelwert__mutmut_2": 0.00029380014166235924,
+        "temperaturlogger.x_mittelwert__mutmut_3": 0.00029380014166235924,
+        "temperaturlogger.x_mittelwert__mutmut_4": 0.00029380014166235924,
+        "temperaturlogger.x\u01c1Logger\u01c1__init____mutmut_1": 0.0008833999745547771,
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_1": 0.0008833999745547771,
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_2": 0.0008833999745547771,
+        "temperaturlogger.x_alarm__mutmut_1": 0.0015079001896083355
+    },
+    "source_span_by_key": {
+        "temperaturlogger.x_alarm__mutmut_1": [
+            7,
+            26,
+            7,
+            40
+        ],
+        "temperaturlogger.x_mittelwert__mutmut_1": [
+            11,
+            7,
+            11,
+            16
+        ],
+        "temperaturlogger.x_mittelwert__mutmut_2": [
+            12,
+            15,
+            12,
+            18
+        ],
+        "temperaturlogger.x_mittelwert__mutmut_3": [
+            13,
+            11,
+            13,
+            34
+        ],
+        "temperaturlogger.x_mittelwert__mutmut_4": [
+            13,
+            11,
+            13,
+            21
+        ],
+        "temperaturlogger.x\u01c1Logger\u01c1__init____mutmut_1": [
+            22,
+            8,
+            22,
+            36
+        ],
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_1": [
+            25,
+            8,
+            25,
+            31
+        ],
+        "temperaturlogger.x\u01c1Logger\u01c1erfasse__mutmut_2": [
+            26,
+            15,
+            26,
+            26
+        ]
+    },
+    "removed_span_by_key": {
+        "temperaturlogger.x\u01c1Logger\u01c1__init____mutmut_1": [
+            22,
+            34,
+            22,
+            36
+        ]
+    }
+}

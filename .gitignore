@@ -13,6 +13,6 @@ dist/
 # Von KI-Assistenten erzeugte Hilfsdateien (z. B. openspec init)
 .agents/
 .claude/
-# Arbeitskopien der Mutationswerkzeuge (mutmut, StrykerJS)
-mutants/
-.stryker-tmp/
+# Arbeitskopien der Mutationswerkzeuge (mutmut, StrykerJS); nur im Wurzelordner – die Testdaten enthalten einen Ordner mutants/
+/mutants/
+/.stryker-tmp/
