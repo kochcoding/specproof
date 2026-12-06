@@ -84,3 +84,33 @@ def test_probe_ohne_software_mit_echtem_openfasttrace(git_repo, tmp_path):
     assert m.anzahl()[matrix.ERFUELLT] == 1 and len(m.zeilen) == 1
     assert gruende == ["Es gibt keine Baseline: Der Anforderungsstand ist nicht vom Auftraggeber freigegeben."]
     assert all(d.is_file() for d in dateien)
+
+
+def _regeln_ohne_schluesselpaar(text: str) -> list[str]:
+    """Listeneinträge unter rules:, die YAML als Schlüssel-Wert-Paar liest (ungequotet mit „: “ oder „:“ am Ende).
+    OpenSpec verwirft dann alle Regeln des Abschnitts."""
+    falsch = []
+    for zeile in text[text.index("rules:"):].splitlines():
+        eintrag = zeile.strip()
+        if not eintrag.startswith("- "):
+            continue
+        wert = eintrag[2:]
+        gequotet = len(wert) > 1 and wert[0] == wert[-1] and wert[0] in "'\""
+        if not gequotet and (": " in wert or wert.endswith(":")):
+            falsch.append(wert)
+    return falsch
+
+
+# [utest~test_openspec_regeln_sind_zeichenketten~1->req~init-grundausstattung~1]
+def test_openspec_regeln_sind_zeichenketten():
+    for datei in (
+        WURZEL / "src/nachweis/vorlagen/openspec-config.yaml.vorlage",
+        WURZEL / "openspec/config.yaml",
+        WURZEL / "beispiel/openspec/config.yaml",
+    ):
+        assert _regeln_ohne_schluesselpaar(datei.read_text(encoding="utf-8")) == [], datei
+
+
+def test_pruefung_der_regeln_erkennt_schluesselpaar():
+    assert _regeln_ohne_schluesselpaar("rules:\n  specs:\n    - Zeile `Feld: wert` steht\n") == ["Zeile `Feld: wert` steht"]
+    assert _regeln_ohne_schluesselpaar("rules:\n  specs:\n    - 'Zeile `Feld: wert` steht'\n") == []

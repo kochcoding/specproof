@@ -3,7 +3,7 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
-## 1.1.0 – unveröffentlicht
+## 1.1.0 – 2026-12-06
 
 - **Verbindlichkeit in fünf Stufen:** Die Zeile `Verbindlichkeit:` nennt `MUST`, `MUST NOT`, `SHOULD`,
   `SHOULD NOT` oder `MAY`; `MUST` ersetzt `SHALL`. Ein Schlüsselwort in der Aussage ist ein Befund. Die alte
