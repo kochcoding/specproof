@@ -7,9 +7,11 @@ Beispiel für ein Projekt ohne Software. Ersetzen oder löschen, sobald die eige
 ## Requirements
 
 ### Requirement: Beispiel – Messgenauigkeit
-Das Gerät SHALL die Temperatur auf ±0,5 K genau messen.
-
 `req~beispiel-messgenauigkeit~1`
+
+Verbindlichkeit: MUST
+
+Das Gerät misst die Temperatur auf ±0,5 K genau.
 
 Needs: meas
 

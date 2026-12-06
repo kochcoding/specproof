@@ -1,29 +1,33 @@
 # Konventionen
 
 Verbindlich für jedes Projekt, das dieses Werkzeug nutzt. `python -m nachweis pruefen` setzt Kennung,
-`Needs:`-Zeile und Eindeutigkeit (Abschnitt 2), die Verknüpfungen (Abschnitte 4 und 5) und die
-Baseline-Regel (Abschnitt 7) durch; die Struktur aus Abschnitt 1 prüft `openspec validate --strict`.
-`python -m nachweis ci` führt beides aus.
+Feldzeilen, `Needs:`-Zeile und Eindeutigkeit (Abschnitt 2), die Verknüpfungen (Abschnitte 4 und 5) und die
+Baseline-Regel (Abschnitt 7) durch; die Struktur aus Abschnitt 1 prüft `python -m nachweis validiere`
+(OpenSpec im strengen Modus). `python -m nachweis ci` führt beides aus.
 
 ## 1. Anforderungen schreiben (OpenSpec)
 
 - Anforderungen stehen in `openspec/specs/<faehigkeit>/spec.md`, dem **gültigen Stand**. Änderungen laufen
   als Vorschlag unter `openspec/changes/<name>/` und gehen beim Archivieren in den gültigen Stand über.
-- Text auf Deutsch. Die Überschriften der Struktur und das Schlüsselwort **SHALL** bleiben englisch, weil
-  OpenSpec sie prüft. `SHALL` heißt „muss“.
-- Satzmuster nach EARS: immer gültig („Das System SHALL …“), ereignisgesteuert („Wenn …, SHALL …“),
-  zustandsgesteuert („Solange …, SHALL …“), unerwünschtes Verhalten („Falls …, dann SHALL …“).
+- Text auf Deutsch. Die Überschriften der Struktur und die Schlüsselwörter der Verbindlichkeit bleiben
+  englisch, weil OpenSpec sie prüft.
+- Die Verbindlichkeit steht **nur** in der Zeile `Verbindlichkeit:` (Abschnitt 2), nicht im Satz. Die Aussage
+  beschreibt das Verhalten im Indikativ. Satzmuster nach EARS: immer gültig („Das Gerät speichert …“),
+  ereignisgesteuert („Wenn …, löst das Gerät … aus“), zustandsgesteuert („Solange …, zeigt …“), unerwünschtes
+  Verhalten („Falls …, dann …“).
 - Jede Anforderung hat mindestens ein Szenario (`#### Scenario:` mit **WHEN**/**THEN**). Das Szenario ist
   das Abnahmekriterium.
 
-## 2. Kennung und Nachweisarten
+## 2. Kennung, Feldzeilen und Nachweisarten
 
-Direkt unter dem SHALL-Satz, jeweils auf eigener Zeile:
+Unter der Überschrift, jeweils auf eigener Zeile:
 
     ### Requirement: Alarm bei Übertemperatur
-    Wenn die gemessene Temperatur 28 °C überschreitet, SHALL das Gerät einen Alarm auslösen.
-
     `req~alarm~1`
+
+    Verbindlichkeit: MUST
+
+    Wenn die gemessene Temperatur 28 °C überschreitet, löst das Gerät einen Alarm aus.
 
     Needs: impl, utest
 
@@ -31,6 +35,12 @@ Direkt unter dem SHALL-Satz, jeweils auf eigener Zeile:
   im ganzen Repository eindeutig. Die Kennung steht in Backticks, sonst stellt Markdown die Tilden als
   Durchstreichung dar.
 - **Genau eine** Kennung je Anforderung. Eine Kennung wird nie wiederverwendet, auch nicht nach dem Streichen.
+- **Verbindlichkeit**: genau eine Zeile mit einer der fünf Stufen unten. Ein Schlüsselwort (`MUST`, `SHALL`,
+  `SHOULD`, `MAY`, `REQUIRED`, `RECOMMENDED`, `OPTIONAL`) in der Aussage meldet die Prüfung; als Wort im
+  Text gehört es in Backticks.
+- **Sichtbarkeit** (optional): `Sichtbarkeit: intern` kennzeichnet eine Anforderung, die nicht in einen
+  Auszug für den Kunden gehört (`python -m nachweis export --ohne-intern`). Ohne Zeile ist sie für alle
+  sichtbar. Ein anderer Wert ist ein Befund.
 - **Needs** nennt, welche Belege verlangt sind:
 
 | Art | Bedeutung | Beleg |
@@ -46,12 +56,41 @@ Direkt unter dem SHALL-Satz, jeweils auf eigener Zeile:
 
 Projekte ohne Software verlangen typischerweise nur `insp`, `meas`, `demo` und `anal`.
 
+### Die fünf Stufen und ihr Abschluss
+
+Jede Stufe hat einen klaren Abschluss. Bis dahin ist die Anforderung **offen**.
+
+| Stufe | heißt | abgeschlossen, wenn … |
+|---|---|---|
+| `MUST` | muss | umgesetzt und alle verlangten Nachweise bestanden („erfüllt“) |
+| `MUST NOT` | darf nicht | nachgewiesen ist, dass es nicht eintritt („erfüllt“) |
+| `SHOULD` | soll | wie `MUST` – **oder** mit Nachweis begründet ist, dass es nicht umsetzbar ist („begründet nicht umgesetzt“) |
+| `SHOULD NOT` | soll nicht | wie `MUST NOT` – **oder** mit Nachweis begründet ist, dass es sich nicht verhindern lässt |
+| `MAY` | darf | nichts davon nötig: ohne Umsetzung „optional“. Ist sie umgesetzt, braucht sie bestandene Nachweise wie `MUST` |
+
+- Eine Begründung ist ein Nachweisdatensatz mit dem Urteil „nicht umsetzbar“ (Abschnitt 5). Sie zählt nur,
+  solange die Anforderung **nicht umgesetzt** ist: Zeigt ein Umsetzungs- oder Testverweis auf sie oder liegt
+  ein bestandener oder durchgefallener Datensatz vor, gilt sie wie `MUST`, und die Begründung wird nur
+  angezeigt. Ein roter Test lässt sich nicht wegbegründen.
+- Bei `MUST` und `MUST NOT` zählt eine Begründung wie ein nicht bestandener Beleg: Die Anforderung ist
+  „nicht erfüllt“, bis sie geändert wird.
+- Beispiele: „Die App läuft auf einem iPhone 11“ (`SHOULD`) – die Analyse zeigt, dass es technisch nicht geht,
+  also Datensatz mit Begründung. „Die Ladezeit übersteigt 5 Sekunden“ (`SHOULD NOT`) – sonst umsetzen und
+  mit Test belegen.
+
+### Alte Schreibweise
+
+Eine Anforderung ohne Zeile `Verbindlichkeit:` mit `SHALL` im Satz (Format bis 1.0) gilt in allen
+Versionen 1.x weiter, mit der Stufe `MUST`. Die Schlüsselwortprüfung der Aussage gilt nur für Anforderungen
+mit Feldzeile.
+
 ## 3. Revision
 
 - Ändert sich die **Bedeutung** einer Anforderung, steigt die Revision: `~1` → `~2`. Damit gelten alle
   Belege zu `~1` als veraltet, bis sie nachgezogen sind. Das ist gewollt: Jede Änderung erzwingt eine
-  Nachprüfung.
-- Reine Umformulierung ohne Bedeutungsänderung behält die Revision. Im Zweifel erhöhen.
+  Nachprüfung. Eine andere Verbindlichkeit ist eine Bedeutungsänderung.
+- Reine Umformulierung ohne Bedeutungsänderung behält die Revision. Im Zweifel erhöhen. Der Wechsel von
+  der alten Schreibweise ins Feldformat mit `MUST` ist eine reine Umformulierung.
 - Umbenennen der Überschrift ändert die Kennung **nicht**.
 
 ## 4. Verweise im Code und in Tests (OpenFastTrace-Tags)
@@ -67,7 +106,24 @@ Projekte ohne Software verlangen typischerweise nur `insp`, `meas`, `demo` und `
 
   Der Name im Tag muss dem Testnamen entsprechen, den der Testrahmen ins JUnit-XML schreibt. Daran ordnet
   der Nachweisgenerator das Ergebnis zu.
-- Das Kommentarzeichen richtet sich nach der Sprache (`//` in C, C++, TypeScript).
+- Das Kommentarzeichen richtet sich nach der Sprache (`//` in C, C++, TypeScript, `;` in Assembler).
+
+### Dateitypen
+
+OpenFastTrace liest Verweise aus den gängigen Quelltext- und Konfigurationsdateien (C, C++, Python, Java,
+Rust, Go, TypeScript, YAML, TOML, JSON u. a.). Aus diesen Dateien liest `python -m nachweis` sie zusätzlich
+und gibt sie OpenFastTrace mit: Assembler (`.s`, `.S`, `.asm`), VHDL (`.vhd`, `.vhdl`), Arduino (`.ino`),
+Linkerskripte (`.ld`), CMake (`.cmake`, `CMakeLists.txt`), Make (`.mk`, `Makefile`) und PowerShell (`.ps1`).
+Ein Verweis in Kurzform bekommt dabei Pfad und Zeile als Namen, etwa `impl~src-firmware-start.s-12~1`.
+Weitere Typen ergänzt das Projekt in `nachweis.toml`:
+
+    [trace]
+    weitere_dateitypen = [".vhi", "LIESMICH"]   # mit Punkt: Endung, sonst: Dateiname
+
+Nur Typen ergänzen, die OpenFastTrace nicht selbst liest – sonst zählt jeder Verweis doppelt, und
+OpenFastTrace meldet ein Duplikat. Dokumentation (`.md`, `.txt`, `.rst`) bleibt bewusst außen vor: Dort
+stehen Verweise als Beispiele. Aus demselben Grund stehen Verweise in Testdaten nie wörtlich im Quelltext:
+OpenFastTrace liest sie auch aus Zeichenketten.
 
 ### Testnamen und Zuordnung
 
@@ -99,7 +155,8 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
     version = "v1.1 (a3f9c2e)"          # Pflicht: geprüfter Stand (Version, Commit, Seriennummer …)
     datum   = 2026-12-03                # Pflicht
     pruefer = "M. Muster"               # Pflicht
-    urteil  = "bestanden"               # Pflicht: bestanden | nicht bestanden
+    urteil  = "bestanden"               # Pflicht: bestanden | nicht bestanden | nicht umsetzbar
+    begruendung = "…"                   # Pflicht bei „nicht umsetzbar“: warum es technisch nicht geht
     beschreibung = "…"                  # optional: Aufbau, Messmittel, Abweichungen
     anhaenge = ["mp-01-messwerte.csv"]  # optional: Dateien neben dem Datensatz
 
@@ -112,12 +169,24 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
 - Fehlt eine Pflichtangabe, bricht `python -m nachweis matrix` mit Datei und fehlender Angabe ab.
 - `beschreibung`, `anhaenge` und `[messwert]` dienen der Nachvollziehbarkeit. Das Werkzeug wertet nur das
   `urteil` aus und vergleicht den Messwert nicht mit den Grenzen.
+- **Begründung:** Das Urteil „nicht umsetzbar“ belegt, dass eine Anforderung technisch nicht umsetzbar ist –
+  meist mit der Methode `analyse`, auch `messung`, `demonstration` oder `inspektion`. Die Begründung ist der
+  Nachweis; Anhänge (Analyse, Messwerte, Herstellerangabe) gehören daneben. Was sie bewirkt, hängt von der
+  Stufe ab (Abschnitt 2).
+- **Verlauf:** Liegen zu einer Anforderung und einer Methode mehrere Datensätze zur aktuellen Revision vor,
+  zählt der mit dem jüngsten Datum; am selben Tag das schlechteste Urteil (nicht bestanden vor nicht
+  umsetzbar vor bestanden). Die übrigen stehen in der Matrix als Verlauf. Eine Nachbesserung ist also ein
+  neuer Datensatz mit neuem Datum; der alte bleibt liegen.
 - Ein Datensatz zu einer älteren Revision gilt als **veraltet** und zählt nicht.
 - Die Methode bestimmt die Nachweisart: inspektion → `insp`, messung → `meas`, demonstration → `demo`,
   analyse → `anal`.
 - Auch die Prüfung zählt einen Datensatz zur **aktuellen** Revision als Beleg seiner Nachweisart: Eine
   Anforderung mit `Needs: meas` ist mit einem passenden Messprotokoll verknüpft, ohne Code und Tests.
   (OpenFastTrace sieht die Datensätze nicht; `python -m nachweis` gibt ihm dafür erzeugte Verweise mit.)
+  Ein Datensatz „nicht umsetzbar“ ist kein Beleg einer Nachweisart und geht nicht an OpenFastTrace.
+- Fehlende Abdeckung ist in der Prüfung **kein** Befund bei einer begründeten `SHOULD`- oder
+  `SHOULD NOT`-Anforderung und bei einer nicht umgesetzten `MAY`-Anforderung; die Prüfung nennt sie. Jeder
+  andere Mangel bleibt ein Befund, auch an diesen Anforderungen (etwa ein Verweis auf eine alte Revision).
 
 ## 6. Nachweismatrix
 
@@ -125,15 +194,20 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
 
 Erzeugt `ausgabe/nachweismatrix.html` (druckfertig, „Drucken als PDF“ im Browser) und
 `ausgabe/nachweismatrix.csv` (Semikolon, UTF-8 mit BOM – öffnet in Excel direkt richtig).
-Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`.
+Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`. Die Spalten Verbindlichkeit und Verlauf stehen
+hinter den bisherigen, damit Auswertungen nach Spaltenposition weiter stimmen.
 
 Ergebnis je Anforderung:
 
 | Ergebnis | Wann |
 |---|---|
-| **nicht erfüllt** | ein gültiger Beleg ist durchgefallen (Test fehlgeschlagen oder Fehler, Urteil „nicht bestanden“) |
+| **begründet nicht umgesetzt** | `SHOULD`/`SHOULD NOT`, nicht umgesetzt, mit Datensatz „nicht umsetzbar“ |
+| **optional** | `MAY`, nicht umgesetzt |
+| **nicht erfüllt** | ein gültiger Beleg ist durchgefallen (Test fehlgeschlagen oder Fehler, Urteil „nicht bestanden“); oder `MUST`/`MUST NOT` mit Datensatz „nicht umsetzbar“ |
 | **nicht geprüft** | ein verknüpfter Test hat kein Ergebnis, wurde übersprungen oder sein Verweis ist mehrdeutig (auch wenn ein anderer bestanden hat); oder für eine verlangte Nachweisart fehlt ein bestandener, gültiger Beleg; oder es ist gar keine Nachweisart außer `impl` verlangt |
 | **erfüllt** | sonst |
+
+**Offen** sind „nicht erfüllt“ und „nicht geprüft“. `--streng` endet mit 1, wenn eine Anforderung offen ist.
 
 Die Matrix nennt Baseline, geprüften Commit und Erstellungszeitpunkt. Hat das Arbeitsverzeichnis
 nicht committete Änderungen, trägt sie den Vermerk **„Entwurf – nicht abnahmefähig“** und nennt bis zu zehn
@@ -156,9 +230,10 @@ auf dem Commit, den der Auftraggeber freigegeben hat. **Ein Tag ohne Freigabe is
 
        python -m nachweis freigabe --baseline baseline/1.0
 
-   Es steht in `ausgabe/freigabe-baseline-1.0.html` und führt alle Anforderungen im Wortlaut auf, mit
-   Commit und Unterschriftsfeld. Ab der zweiten Baseline enthält es die Änderungen gegenüber der letzten
-   freigegebenen. Bei nicht committeten Änderungen trägt es den Vermerk „Entwurf – nicht freigabefähig“.
+   Es steht in `ausgabe/freigabe-baseline-1.0.html` und führt alle Anforderungen lesbar auf – Verbindlichkeit,
+   Aussage, Nachweisarten in Worten, Szenarien als Tabelle, ohne Markdown-Zeichen –, mit Commit und
+   Unterschriftsfeld. Ab der zweiten Baseline enthält es die Änderungen gegenüber der letzten freigegebenen.
+   Bei nicht committeten Änderungen trägt es den Vermerk „Entwurf – nicht freigabefähig“.
 2. Der Auftraggeber unterschreibt. Das unterschriebene Dokument (PDF oder Freigabe-Mail) und ein
    **Freigabedatensatz** kommen per PR nach `freigaben/`.
 3. Ein Mensch setzt den Tag `baseline/1.0` auf den Commit, den Dokument und Datensatz nennen.
@@ -189,14 +264,15 @@ Anforderungen. Gesondert steht **„Text geändert bei gleicher Revision“**: e
 aber vor der nächsten Freigabe bewusst ansehen. Zeilenumbrüche und Leerzeichen allein zählen nicht als
 Änderung. Das Arbeitsverzeichnis bleibt dabei unberührt.
 
-## 8. Abnahme
+## 8. Abnahme und Export
 
     python -m nachweis abnahme [--baseline baseline/1.0] [--streng]
 
 Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix – beide nennen denselben
-Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede nicht erfüllte oder nicht
-geprüfte Anforderung als offenen Punkt, eine Tabelle für weitere Mängel (wesentlich / unwesentlich, Frist),
-die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
+Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene Anforderung als
+offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die Anzahl der
+nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich / unwesentlich,
+Frist), die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
 
 Es trägt den Vermerk **„Entwurf – nicht abnahmefähig“** mit Grund, wenn nicht committete Änderungen bestehen
 oder die Baseline keinen gültigen Freigabedatensatz hat. Für die Abnahme gilt das Protokoll aus der CI
@@ -204,6 +280,14 @@ oder die Baseline keinen gültigen Freigabedatensatz hat. Für die Abnahme gilt 
 
 Die Abnahmeerklärung ist ein Formulierungsvorschlag, keine Rechtsberatung; sie ist gegen den jeweiligen
 Vertrag zu prüfen.
+
+    python -m nachweis export [--baseline baseline/1.0] [--ohne-intern]
+
+Schreibt `ausgabe/export.html` – alle Anforderungen mit ihren Nachweisen als ein Dokument: Deckblatt,
+Übersicht je Fähigkeit, Tabelle aller Anforderungen, Anhang je Anforderung mit Szenarien, Belegen, Verlauf
+und Begründung – und im selben Lauf die Nachweismatrix. Mit `--ohne-intern` fehlen die Anforderungen mit
+`Sichtbarkeit: intern` (Datei `export-ohne-intern.html`); das Deckblatt vermerkt „Auszug ohne interne
+Anforderungen“, ohne deren Anzahl. Nachweismatrix, Freigabedokument und Abnahmeprotokoll bleiben vollständig.
 
 Projektangaben für die Dokumente stehen in `nachweis.toml`:
 
@@ -219,9 +303,12 @@ Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
 
 - Der ganze Prüfablauf ist ein Befehl: `python -m nachweis ci` (OpenSpec validieren, Nachweiskette
   prüfen, Abnahmeprotokoll und Nachweismatrix). Er braucht die volle Git-Historie und Node.js (`npx`).
-- OpenSpec wird mit fester Version aufgerufen: `npx @fission-ai/openspec@2.3.0 …`. OpenSpec sendet sonst
-  anonyme Nutzungsdaten (Befehlsname, Version); abschalten mit `DO_NOT_TRACK=1`. `python -m nachweis ci`
-  setzt das selbst.
+- OpenSpec allein: `python -m nachweis validiere`. Es ruft OpenSpec mit fester Version im strengen Modus auf
+  (`npx @fission-ai/openspec@2.3.0 validate --all --strict --json`) und setzt `DO_NOT_TRACK=1`, weil
+  OpenSpec sonst anonyme Nutzungsdaten (Befehlsname, Version) sendet. OpenSpec 2.3.0 verlangt `SHALL` oder
+  `MUST` in jeder Anforderung; diese eine Warnung übergeht `validiere` bei den Stufen `SHOULD`, `SHOULD NOT`
+  und `MAY`. Jeder andere Befund lässt die Validierung scheitern. Direkt aufgerufen meldet OpenSpec solche
+  Anforderungen weiterhin.
 - `python -m nachweis` lädt OpenFastTrace beim ersten Aufruf selbst herunter, in der im Code festgelegten
   Version und mit geprüfter Prüfsumme. Fertige Pakete gibt es für Windows x64, Linux x64 und macOS arm64;
   auf anderen Plattformen zeigt die Umgebungsvariable `NACHWEIS_OFT` auf ein vorhandenes

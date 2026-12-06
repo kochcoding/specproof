@@ -21,6 +21,22 @@ def anforderung_md(kennung: str, titel: str, text: str = "Das System SHALL etwas
     return f"### Requirement: {titel}\n{text}\n\n`{kennung}`\n\nNeeds: {needs}\n\n#### Scenario: S\n- **WHEN** a\n- **THEN** b\n"
 
 
+def anforderung_neu(
+    kennung: str,
+    titel: str,
+    stufe: str = "MUST",
+    aussage: str = "Das System speichert den Wert.",
+    needs: str = "impl, utest",
+    sichtbarkeit: str = "",
+) -> str:
+    """Anforderung im Feldformat ab 1.1.0: Kennung, Feldzeilen, Aussage, Needs, Szenario."""
+    felder = f"Verbindlichkeit: {stufe}\n\n" + (f"Sichtbarkeit: {sichtbarkeit}\n\n" if sichtbarkeit else "")
+    return (
+        f"### Requirement: {titel}\n`{kennung}`\n\n{felder}{aussage}\n\nNeeds: {needs}\n\n"
+        "#### Scenario: S\n- **WHEN** a\n- **THEN** b\n"
+    )
+
+
 def spec_md(*bloecke: str, name: str = "x") -> str:
     return f"# {name} Specification\n\n## Purpose\nZweck.\n\n## Requirements\n\n" + "\n".join(bloecke)
 

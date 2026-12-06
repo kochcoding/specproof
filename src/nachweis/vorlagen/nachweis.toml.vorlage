@@ -5,6 +5,10 @@
 spezifikationen = "openspec/specs"
 # Alles, was OpenFastTrace nach Verweisen durchsucht: Anforderungen, Umsetzung, Tests
 quellen = ["openspec/specs", "src", "tests"]
+# Dateitypen, aus denen OpenFastTrace selbst keine Verweise liest, liest nachweis zusätzlich
+# (.s, .asm, .vhd, .ino, .ld, .cmake, .mk, .ps1, Makefile, CMakeLists.txt). Weitere hier ergänzen:
+# mit Punkt eine Endung, sonst ein Dateiname.
+weitere_dateitypen = []
 
 [matrix]
 # Testergebnisse als JUnit-XML; die Tests des Projekts schreiben sie vor `python -m nachweis ci`

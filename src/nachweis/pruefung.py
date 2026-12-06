@@ -138,7 +138,7 @@ def bewerte_trace(lauf: subprocess.CompletedProcess[str], ausgenommen: int = 0) 
 def weitere_verweise(wurzel: Path, quellen: list[str], zusaetzlich: tuple[str, ...] = ()) -> list[str]:
     """Verweise aus Dateien, die OpenFastTrace nicht liest, als Zeilen für die erzeugte Verweisdatei.
 
-    Kurzformen bekommen Pfad und Zeile als Namen (``[impl~firmware-start.s-12~1->req~x~1]``), damit der Bericht
+    Kurzformen bekommen Pfad und Zeile als Namen (``impl~firmware-start.s-12~1``), damit der Bericht
     von OpenFastTrace die Fundstelle zeigt; Langformen bleiben, wie sie sind.
     """
     endungen = set(WEITERE_ENDUNGEN) | {z for z in zusaetzlich if z.startswith(".")}

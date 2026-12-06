@@ -132,6 +132,12 @@ def projekt_mit(wurzel, spec: str, dateien: dict[str, str] | None = None):
     return wurzel
 
 
+def verweis(inhalt: str) -> str:
+    """Ein Verweis als Testdatum. Nie wörtlich mit Klammern in den Quelltext schreiben: OpenFastTrace liest
+    Verweise auch aus Strings und würde sie dieser Nachweiskette zurechnen."""
+    return "[" + inhalt + "]"
+
+
 BEGRUENDUNG_TOML = (
     'kennung = "req~iphone~1"\nmethode = "analyse"\nversion = "v1"\ndatum = 2026-12-06\npruefer = "M. Muster"\n'
     'urteil = "nicht umsetzbar"\nbegruendung = "Funktion X gibt es auf dem iPhone 11 nicht"\n'
@@ -148,7 +154,7 @@ def test_weiterer_mangel_neben_ausnahme_ist_nicht_ok():
     assert not ok
 
 
-# [itest~test_begruendete_abweichung_ohne_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_begruendete_abweichung_ohne_befund~1->req~luecke-bricht-ab~2]
 def test_begruendete_abweichung_ohne_befund(tmp_path):
     projekt = projekt_mit(tmp_path, stufen_spec(block("iphone", "SHOULD")), {"nachweise/an-01.toml": BEGRUENDUNG_TOML})
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
@@ -156,31 +162,31 @@ def test_begruendete_abweichung_ohne_befund(tmp_path):
     assert ergebnis.ausnahmen == [("req~iphone~1", "begründet nicht umgesetzt")]
 
 
-# [itest~test_offene_sollte_anforderung_ist_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_offene_sollte_anforderung_ist_befund~1->req~luecke-bricht-ab~2]
 def test_offene_sollte_anforderung_ist_befund(tmp_path):
     projekt = projekt_mit(tmp_path, stufen_spec(block("iphone", "SHOULD")))
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert not ergebnis.ok and ergebnis.ausnahmen == []
 
 
-# [itest~test_optionale_anforderung_ohne_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_optionale_anforderung_ohne_befund~1->req~luecke-bricht-ab~2]
 def test_optionale_anforderung_ohne_befund(tmp_path):
     spec = stufen_spec(block("fahrenheit", "MAY"), block("alarm", "MUST", "impl"))
-    projekt = projekt_mit(tmp_path, spec, {"src/a.py": "# [impl->req~alarm~1]\n"})
+    projekt = projekt_mit(tmp_path, spec, {"src/a.py": f"# {verweis('impl->req~alarm~1')}\n"})
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert ergebnis.ok, ergebnis.befunde
     assert ergebnis.ausnahmen == [("req~fahrenheit~1", "optional")]
 
 
-# [itest~test_optionale_anforderung_mit_veraltetem_verweis_ist_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_optionale_anforderung_mit_veraltetem_verweis_ist_befund~1->req~luecke-bricht-ab~2]
 def test_optionale_anforderung_mit_veraltetem_verweis_ist_befund(tmp_path):
     spec = stufen_spec(block("fahrenheit", "MAY", revision=2))
-    projekt = projekt_mit(tmp_path, spec, {"src/a.py": "# [impl->req~fahrenheit~1]\n"})
+    projekt = projekt_mit(tmp_path, spec, {"src/a.py": f"# {verweis('impl->req~fahrenheit~1')}\n"})
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert not ergebnis.ok and ergebnis.ausnahmen == []
 
 
-# [itest~test_ausnahme_neben_echter_luecke_ist_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_ausnahme_neben_echter_luecke_ist_befund~1->req~luecke-bricht-ab~2]
 def test_ausnahme_neben_echter_luecke_ist_befund(tmp_path):
     projekt = projekt_mit(tmp_path, stufen_spec(block("fahrenheit", "MAY"), block("alarm", "MUST", "impl")))
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
@@ -191,24 +197,27 @@ def test_ausnahme_neben_echter_luecke_ist_befund(tmp_path):
 def test_verweise_aus_assembler_mit_pfad_und_zeile(tmp_path):
     datei = tmp_path / "firmware" / "start.s"
     datei.parent.mkdir()
-    datei.write_text("\n" * 11 + "; [impl->req~start~1]\n; [utest~startup~1->req~start~1]\n", encoding="utf-8")
+    inhalt = "\n" * 11 + f"; {verweis('impl->req~start~1')}\n; {verweis('utest~startup~1->req~start~1')}\n"
+    datei.write_text(inhalt, encoding="utf-8")
     zeilen = pruefung.weitere_verweise(tmp_path, ["firmware"])
-    assert zeilen == ["# [impl~firmware-start.s-12~1->req~start~1]", "# [utest~startup~1->req~start~1]"]
+    assert zeilen == [
+        "# " + verweis("impl~firmware-start.s-12~1->req~start~1"), "# " + verweis("utest~startup~1->req~start~1")
+    ]
 
 
 def test_alle_vorgegebenen_dateitypen_werden_gelesen(tmp_path):
     namen = [f"d{e}" for e in pruefung.WEITERE_ENDUNGEN] + list(pruefung.WEITERE_NAMEN)
     for i, name in enumerate(namen):
         (tmp_path / "src" / f"o{i}").mkdir(parents=True)
-        (tmp_path / "src" / f"o{i}" / name).write_text(f"# [impl->req~r{i}~1]\n", encoding="utf-8")
+        (tmp_path / "src" / f"o{i}" / name).write_text(f"# {verweis(f'impl->req~r{i}~1')}\n", encoding="utf-8")
     assert len(pruefung.weitere_verweise(tmp_path, ["src"])) == len(namen) == 12
 
 
 # [utest~test_vom_projekt_ergaenzte_endung~1->req~weitere-dateitypen~1]
 def test_vom_projekt_ergaenzte_endung(tmp_path):
     (tmp_path / "hw").mkdir()
-    (tmp_path / "hw" / "regs.vhi").write_text("-- [impl->req~reg~1]\n", encoding="utf-8")
-    (tmp_path / "hw" / "LIESMICH").write_text("[impl->req~doku~1]\n", encoding="utf-8")
+    (tmp_path / "hw" / "regs.vhi").write_text(f"-- {verweis('impl->req~reg~1')}\n", encoding="utf-8")
+    (tmp_path / "hw" / "LIESMICH").write_text(verweis("impl->req~doku~1") + "\n", encoding="utf-8")
     (tmp_path / "nachweis.toml").write_text('[trace]\nweitere_dateitypen = [".vhi", "LIESMICH"]\n', encoding="utf-8")
     konfig = pruefung.lies_konfiguration(tmp_path)
     zeilen = pruefung.weitere_verweise(tmp_path, ["hw"], konfig.weitere_dateitypen)
@@ -218,17 +227,17 @@ def test_vom_projekt_ergaenzte_endung(tmp_path):
 # [utest~test_dokumentation_bleibt_aussen_vor~1->req~weitere-dateitypen~1]
 def test_dokumentation_bleibt_aussen_vor(tmp_path):
     (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "anleitung.md").write_text("Beispiel: `[impl->req~x~1]`\n", encoding="utf-8")
-    (tmp_path / "docs" / "notiz.txt").write_text("[impl->req~x~1]\n", encoding="utf-8")
+    (tmp_path / "docs" / "anleitung.md").write_text(f"Beispiel: `{verweis('impl->req~x~1')}`\n", encoding="utf-8")
+    (tmp_path / "docs" / "notiz.txt").write_text(verweis("impl->req~x~1") + "\n", encoding="utf-8")
     (tmp_path / "docs" / "node_modules").mkdir()
-    (tmp_path / "docs" / "node_modules" / "x.ps1").write_text("# [impl->req~x~1]\n", encoding="utf-8")
+    (tmp_path / "docs" / "node_modules" / "x.ps1").write_text(f"# {verweis('impl->req~x~1')}\n", encoding="utf-8")
     assert pruefung.weitere_verweise(tmp_path, ["docs"]) == []
 
 
 # [itest~test_assembler_belegt_umsetzung_mit_echtem_openfasttrace~1->req~weitere-dateitypen~1]
 def test_assembler_belegt_umsetzung_mit_echtem_openfasttrace(tmp_path):
     spec = stufen_spec(block("start", "MUST", "impl"))
-    projekt = projekt_mit(tmp_path, spec, {"src/firmware/start.s": "\n" * 11 + "; [impl->req~start~1]\n"})
+    projekt = projekt_mit(tmp_path, spec, {"src/firmware/start.s": "\n" * 11 + f"; {verweis('impl->req~start~1')}\n"})
     bericht = tmp_path / "ausgabe" / "trace.html"
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt), bericht)
     assert ergebnis.ok, (ergebnis.befunde, ergebnis.oft_bericht)

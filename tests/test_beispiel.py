@@ -11,11 +11,13 @@ import sys
 from pathlib import Path
 
 from hilfen import GitRepo
-from nachweis import kennungen, pruefung
+from nachweis import kennungen, manuell, pruefung
 
 REPO = Path(__file__).resolve().parents[1]
 BEISPIEL = REPO / "beispiel"
 ANLEITUNG = (BEISPIEL / "README.md").read_text(encoding="utf-8")
+FUENF = ("req~alarm~1", "req~messgenauigkeit~1", "req~typenschild~1", "req~knopfzelle~1", "req~fahrenheit~1")
+ZUSAMMENFASSUNG = "3 erfüllt, 0 nicht erfüllt, 0 nicht geprüft, 1 begründet nicht umgesetzt, 1 optional (von 5)"
 
 
 def _umgebung() -> dict[str, str]:
@@ -60,7 +62,7 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     assert tests.returncode == 0, tests.stdout + tests.stderr
     ci = _befehl(projekt, "python -m nachweis ci")
     assert ci.returncode == 0, ci.stdout + ci.stderr
-    assert "3 erfüllt, 0 nicht erfüllt, 0 nicht geprüft" in ci.stdout
+    assert ZUSAMMENFASSUNG in ci.stdout
     assert "keine Baseline" in ci.stdout
 
     # 3. Freigabe
@@ -79,10 +81,34 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     abnahme = _befehl(projekt, "python -m nachweis ci")
     assert abnahme.returncode == 0, abnahme.stdout + abnahme.stderr
     assert "Abnahmeprotokoll · Baseline baseline/1.0" in abnahme.stdout
-    assert "3 erfüllt, 0 nicht erfüllt, 0 nicht geprüft" in abnahme.stdout
+    assert ZUSAMMENFASSUNG in abnahme.stdout
     assert "ENTWURF" not in abnahme.stdout
     protokoll = (projekt / "ausgabe/abnahmeprotokoll.html").read_text(encoding="utf-8")
     assert "Entwurf" not in protokoll
+    abweichungen = protokoll[protokoll.index("<h2>Begründete Abweichungen</h2>"):protokoll.index("Weitere Mängel")]
+    assert "req~knopfzelle~1" in abweichungen and "sieben Monate" in abweichungen
+    assert "1 optionale Anforderung nicht umgesetzt" in abweichungen
+
+    # 5. Export
+    export = _befehl(projekt, "python -m nachweis export")
+    assert export.returncode == 0, export.stdout + export.stderr
+    dokument = (projekt / "ausgabe/export.html").read_text(encoding="utf-8")
+    for kennung in FUENF:
+        assert kennung in dokument
+
+
+# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~beispielprojekt~2]
+def test_beispiel_zeigt_jeden_abschluss():
+    anforderungen = kennungen.sammle(BEISPIEL / "openspec/specs")
+    stufen = {a.kennungen[0]: a.stufe for a in anforderungen}
+    assert stufen == {
+        "req~alarm~1": "MUST", "req~messgenauigkeit~1": "MUST", "req~typenschild~1": "MUST",
+        "req~knopfzelle~1": "SHOULD", "req~fahrenheit~1": "MAY",
+    }
+    assert [a.teile.verbindlichkeit for a in anforderungen] == [(s,) for s in stufen.values()]  # alle im Feldformat
+    assert kennungen.pruefe(anforderungen) == []
+    begruendungen = [n for n in manuell.lies(BEISPIEL / "nachweise") if n.urteil == manuell.NICHT_UMSETZBAR]
+    assert [n.kennung for n in begruendungen] == ["req~knopfzelle~1"]
 
 
 # [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~2]
@@ -91,5 +117,5 @@ def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     assert not any(q == "beispiel" or q.startswith("beispiel/") for q in konfig.quellen)
     eigene = {k for a in kennungen.sammle(REPO / konfig.spezifikationen) for k in a.kennungen}
     beispiel = {k for a in kennungen.sammle(BEISPIEL / "openspec/specs") for k in a.kennungen}
-    assert beispiel == {"req~alarm~1", "req~messgenauigkeit~1", "req~typenschild~1"}
+    assert beispiel == set(FUENF)
     assert not eigene & beispiel

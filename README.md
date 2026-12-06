@@ -14,6 +14,7 @@ Texte, Commit und Ergebnisse immer zusammen.
 | `req~alarm` | 2 | Alarm über 28 °C | Test: test_alarm – bestanden | a3f9c2e81b07 | 2026-12-04 | erfüllt |
 | `req~messgenauigkeit` | 1 | Messgenauigkeit ±0,5 K | Messung: mp-01.toml – bestanden (M. Muster) | v1.1 | 2026-12-03 | erfüllt |
 | `req~export` | 1 | CSV-Export | Test: test_export – kein Ergebnis | | | nicht geprüft |
+| `req~knopfzelle` | 1 | Ein Jahr mit einer Knopfzelle | Analyse: an-01.toml – nicht umsetzbar (M. Muster): Sensor braucht 45 µA … | Muster 1 | 2026-12-04 | begründet nicht umgesetzt |
 
 *Ausschnitt einer Nachweismatrix. Sie entsteht als HTML und CSV, im Kopf stehen Baseline, Commit und
 Zeitpunkt.*
@@ -22,13 +23,19 @@ Zeitpunkt.*
 
 - **Nachweiskette prüfen:** Jede Anforderung trägt eine feste Kennung mit Revision. Umsetzung und Tests
   verweisen darauf, und die Prüfung meldet jede Lücke, jede doppelte Kennung und jeden Verweis auf eine
-  veraltete Revision.
+  veraltete Revision – auch aus Assembler, VHDL, Makefiles und weiteren Dateitypen.
+- **Fünf Stufen der Verbindlichkeit** (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), jede mit klarem
+  Abschluss: Eine `SHOULD`-Anforderung ist offen, bis sie umgesetzt und belegt oder mit Nachweis begründet
+  ist; eine `MAY`-Anforderung zählt erst, wenn sie umgesetzt ist.
 - **Nachweismatrix** aus Testergebnissen (JUnit-XML) und manuellen Nachweisen – Inspektion, Messung,
   Demonstration, Analyse – mit Prüfer, Datum und geprüfter Version.
-- **Freigabedokument** für den Auftraggeber: alle Anforderungen im Wortlaut, ab der zweiten Freigabe mit
-  den Änderungen seit der letzten.
+- **Freigabedokument** für den Auftraggeber: alle Anforderungen lesbar, ohne Markdown, ab der zweiten
+  Freigabe mit den Änderungen seit der letzten.
 - **Änderungsprotokoll** zwischen zwei Ständen; Textänderungen ohne erhöhte Revision werden eigens markiert.
-- **Abnahmeprotokoll** mit offenen Punkten, Mängelliste, Abnahmeerklärung und Unterschriftsfeldern.
+- **Abnahmeprotokoll** mit offenen Punkten, begründeten Abweichungen, Mängelliste, Abnahmeerklärung und
+  Unterschriftsfeldern.
+- **Export** aller Anforderungen mit ihren Nachweisen als ein druckfertiges Dokument, auf Wunsch ohne
+  interne Anforderungen.
 - **Baselines nur mit Freigabe:** Ein Baseline-Tag ohne Freigabedatensatz oder ein nachträglich
   verschobener Tag ist ein Befund.
 - **Einbindung:** ein Befehl für jede CI, ein Baustein für GitHub Actions, eine Grundausstattung für neue
@@ -62,15 +69,16 @@ Pakete gibt es für Windows x64, Linux x64 und macOS arm64; auf anderen Plattfor
 ein vorhandenes OpenFastTrace-Programm.
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.0.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.1.0"
 ```
 
 ## Beispiel
 
 [`beispiel/`](beispiel/) ist ein kleines, vollständiges Projekt: ein Temperaturlogger mit je einer
-Anforderung, die durch einen Test, eine Messung und eine Inspektion nachgewiesen wird. Sein README führt
-Schritt für Schritt von den Anforderungen über die Freigabe bis zur Abnahme. Ein Integrationstest spielt
-genau diese Schritte bei jedem CI-Lauf durch.
+Anforderung, die durch einen Test, eine Messung und eine Inspektion nachgewiesen wird, einer begründeten
+Abweichung (`SHOULD`) und einer optionalen Anforderung (`MAY`). Sein README führt Schritt für Schritt von
+den Anforderungen über die Freigabe bis zur Abnahme und zum Export. Ein Integrationstest spielt genau diese
+Schritte bei jedem CI-Lauf durch.
 
 ## In einem Projekt einbinden
 
@@ -92,7 +100,7 @@ die Ausgabe nennt, was angelegt wurde und was von Hand zu ergänzen ist.
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/requirementManagement/aktion@v1.0.0
+- uses: kochcoding/requirementManagement/aktion@v1.1.0
   if: ${{ !cancelled() }}
 ```
 
@@ -102,14 +110,14 @@ Nachweismatrix als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschl�
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.0.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.1.0"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
 ```
 
 ## Ablauf eines Projekts
 
-1. **Vereinbaren:** Anforderungen entstehen als OpenSpec-Änderungsvorschlag, jede mit Kennung und den
-   verlangten Nachweisarten.
+1. **Vereinbaren:** Anforderungen entstehen als OpenSpec-Änderungsvorschlag, jede mit Kennung,
+   Verbindlichkeit und den verlangten Nachweisarten.
 2. **Freigeben:** `python -m nachweis freigabe --baseline baseline/1.0` erzeugt das Freigabedokument. Nach
    der Unterschrift des Auftraggebers kommen Freigabedatensatz und Tag `baseline/1.0` ins Repository.
 3. **Umsetzen und ändern:** Code, Tests und Messprotokolle verweisen auf die Kennungen. Jede Änderung läuft
@@ -117,6 +125,7 @@ python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt
    veraltet. `python -m nachweis aenderungen --von baseline/1.0` zeigt, was sich geändert hat.
 4. **Abnehmen:** `python -m nachweis abnahme` erzeugt Abnahmeprotokoll und Nachweismatrix aus einem Lauf.
    Nicht committete Änderungen oder eine fehlende Freigabe machen das Protokoll zum Entwurf.
+   `python -m nachweis export` fasst alle Anforderungen mit ihren Nachweisen in einem Dokument zusammen.
 
 Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben stehen in den
 [Konventionen](docs/konventionen.md).
@@ -128,14 +137,16 @@ Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben 
 | `python -m nachweis pruefen` | Kennungen, Vollständigkeit, Baselines und Nachweiskette prüfen |
 | `python -m nachweis matrix` | Nachweismatrix als HTML und CSV |
 | `python -m nachweis abnahme` | Abnahmeprotokoll und Nachweismatrix aus einem Lauf |
+| `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument, Matrix im selben Lauf |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND` | Änderungsprotokoll zwischen zwei Ständen |
+| `python -m nachweis validiere` | OpenSpec in fester Version streng validieren; Stufen `SHOULD` und `MAY` erlaubt |
 | `python -m nachweis ci` | fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll |
 | `python -m nachweis init` | Grundausstattung in einem Projekt anlegen |
 | `python -m nachweis oft …` | OpenFastTrace in der festgelegten Version direkt aufrufen |
 
-Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`), 2 Werkzeug- oder
-Eingabefehler. `--help` nennt alle Optionen.
+Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`: eine Anforderung ist
+offen), 2 Werkzeug- oder Eingabefehler. `--help` nennt alle Optionen.
 
 ## Eigene Nachweise
 
@@ -148,7 +159,8 @@ erfüllt ist; Nachweismatrix und Abnahmeprotokoll hängen an jedem Lauf als Arte
 ```bash
 pip install -e ".[test]"
 pytest
-python -m nachweis ci
+python -m nachweis pruefen
+python -m nachweis validiere
 ```
 
 Änderungen folgen demselben Ablauf wie in jedem Projekt: Vorschlag unter `openspec/changes/`, freigegeben
