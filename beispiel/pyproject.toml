@@ -2,3 +2,7 @@
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[tool.mutmut]
+# Nur der Produktivcode wird mutiert; die Tests laufen gegen die Mutanten.
+source_paths = ["src/"]

@@ -3,6 +3,26 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.2.0 – 2026-12-07
+
+- **`python -m nachweis mutation`:** liest das Ergebnis eines Mutationslaufs und schreibt einen Vermerk
+  (`nachweise/mutation.json`), der eingecheckt wird. `nachweis` startet kein Werkzeug; der Lauf gehört in
+  einen nächtlichen Job oder vor die Abnahme. Unterstützt: Berichte im offenen Format
+  `mutation-testing-report-schema` 1.x (StrykerJS ab 10 mit vitest ab 5, Mull ab 0.39) und der Arbeitsordner
+  von mutmut 3.10. Ein unbrauchbarer Bericht bricht ab, ohne Vermerk.
+- **Zählung je Anforderung:** Mutanten im Umfang der Umsetzungsverweise (Python über `ast`; C, C++,
+  JavaScript, TypeScript über Klammern), erkannt nur durch Tests der Anforderung – wenn der Bericht alle
+  erkennenden Tests nennt (StrykerJS mit `disableBail`), sonst „gesamte Testsuite“. `Timeout` gilt als
+  erkannt. Stellen ohne Mutanten und nicht untersuchte Stellen werden genannt. Pfade aus Containern ordnet
+  `nachweis` über das längste Endstück zu; ein Bericht zu einem anderen Stand der Datei wird verworfen.
+- **Matrix:** neue Spalte Mutation hinter Verlauf, als Hinweis: Das Ergebnis einer Anforderung bleibt
+  unberührt. Der Vermerk gilt, solange Revision, Verweise und der Code ihrer Stellen gleich sind; sonst steht
+  er als „veraltet“ da. Der Vermerk enthält keinen mutierten Code.
+- **Arbeitskopien:** Testergebnisse aus `.stryker-tmp/` und `mutants/` zählen nicht, die Matrix nennt ihre
+  Zahl. Die Grundausstattung nimmt beide Ordner in die `.gitignore` auf.
+- **Beispielprojekt** mit dem Schritt Mutation (mutmut 3.10.0); Konventionen mit dem Abschnitt
+  Mutationstests.
+
 ## 1.1.0 – 2026-12-06
 
 - **Verbindlichkeit in fünf Stufen:** Die Zeile `Verbindlichkeit:` nennt `MUST`, `MUST NOT`, `SHOULD`,

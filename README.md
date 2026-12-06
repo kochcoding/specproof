@@ -36,6 +36,8 @@ Zeitpunkt.*
   Unterschriftsfeldern.
 - **Export** aller Anforderungen mit ihren Nachweisen als ein druckfertiges Dokument, auf Wunsch ohne
   interne Anforderungen.
+- **Mutationsvermerk:** Ergebnisse von mutmut, StrykerJS und Mull je Anforderung in der Matrix – ein Hinweis,
+  wie gut die Tests Fehler im Code bemerken. Er ändert kein Ergebnis und gilt nur, solange der Code gleich bleibt.
 - **Baselines nur mit Freigabe:** Ein Baseline-Tag ohne Freigabedatensatz oder ein nachträglich
   verschobener Tag ist ein Befund.
 - **Einbindung:** ein Befehl für jede CI, ein Baustein für GitHub Actions, eine Grundausstattung für neue
@@ -69,7 +71,7 @@ Pakete gibt es für Windows x64, Linux x64 und macOS arm64; auf anderen Plattfor
 ein vorhandenes OpenFastTrace-Programm.
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.1.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.0"
 ```
 
 ## Beispiel
@@ -100,7 +102,7 @@ die Ausgabe nennt, was angelegt wurde und was von Hand zu ergänzen ist.
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/requirementManagement/aktion@v1.1.0
+- uses: kochcoding/requirementManagement/aktion@v1.2.0
   if: ${{ !cancelled() }}
 ```
 
@@ -110,9 +112,21 @@ Nachweismatrix als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschl�
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.1.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.0"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
 ```
+
+**Mutationstests** laufen nächtlich oder vor einer Abnahme, nicht bei jedem Push. Das Projekt startet sein
+Werkzeug selbst, `nachweis` liest das Ergebnis:
+
+```bash
+mutmut run                               # Python; StrykerJS und Mull schreiben einen Bericht im offenen Format
+python -m nachweis mutation              # schreibt den Vermerk nachweise/mutation.json
+```
+
+Den Vermerk über einen PR einchecken. Die Matrix jedes folgenden Laufs zeigt ihn in der Spalte Mutation und
+weist ihn als veraltet aus, sobald sich der Code oder die Tests einer Anforderung ändern. Aufrufe und Grenzen
+je Werkzeug: [Konventionen, Abschnitt 9](docs/konventionen.md#9-mutationstests).
 
 ## Ablauf eines Projekts
 
@@ -140,6 +154,7 @@ Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben 
 | `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument, Matrix im selben Lauf |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND` | Änderungsprotokoll zwischen zwei Ständen |
+| `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs lesen und als Vermerk ablegen; die Matrix zeigt ihn als Hinweis |
 | `python -m nachweis validiere` | OpenSpec in fester Version streng validieren; Stufen `SHOULD` und `MAY` erlaubt |
 | `python -m nachweis ci` | fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll |
 | `python -m nachweis init` | Grundausstattung in einem Projekt anlegen |

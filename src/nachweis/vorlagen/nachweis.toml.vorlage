@@ -24,3 +24,11 @@ name = ""
 auftraggeber = ""
 auftragnehmer = ""
 freigaben = "freigaben"
+
+[mutation]
+# Für `python -m nachweis mutation` (docs/konventionen.md Abschnitt 9): Berichte im offenen Format
+# (StrykerJS, Mull) und Arbeitsordner von mutmut 3.10, etwa ["mutants"]
+berichte = []
+mutmut = []
+# Der Vermerk wird eingecheckt; die Matrix zeigt ihn in der Spalte Mutation
+vermerk = "nachweise/mutation.json"

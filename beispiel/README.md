@@ -19,7 +19,8 @@ Die Einstellungen stehen in `nachweis.toml`, die Regeln in den
 
 ## Durchspielen
 
-Voraussetzungen: Python ≥ 3.11 mit `nachweis` und `pytest`, Git und Node.js. Die Befehle laufen in einer
+Voraussetzungen: Python ≥ 3.11 mit `nachweis` und `pytest`, für Schritt 6 auch `mutmut==3.10.0`, Git und
+Node.js. Die Befehle laufen in einer
 Kopie dieses Ordners, nicht im Repository des Werkzeugs:
 
 ```bash
@@ -102,6 +103,24 @@ python -m nachweis export
 Ergebnis: `ausgabe/export.html` und im selben Lauf die Nachweismatrix. Mit `--ohne-intern` fehlen
 Anforderungen mit der Zeile `Sichtbarkeit: intern` – das Beispiel hat keine.
 
+**6. Mutation.** Ein Mutationslauf zeigt, ob die Tests eine Änderung am Code bemerken. Er läuft nicht bei
+jedem Push, sondern etwa nächtlich; `nachweis` startet das Werkzeug nicht, sondern liest sein Ergebnis und
+hält es in einem Vermerk fest, der eingecheckt wird:
+
+```bash
+mutmut run
+python -m nachweis mutation
+git add nachweise/mutation.json
+git commit -m "Mutationsvermerk"
+```
+
+mutmut (Version 3.10) mutiert nur `src/` – eingestellt in `pyproject.toml` – und arbeitet in `mutants/`; der
+Ordner steht in der `.gitignore`. Danach wie in Schritt 2 Tests und `python -m nachweis ci`.
+
+Ergebnis: Die Spalte Mutation der Nachweismatrix nennt bei `req~alarm` „1 von 1 erkannt (gesamte Testsuite,
+Lauf vom …)“. mutmut sagt nicht, welcher Test einen Mutanten erkannt hat – daher „gesamte Testsuite“. Ein
+überlebender Mutant stünde dort als Hinweis; das Ergebnis der Anforderung ändert er nicht.
+
 ## Ausprobieren
 
 Jeder Versuch beginnt mit dem Stand aus Schritt 4 und endet mit `python -m pytest
@@ -116,3 +135,4 @@ Jeder Versuch beginnt mit dem Stand aus Schritt 4 und endet mit `python -m pytes
 | Eine Funktion mit `# [impl->req~fahrenheit~1]` ergänzen, ohne Test | `req~fahrenheit` ist „nicht geprüft“: Umgesetzt braucht auch eine `MAY`-Anforderung einen bestandenen Test |
 | In der Spezifikation die Grenze auf 30 °C ändern und die Kennung auf `req~alarm~2` erhöhen | Die Verweise auf `~1` sind veraltet, bis Code und Tests nachgezogen sind; `python -m nachweis aenderungen --von baseline/1.0` zeigt die Änderung 1 → 2 |
 | Eine neue Datei anlegen, ohne sie einzuchecken | Alle Dokumente sind Entwurf und nennen die Datei |
+| Nach Schritt 6 in `alarm` den Docstring ändern | Die Spalte Mutation meldet „veraltet: Code oder Tests geändert seit dem Lauf“ bis zum nächsten Mutationslauf; das Ergebnis bleibt „erfüllt“ |

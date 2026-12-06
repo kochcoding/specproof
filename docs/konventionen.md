@@ -105,7 +105,9 @@ mit Feldzeile.
       def test_alarm_ueber_28_grad(): ...
 
   Der Name im Tag muss dem Testnamen entsprechen, den der Testrahmen ins JUnit-XML schreibt. Daran ordnet
-  der Nachweisgenerator das Ergebnis zu.
+  der Nachweisgenerator das Ergebnis zu. Belegt ein Test mehrere Anforderungen, nennt **ein** Tag alle:
+  `# [utest~test_alarm_ueber_28_grad~1->req~alarm~1, req~anzeige~1]`. Zwei Tags mit demselben Testnamen
+  meldet OpenFastTrace als Duplikat.
 - Das Kommentarzeichen richtet sich nach der Sprache (`//` in C, C++, TypeScript, `;` in Assembler).
 
 ### Dateitypen
@@ -194,8 +196,8 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
 
 Erzeugt `ausgabe/nachweismatrix.html` (druckfertig, „Drucken als PDF“ im Browser) und
 `ausgabe/nachweismatrix.csv` (Semikolon, UTF-8 mit BOM – öffnet in Excel direkt richtig).
-Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`. Die Spalten Verbindlichkeit und Verlauf stehen
-hinter den bisherigen, damit Auswertungen nach Spaltenposition weiter stimmen.
+Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`. Die Spalten Verbindlichkeit, Verlauf und
+Mutation (Abschnitt 9) stehen hinter den bisherigen, damit Auswertungen nach Spaltenposition weiter stimmen.
 
 Ergebnis je Anforderung:
 
@@ -299,7 +301,95 @@ Projektangaben für die Dokumente stehen in `nachweis.toml`:
 
 Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
 
-## 9. Werkzeuge
+## 9. Mutationstests
+
+Ein Mutationswerkzeug baut kleine Fehler in den Code ein (Mutanten) und prüft, ob die Tests sie bemerken. Das
+Ergebnis steht in der Matrix als **Hinweis**, wie gut die Tests einer Anforderung sind; das Ergebnis der
+Anforderung ändert es nie. Mutationsläufe dauern lange und laufen deshalb nächtlich oder vor einer Abnahme,
+nicht bei jedem Push.
+
+`nachweis` startet kein Mutationswerkzeug. Das Projekt ruft es selbst auf, danach liest
+
+    python -m nachweis mutation [--bericht DATEI …] [--mutmut ORDNER …] [--vermerk DATEI]
+
+die Ergebnisse und schreibt einen **Vermerk**, der eingecheckt wird. `python -m nachweis ci` liest nur den
+Vermerk. Ein Bericht, den der Befehl nicht lesen kann, bricht ihn ab (Rückgabewert 2, kein Vermerk); nicht
+erkannte Mutanten ändern den Rückgabewert nicht. Voreinstellungen stehen in `nachweis.toml`:
+
+    [mutation]
+    berichte = ["reports/mutation/mutation.json"]   # offenes Berichtsformat: StrykerJS, Mull
+    mutmut   = ["mutants"]                          # Arbeitsordner von mutmut 3.10
+    vermerk  = "nachweise/mutation.json"            # Vorgabe
+
+Ablauf als nächtlicher Job: Werkzeug laufen lassen, `python -m nachweis mutation`, Vermerk über einen PR
+einchecken.
+
+### Werkzeuge
+
+| Sprache | Werkzeug | Ergebnis | Zuordnung zu Tests |
+|---|---|---|---|
+| Python | mutmut 3.10 | Arbeitsordner `mutants/` | gesamte Testsuite |
+| JavaScript, TypeScript | StrykerJS ab 10 mit vitest ab 5 | `reports/mutation/mutation.json` | Tests der Anforderung, mit `disableBail` |
+| C, C++ | Mull ab 0.39 | Bericht des Reporters `Elements` | gesamte Testsuite |
+
+- **mutmut:** `mutmut run`; was mutiert wird, steht in `pyproject.toml`, etwa
+  `[tool.mutmut]` mit `source_paths = ["src/"]`. Unter Windows `mutmut run` aufrufen, nicht
+  `python -m mutmut run`: Das scheitert dort beim Start der Arbeitsprozesse. mutmut hat kein dokumentiertes
+  Ergebnisformat; `nachweis` liest den Aufbau von `mutants/` in Version 3.10 und bricht bei einem anderen mit
+  Meldung ab. Deshalb die Version fest angeben (`mutmut==3.10.0`). mutmut nennt keine erkennenden Tests.
+- **StrykerJS:** in `stryker.config.json` den Testrunner `vitest`, den Reporter `json` und
+  **`"disableBail": true`**. Ohne diese Einstellung nennt der Bericht je Mutant nur den ersten erkennenden
+  Test, und die Zuordnung fällt auf die gesamte Testsuite zurück. Ab vitest 5 stimmen die Testnamen im Bericht
+  mit denen im JUnit-XML überein (`Gruppe > Test`); ältere Versionen trennen anders.
+- **Mull:** nur mit clang unter Linux oder macOS, unter Windows im Container. Das Compiler-Plugin
+  (`-fpass-plugin=…/mull-ir-frontend-<LLVM-Version>`) nur am Ziel mit dem Produktivcode setzen, nicht an Tests
+  und Bibliotheken. Aufruf etwa `mull-runner --allow-surviving --reporters Elements --report-dir mull
+  --report-name bericht ./build/tests`. **Nie mit `--dry-run`:** Dann meldet Mull jeden Mutanten als erkannt.
+- Pfade aus einer anderen Umgebung, etwa `/work/src/regler.c` aus dem Container, ordnet `nachweis` der Datei im
+  Repository mit dem längsten passenden Endstück zu (`src/regler.c`). Passt keine oder passen mehrere gleich
+  gut, lehnt es den Bericht ab. Enthält ein Bericht den Quelltext einer Datei und weicht dieser vom aktuellen
+  Stand ab, verwirft es die Mutanten dieser Datei und nennt sie.
+
+### Arbeitskopien
+
+Die Werkzeuge mutieren Kopien: mutmut in `mutants/`, StrykerJS in `.stryker-tmp/`. Beide Ordner gehören in die
+`.gitignore`, sonst ist jeder Stand ein Entwurf. Bleibt eine Kopie liegen, findet ein späterer Testlauf ihre
+Tests mit. `nachweis` übergeht deshalb Testergebnisse, deren Gruppe mit `.stryker-tmp/`, `mutants/` oder
+`mutants.` beginnt, und nennt ihre Zahl unter der Matrix. Besser ist, die Ordner im Testlauf gar nicht erst zu
+durchsuchen (pytest `testpaths`, vitest `exclude`).
+
+### Zählung
+
+- **Umfang** eines Umsetzungsverweises ist die erste Definition oder Anweisung ab seiner Zeile mit ihrem
+  ganzen Block: in Python einschließlich Dekoratoren bis zum Ende der Einrückung, in C, C++, JavaScript und
+  TypeScript bis zur passenden geschweiften Klammer oder, ohne Block, bis zum Semikolon. In anderen
+  Dateitypen ist er nicht bestimmt; die Matrix nennt die Stelle („Umfang nicht bestimmt“). Ein Verweis über
+  einer Klasse umfasst die ganze Klasse. Code ohne Verweis zählt für keine Anforderung.
+- **Erkannt** ist ein Mutant mit Status `Killed`, den ein Test der Anforderung erkennt, oder mit `Timeout`, den
+  ein solcher Test erreicht. Jeder andere ist **nicht erkannt**, mit Grund: „überlebt“, „von keinem Test
+  erreicht“ oder „nur von anderen Tests erkannt“. `CompileError`, `RuntimeError` und `Ignored` zählen nicht.
+- **Tests der Anforderung** sind die mit ihr verknüpften Tests – aber nur, wenn der Bericht zu jedem Mutanten
+  alle erkennenden Tests nennt (StrykerJS mit `disableBail`). Sonst zählt jeder Test, und die Matrix nennt die
+  Zuordnung „gesamte Testsuite“. Die Tests werden über Testdatei und Testname zugeordnet, wie Testergebnisse
+  (Abschnitt 4).
+- Bildet das Werkzeug im Umfang einer Stelle keinen Mutanten, etwa bei einer Funktion, die nur Text
+  zusammensetzt, nennt der Befehl die Stelle, und die Matrix vermerkt „keine Mutanten“. Stellen in Dateien,
+  die in keinem Bericht stehen, sind „nicht untersucht“.
+
+### Vermerk und Matrix
+
+Der Vermerk enthält Zeitpunkt, Commit und Werkzeuge des Laufs und je Anforderung die Zählung, die nicht
+erkannten Mutanten und eine Prüfsumme je Umsetzungs- und Testverweis über seinen Umfang. Zu einem nicht
+erkannten Mutanten stehen nur Datei, Zeile, Grund und eine Beschreibung der Änderung bis 120 Zeichen darin –
+kein mutierter Code, keine Testausgaben.
+
+Die Matrix zeigt den Vermerk in der Spalte **Mutation**, etwa „4 von 5 erkannt (gesamte Testsuite, Lauf vom
+2026-12-07)“ und darunter die nicht erkannten Mutanten. Sie weist ihn als **„veraltet“** aus, wenn sich die
+Revision der Anforderung geändert hat, ein Verweis hinzugekommen oder entfallen ist oder sich der Code eines
+Umfangs geändert hat. Verschobener, sonst gleicher Code lässt den Vermerk gelten. Ein nicht erkannter Mutant
+ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein Mangel bei der Abnahme.
+
+## 10. Werkzeuge
 
 - Der ganze Prüfablauf ist ein Befehl: `python -m nachweis ci` (OpenSpec validieren, Nachweiskette
   prüfen, Abnahmeprotokoll und Nachweismatrix). Er braucht die volle Git-Historie und Node.js (`npx`).

@@ -3,6 +3,8 @@ seinem README, bis zur Abnahme ohne Entwurfsvermerk."""
 
 from __future__ import annotations
 
+import csv
+import importlib.util
 import os
 import shlex
 import shutil
@@ -11,7 +13,7 @@ import sys
 from pathlib import Path
 
 from hilfen import GitRepo
-from nachweis import kennungen, manuell, pruefung
+from nachweis import kennungen, manuell, mutation, pruefung
 
 REPO = Path(__file__).resolve().parents[1]
 BEISPIEL = REPO / "beispiel"
@@ -25,6 +27,7 @@ def _umgebung() -> dict[str, str]:
     umgebung["PYTHONPATH"] = os.pathsep.join([str(REPO / "src"), umgebung.get("PYTHONPATH", "")]).rstrip(os.pathsep)
     umgebung.setdefault("NACHWEIS_CACHE", str(REPO / ".cache"))
     umgebung["DO_NOT_TRACK"] = "1"
+    umgebung["PYTHONIOENCODING"] = "utf-8"  # mutmut gibt Emoji aus
     return umgebung
 
 
@@ -38,13 +41,25 @@ def _befehl(projekt: Path, befehl: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _mutmut(projekt: Path, befehl: str) -> subprocess.CompletedProcess[str]:
+    """mutmut-Befehl aus der Anleitung. Über den Einstiegspunkt statt ``python -m mutmut``: Das scheitert unter
+    Windows, weil die Arbeitsprozesse ihre Funktion nicht im Modul ``__main__`` finden."""
+    assert befehl in ANLEITUNG, f"Befehl steht nicht in beispiel/README.md: {befehl}"
+    assert importlib.util.find_spec("mutmut"), 'mutmut fehlt: pip install -e ".[test]"'
+    einstieg = "import sys; from mutmut.__main__ import cli; sys.exit(cli())"
+    return subprocess.run(
+        [sys.executable, "-c", einstieg, *shlex.split(befehl)[1:]],
+        cwd=projekt, env=_umgebung(), capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+
+
 def _git(repo: GitRepo, befehl: str) -> str:
     """Git-Befehl aus der Anleitung; die Testhilfe setzt nur Identität und Zeilenenden."""
     assert befehl in ANLEITUNG, f"Befehl steht nicht in beispiel/README.md: {befehl}"
     return repo.git(*shlex.split(befehl)[1:])
 
 
-# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~2]
+# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~3]
 def test_beispiel_bis_zur_abnahme(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -97,7 +112,39 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
         assert kennung in dokument
 
 
-# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~beispielprojekt~2]
+# [itest~test_beispiel_mutationslauf~1->req~beispielprojekt~3]
+def test_beispiel_mutationslauf(tmp_path):
+    projekt = tmp_path / "temperaturlogger"
+    shutil.copytree(BEISPIEL, projekt)
+    repo = GitRepo(projekt)
+    _git(repo, "git add -A")
+    _git(repo, 'git commit -m "Anforderungen, Umsetzung und Nachweise"')
+
+    # 6. Mutation
+    lauf = _mutmut(projekt, "mutmut run")
+    assert lauf.returncode == 0, lauf.stdout + lauf.stderr
+    vermerk = _befehl(projekt, "python -m nachweis mutation")
+    assert vermerk.returncode == 0, vermerk.stdout + vermerk.stderr
+    assert "req~alarm~1: 1 von 1 erkannt (gesamte Testsuite)" in vermerk.stdout
+    _git(repo, "git add nachweise/mutation.json")
+    _git(repo, 'git commit -m "Mutationsvermerk"')
+    assert repo.git("status", "--porcelain") == "", "mutants/ steht in der .gitignore"
+
+    # Der nächste Lauf wie in Schritt 2
+    tests = _befehl(projekt, "python -m pytest --junitxml=ausgabe/junit.xml")
+    assert tests.returncode == 0, tests.stdout + tests.stderr
+    ci = _befehl(projekt, "python -m nachweis ci")
+    assert ci.returncode == 0, ci.stdout + ci.stderr
+    assert ZUSAMMENFASSUNG in ci.stdout, "der Vermerk ändert kein Ergebnis"
+    with (projekt / "ausgabe/nachweismatrix.csv").open(encoding="utf-8-sig", newline="") as f:
+        zeilen = {z[0]: z for z in csv.reader(f, delimiter=";")}
+    alarm = zeilen["req~alarm"]
+    assert alarm[7] == "erfüllt"
+    assert alarm[10].startswith(f"1 von 1 erkannt ({mutation.TESTSUITE}, Lauf vom "), alarm[10]
+    assert all(z[10] == "" for k, z in zeilen.items() if k not in ("Kennung", "req~alarm"))
+
+
+# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~beispielprojekt~3]
 def test_beispiel_zeigt_jeden_abschluss():
     anforderungen = kennungen.sammle(BEISPIEL / "openspec/specs")
     stufen = {a.kennungen[0]: a.stufe for a in anforderungen}
@@ -111,7 +158,7 @@ def test_beispiel_zeigt_jeden_abschluss():
     assert [n.kennung for n in begruendungen] == ["req~knopfzelle~1"]
 
 
-# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~2]
+# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~3]
 def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     konfig = pruefung.lies_konfiguration(REPO)
     assert not any(q == "beispiel" or q.startswith("beispiel/") for q in konfig.quellen)
