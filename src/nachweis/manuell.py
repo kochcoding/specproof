@@ -15,6 +15,9 @@ Beispiel ``nachweise/mp-01-messgenauigkeit.toml``::
     einheit = "K"
     min = -0.5
     max = 0.5
+
+Das Urteil „nicht umsetzbar“ belegt, dass eine Anforderung technisch nicht umsetzbar ist; dann ist
+``begruendung`` Pflicht. Je Anforderung und Methode zählt nur der jüngste Datensatz (``juengste``).
 """
 
 from __future__ import annotations
@@ -26,7 +29,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 METHODEN = {"inspektion": "insp", "messung": "meas", "demonstration": "demo", "analyse": "anal"}
-URTEILE = {"bestanden", "nicht bestanden"}
+BESTANDEN = "bestanden"
+NICHT_BESTANDEN = "nicht bestanden"
+NICHT_UMSETZBAR = "nicht umsetzbar"
+URTEILE = (BESTANDEN, NICHT_BESTANDEN, NICHT_UMSETZBAR)
+# Bei mehreren Datensätzen am selben Tag zählt das schlechteste Urteil (Index klein = schlecht).
+URTEIL_RANG = (NICHT_BESTANDEN, NICHT_UMSETZBAR, BESTANDEN)
 PFLICHT = ("kennung", "methode", "version", "datum", "pruefer", "urteil")
 KENNUNG = re.compile(r"^[a-z][a-z0-9]*~[A-Za-z0-9][A-Za-z0-9_.-]*~\d+$")
 
@@ -46,6 +54,7 @@ class ManuellerNachweis:
     pruefer: str
     urteil: str
     beschreibung: str = ""
+    begruendung: str = ""
 
 
 def _datum(wert: object, datei: Path) -> str:
@@ -60,6 +69,7 @@ def _datum(wert: object, datei: Path) -> str:
 
 
 # [impl->req~manueller-nachweis~1]
+# [impl->req~begruendung-datensatz~1]
 def lies_datei(datei: Path) -> ManuellerNachweis:
     try:
         with datei.open("rb") as f:
@@ -77,7 +87,11 @@ def lies_datei(datei: Path) -> ManuellerNachweis:
         raise ManuellFehler(f"{datei}: „methode“ muss eine von {', '.join(METHODEN)} sein: {werte['methode']!r}")
     urteil = str(werte["urteil"]).strip().lower()
     if urteil not in URTEILE:
-        raise ManuellFehler(f"{datei}: „urteil“ muss „bestanden“ oder „nicht bestanden“ sein: {werte['urteil']!r}")
+        erlaubt = ", ".join(f"„{u}“" for u in URTEILE)
+        raise ManuellFehler(f"{datei}: „urteil“ muss eines von {erlaubt} sein: {werte['urteil']!r}")
+    begruendung = str(werte.get("begruendung", "")).strip()
+    if urteil == NICHT_UMSETZBAR and not begruendung:
+        raise ManuellFehler(f"{datei}: Pflichtangabe „begruendung“ fehlt (Urteil „{NICHT_UMSETZBAR}“)")
     return ManuellerNachweis(
         datei=datei,
         kennung=str(werte["kennung"]),
@@ -88,6 +102,7 @@ def lies_datei(datei: Path) -> ManuellerNachweis:
         pruefer=str(werte["pruefer"]).strip(),
         urteil=urteil,
         beschreibung=str(werte.get("beschreibung", "")).strip(),
+        begruendung=begruendung,
     )
 
 
@@ -100,23 +115,48 @@ def lies(ordner: Path) -> list[ManuellerNachweis]:
 NAME_UNGUELTIG = re.compile(r"[^A-Za-z0-9_.-]+")
 
 
+def gueltiger_name(pfad: str) -> str:
+    """Aus einem Pfad ein Namensteil, den OpenFastTrace als Kennung annimmt."""
+    name = NAME_UNGUELTIG.sub("-", pfad).strip("-._")
+    return name if name[:1].isalpha() else f"n-{name}"
+
+
 def element_name(nachweis: ManuellerNachweis, ordner: Path) -> str:
     """Name des OpenFastTrace-Elements: Pfad unter ``nachweise/`` ohne Endung, z. B. ``mp-01-messung``."""
     try:
         pfad = nachweis.datei.relative_to(ordner).with_suffix("").as_posix()
     except ValueError:
         pfad = nachweis.datei.stem
-    name = NAME_UNGUELTIG.sub("-", pfad).strip("-._")
-    return name if name[:1].isalpha() else f"n-{name}"
+    return gueltiger_name(pfad)
 
 
-# [impl->req~manuell-im-trace~1]
+# [impl->req~protokoll-verlauf~1]
+def juengste(nachweise: list[ManuellerNachweis]) -> tuple[list[ManuellerNachweis], list[ManuellerNachweis]]:
+    """Teilt Datensätze in (zählende, Verlauf): je Kennung und Methode der jüngste, bei Gleichstand das schlechteste
+    Urteil. Sortiert wird nach Datum, nicht nach ``version`` – das ist freier Text."""
+    gruppen: dict[tuple[str, str], list[ManuellerNachweis]] = {}
+    for n in nachweise:
+        gruppen.setdefault((n.kennung, n.art), []).append(n)
+    zaehlend: list[ManuellerNachweis] = []
+    verlauf: list[ManuellerNachweis] = []
+    for liste in gruppen.values():
+        geordnet = sorted(liste, key=lambda n: (n.datum, -URTEIL_RANG.index(n.urteil), n.datei.as_posix()), reverse=True)
+        zaehlend.append(geordnet[0])
+        verlauf += geordnet[1:]
+    reihenfolge = {id(n): i for i, n in enumerate(nachweise)}
+    return sorted(zaehlend, key=lambda n: reihenfolge[id(n)]), sorted(verlauf, key=lambda n: (n.datum, n.datei.as_posix()))
+
+
+# [impl->req~manuell-im-trace~2]
 def verweise(nachweise: list[ManuellerNachweis], aktuelle_kennungen: set[str], ordner: Path) -> list[str]:
-    """Je Datensatz zur AKTUELLEN Revision eine Verweiszeile für OpenFastTrace.
+    """Je Datensatz zur AKTUELLEN Revision mit Urteil „bestanden“ oder „nicht bestanden“ eine Verweiszeile.
 
     Datensätze zu älteren Revisionen bleiben außen vor: Alte Protokolle dürfen liegen bleiben, ohne dass
-    OpenFastTrace sie als Verweis auf eine falsche Version meldet.
+    OpenFastTrace sie als Verweis auf eine falsche Version meldet. Begründungen („nicht umsetzbar“) belegen keine
+    Nachweisart; sie wertet ``nachweis`` selbst.
     """
     return [
-        f"# [{n.art}~{element_name(n, ordner)}~1->{n.kennung}]" for n in nachweise if n.kennung in aktuelle_kennungen
+        f"# [{n.art}~{element_name(n, ordner)}~1->{n.kennung}]"
+        for n in nachweise
+        if n.kennung in aktuelle_kennungen and n.urteil != NICHT_UMSETZBAR
     ]

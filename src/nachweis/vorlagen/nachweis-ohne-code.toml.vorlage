@@ -6,6 +6,10 @@
 spezifikationen = "openspec/specs"
 # Kein Code und keine Tests: OpenFastTrace liest nur die Anforderungen
 quellen = ["openspec/specs"]
+# Dateitypen, aus denen OpenFastTrace selbst keine Verweise liest, liest nachweis zusätzlich
+# (.s, .asm, .vhd, .ino, .ld, .cmake, .mk, .ps1, Makefile, CMakeLists.txt). Weitere hier ergänzen:
+# mit Punkt eine Endung, sonst ein Dateiname.
+weitere_dateitypen = []
 
 [matrix]
 # Keine automatischen Tests, also keine JUnit-Dateien

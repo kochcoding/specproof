@@ -9,9 +9,11 @@ auch in der Prüfung als Beleg zählen.
 ## Requirements
 
 ### Requirement: Manuelle Nachweise zählen in der Prüfung
-Die Prüfung SHALL jeden manuellen Nachweisdatensatz, der die aktuelle Revision einer Anforderung nennt, OpenFastTrace als Beleg seiner Nachweisart übergeben und SHALL Datensätze zu älteren Revisionen nicht übergeben.
+`req~manuell-im-trace~2`
 
-`req~manuell-im-trace~1`
+Verbindlichkeit: MUST
+
+Die Prüfung übergibt jeden manuellen Nachweisdatensatz mit dem Urteil „bestanden“ oder „nicht bestanden“, der die aktuelle Revision einer Anforderung nennt, OpenFastTrace als Beleg seiner Nachweisart; Datensätze zu älteren Revisionen und Datensätze mit dem Urteil „nicht umsetzbar“ übergibt sie nicht.
 
 Needs: impl, utest, itest
 
@@ -26,6 +28,10 @@ Needs: impl, utest, itest
 #### Scenario: Altes Protokoll bleibt liegen
 - **WHEN** neben dem Datensatz zur aktuellen Revision einer zu einer älteren Revision liegt
 - **THEN** meldet die Prüfung deswegen keinen Befund
+
+#### Scenario: Begründung ist kein Beleg für OpenFastTrace
+- **WHEN** ein Datensatz mit dem Urteil „nicht umsetzbar“ die aktuelle Revision einer Anforderung nennt
+- **THEN** erscheint er nicht unter den Belegen, die OpenFastTrace übergeben werden
 
 ### Requirement: Ein Ablauf für jede CI
 Der Befehl `python -m nachweis ci` SHALL nacheinander die OpenSpec-Spezifikationen mit fester Version und abgeschalteter Nutzungsdatenübermittlung validieren, die Nachweiskette prüfen und Abnahmeprotokoll und Nachweismatrix schreiben, SHALL alle Schritte auch nach einem Fehlschlag ausführen und SHALL mit einem Rückgabewert ungleich 0 enden, wenn ein Schritt fehlschlägt.
@@ -103,16 +109,51 @@ Needs: impl, utest
 - **THEN** steht im Kopf „erzeugt mit nachweis“ und die Version aus dem Paket
 
 ### Requirement: Beispielprojekt belegt die Anleitung
-Das Repository SHALL ein Beispielprojekt mit je einer Anforderung mit automatischem Test, mit Messung und mit Inspektion enthalten, und ein Integrationstest SHALL damit in einem frischen Git-Repository den Ablauf aus dem README durchspielen: Tests, `python -m nachweis ci`, Freigabedokument, Freigabedatensatz mit Tag `baseline/1.0` und Abnahme.
+`req~beispielprojekt~2`
 
-`req~beispielprojekt~1`
+Verbindlichkeit: MUST
+
+Das Repository enthält ein Beispielprojekt im Format mit Zeile `Verbindlichkeit:` mit je einer Anforderung mit automatischem Test, Messung, Inspektion, begründeter Abweichung und ohne Umsetzung, und ein Integrationstest spielt damit den Ablauf aus dem README in einem frischen Git-Repository durch.
 
 Needs: itest
 
+#### Scenario: Inhalt des Beispiels
+- **WHEN** die Spezifikation des Beispiels gelesen wird
+- **THEN** enthält sie drei Anforderungen der Stufe `MUST` (Test, Messung, Inspektion), eine der Stufe `SHOULD` mit Begründungsdatensatz und eine der Stufe `MAY` ohne Umsetzung
+
 #### Scenario: Ablauf bis zur Abnahme
-- **WHEN** der Integrationstest das Beispiel durchspielt
-- **THEN** endet `python -m nachweis ci` mit 0, und das Abnahmeprotokoll zur Baseline `baseline/1.0` trägt keinen Entwurfsvermerk und nennt drei erfüllte Anforderungen
+- **WHEN** der Integrationstest das Beispiel mit Tests, `python -m nachweis ci`, Freigabedokument, Freigabedatensatz und Tag `baseline/1.0` durchspielt
+- **THEN** endet `python -m nachweis ci` mit 0, und das Abnahmeprotokoll zur Baseline `baseline/1.0` trägt keinen Entwurfsvermerk und nennt drei erfüllte Anforderungen, eine begründete Abweichung und eine optionale Anforderung
+
+#### Scenario: Export
+- **WHEN** der Integrationstest nach der Abnahme `python -m nachweis export` aufruft
+- **THEN** endet der Befehl mit 0, und das Exportdokument enthält alle fünf Anforderungen
 
 #### Scenario: Beispiel bleibt außerhalb der eigenen Nachweiskette
 - **WHEN** die Nachweiskette dieses Repositorys geprüft wird
 - **THEN** erscheinen die Kennungen des Beispiels darin nicht
+
+### Requirement: OpenSpec-Validierung kennt die Stufen
+`req~openspec-stufen~1`
+
+Verbindlichkeit: MUST
+
+Die Validierung in `python -m nachweis ci` und im Befehl `python -m nachweis validiere` ruft OpenSpec in fester Version, im strengen Modus und ohne Nutzungsdatenübermittlung auf und übergeht nur die Warnung, dass eine Anforderung kein `SHALL` oder `MUST` enthält, und diese nur bei Anforderungen der Stufen `SHOULD`, `SHOULD NOT` und `MAY`; jeder andere Befund lässt die Validierung mit einem Rückgabewert ungleich 0 scheitern.
+
+Needs: impl, utest
+
+#### Scenario: Sollte-Anforderung
+- **WHEN** eine Spezifikation eine Anforderung mit `Verbindlichkeit: SHOULD` enthält und sonst keinen Befund hat
+- **THEN** endet `python -m nachweis validiere` mit 0
+
+#### Scenario: Anforderung ohne Stufe und ohne Schlüsselwort
+- **WHEN** eine Anforderung weder eine Zeile `Verbindlichkeit:` noch `SHALL` oder `MUST` enthält
+- **THEN** endet die Validierung mit einem Wert ungleich 0 und gibt die Warnung von OpenSpec aus
+
+#### Scenario: Anderer Befund
+- **WHEN** OpenSpec einen anderen Befund meldet, etwa einen zu kurzen Abschnitt `## Purpose`
+- **THEN** endet die Validierung mit einem Wert ungleich 0 und gibt den Befund aus
+
+#### Scenario: Änderungsvorschlag
+- **WHEN** ein Änderungsvorschlag eine Anforderung der Stufe `MAY` hinzufügt
+- **THEN** übergeht die Validierung die Warnung zu dieser Anforderung

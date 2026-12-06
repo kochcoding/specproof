@@ -4,14 +4,16 @@
 
 Ein Temperaturlogger misst die Umgebungstemperatur und warnt bei Übertemperatur. Das Beispiel zeigt je
 eine Anforderung, die durch einen automatischen Test, durch eine Messung und durch eine Inspektion
-nachgewiesen wird.
+nachgewiesen wird, eine begründete Abweichung und eine optionale Anforderung ohne Umsetzung.
 
 ## Requirements
 
 ### Requirement: Alarm bei Übertemperatur
-Wenn die gemessene Temperatur 28 °C überschreitet, SHALL das Gerät einen Alarm auslösen.
-
 `req~alarm~1`
+
+Verbindlichkeit: MUST
+
+Wenn die gemessene Temperatur 28 °C überschreitet, löst das Gerät einen Alarm aus.
 
 Needs: impl, utest
 
@@ -24,9 +26,11 @@ Needs: impl, utest
 - **THEN** ist der Alarm nicht aktiv
 
 ### Requirement: Messgenauigkeit
-Das Gerät SHALL die Temperatur im Bereich 0 °C bis 40 °C auf ±0,5 K genau messen.
-
 `req~messgenauigkeit~1`
+
+Verbindlichkeit: MUST
+
+Das Gerät misst die Temperatur im Bereich 0 °C bis 40 °C auf ±0,5 K genau.
 
 Needs: meas
 
@@ -35,12 +39,40 @@ Needs: meas
 - **THEN** weicht sein Messwert höchstens 0,5 K vom Referenzwert ab
 
 ### Requirement: Typenschild
-Das Gerät SHALL ein dauerhaft angebrachtes Typenschild mit Hersteller, Typ und Seriennummer tragen.
-
 `req~typenschild~1`
+
+Verbindlichkeit: MUST
+
+Das Gerät trägt ein dauerhaft angebrachtes Typenschild mit Hersteller, Typ und Seriennummer.
 
 Needs: insp
 
 #### Scenario: Sichtprüfung
 - **WHEN** ein Prüfer das Gerät von außen ansieht
 - **THEN** sind Hersteller, Typ und Seriennummer lesbar
+
+### Requirement: Ein Jahr mit einer Knopfzelle
+`req~knopfzelle~1`
+
+Verbindlichkeit: SHOULD
+
+Das Gerät läuft mit einer Knopfzelle CR2032 mindestens ein Jahr lang.
+
+Needs: meas
+
+#### Scenario: Dauerbetrieb
+- **WHEN** das Gerät mit einer neuen CR2032 jede Minute misst
+- **THEN** arbeitet es nach einem Jahr noch
+
+### Requirement: Anzeige in Fahrenheit
+`req~fahrenheit~1`
+
+Verbindlichkeit: MAY
+
+Auf Wunsch zeigt das Gerät die Temperatur in Grad Fahrenheit an.
+
+Needs: impl, utest
+
+#### Scenario: Umschalten
+- **WHEN** der Nutzer die Einheit auf Fahrenheit umstellt
+- **THEN** zeigt das Gerät 20 °C als 68 °F an

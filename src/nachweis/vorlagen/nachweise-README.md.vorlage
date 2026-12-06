@@ -8,6 +8,10 @@ Je Inspektion, Messung, Demonstration oder Analyse eine TOML-Datei in diesem Ord
     version = "v1.0 (a3f9c2e)"          # geprüfter Stand
     datum   = 2026-12-03
     pruefer = "Vorname Nachname"
-    urteil  = "bestanden"               # bestanden | nicht bestanden
+    urteil  = "bestanden"               # bestanden | nicht bestanden | nicht umsetzbar
+    begruendung = "…"                   # Pflicht bei „nicht umsetzbar“: warum es technisch nicht geht
+
+Je Anforderung und Methode zählt der jüngste Datensatz; ältere bleiben als Verlauf liegen. Eine
+Nachbesserung ist ein neuer Datensatz mit neuem Datum.
 
 Nur echte Prüfungen eintragen: Ein Datensatz ist ein Beleg gegenüber dem Kunden.

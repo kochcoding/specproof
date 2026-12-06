@@ -1,4 +1,4 @@
-"""Druckfertige Dokumente: Freigabedokument, Änderungsprotokoll (HTML und CSV), Abnahmeprotokoll."""
+"""Druckfertige Dokumente: Freigabedokument, Änderungsprotokoll (HTML und CSV), Abnahmeprotokoll, Export."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from pathlib import Path
 
 from . import __version__, kennungen
 from .aenderungen import Aenderungen
-from .ausgabe import _CSS, _klasse
-from .matrix import ERFUELLT, ERGEBNISSE, Matrix
+from .ausgabe import _CSS, _beleg_text, _klasse, _verlauf_text
+from .matrix import BEGRUENDET, ERFUELLT, ERGEBNISSE, METHODEN, OPTIONAL, Matrix, Zeile
 from .stand import Stand, entwurfsgrund
 
 e = html.escape
@@ -31,7 +31,26 @@ _CSS_DOKUMENT = """
 .erklaerung p { margin: 6px 0; } .kasten { display: inline-block; width: 11px; height: 11px; border: 1px solid #1b1f24; margin-right: 8px; vertical-align: -1px; }
 td.leerzeile { height: 22px; }
 h2 { font-size: 13pt; margin: 18px 0 6px; }
+.angaben { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 4px 0; }
+.angaben dt { color: #57606a; } .angaben dd { margin: 0; }
+table.szenario { width: auto; min-width: 60%; margin: 4px 0 8px; }
+table.szenario caption { text-align: left; font-weight: 600; padding: 2px 0; }
+table.szenario th { width: 5.5em; background: none; font-family: ui-monospace, Consolas, monospace; }
+.deckblatt { break-after: page; } .teil { break-before: page; }
+.auszug { border: 2px solid #57606a; padding: 6px 10px; margin: 8px 0; font-weight: 700; }
 """
+
+# Verlangte Nachweisarten in Worten (für Leser ohne OpenFastTrace-Kenntnis).
+NACHWEISARTEN = {
+    "impl": "Umsetzung",
+    "utest": "automatischer Test",
+    "itest": "automatischer Integrationstest",
+    "negtest": "automatischer Negativtest",
+    "insp": "Inspektion",
+    "meas": "Messung",
+    "demo": "Demonstration",
+    "anal": "Analyse",
+}
 
 
 @dataclass(frozen=True)
@@ -83,6 +102,39 @@ def _schreibe(datei: Path, inhalt: str) -> Path:
     datei.parent.mkdir(parents=True, exist_ok=True)
     datei.write_text(inhalt, encoding="utf-8")
     return datei
+
+
+def nachweisarten_in_worten(needs: tuple[str, ...]) -> str:
+    return ", ".join(NACHWEISARTEN.get(n, n) for n in needs)
+
+
+def _mehrzeilig(text: str) -> str:
+    return f'<div class="text">{e(ohne_markdown(text))}</div>'
+
+
+# [impl->req~lesbare-anforderung~1]
+def anforderung_lesbar(a: kennungen.Anforderung, kopf: str = "h3", zusatz: str = "", anker: str = "") -> str:
+    """Eine Anforderung ohne Markdown: Verbindlichkeit, Aussage und Nachweisarten als eigene Angaben,
+    Szenarien als Tabelle mit Schlüsselwort und Text."""
+    t = a.teile
+    kennung, revision = a.kennungen[0].rsplit("~", 1)
+    angaben = [("Verbindlichkeit", e(a.stufe)), ("Aussage", _mehrzeilig(t.aussage))]
+    if t.needs:
+        angaben.append(("Nachweis", e(nachweisarten_in_worten(t.needs))))
+    if a.intern:
+        angaben.append(("Sichtbarkeit", "intern"))
+    id_angabe = f' id="{e(anker)}"' if anker else ""
+    teile = [
+        f'<div class="anforderung"{id_angabe}>'
+        f"<{kopf}><code>{e(kennung)}</code> · Revision {e(revision)} – {e(a.titel)}</{kopf}>",
+        '<dl class="angaben">' + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in angaben) + "</dl>",
+    ]
+    for s in t.szenarien:
+        zeilen = "".join(f"<tr><th>{e(wort)}</th><td>{e(ohne_markdown(text))}</td></tr>" for wort, text in s.schritte)
+        teile.append(f'<table class="szenario"><caption>Szenario: {e(ohne_markdown(s.titel))}</caption><tbody>{zeilen}</tbody></table>')
+    teile.append(zusatz)
+    teile.append("</div>")
+    return "".join(teile)
 
 
 # ---------------------------------------------------------------- Änderungsprotokoll
@@ -191,12 +243,7 @@ def schreibe_freigabe(
 
     for name, liste in faehigkeiten.items():
         teile.append(f'<section class="faehigkeit" id="f-{e(name)}"><h2>{e(name)}</h2>')
-        for a in liste:
-            kennung, revision = a.kennungen[0].rsplit("~", 1)
-            teile.append(
-                f'<div class="anforderung"><h3><code>{e(kennung)}</code> · Revision {e(revision)} – {e(a.titel)}</h3>'
-                f'<div class="text">{e(ohne_markdown(a.text))}</div></div>'
-            )
+        teile += [anforderung_lesbar(a) for a in liste]
         teile.append("</section>")
 
     teile.append(
@@ -215,6 +262,37 @@ ERKLAERUNG = (
     "Abnahme erteilt; die aufgeführten Mängel werden nachgebessert.",
     "Abnahme verweigert wegen der aufgeführten wesentlichen Mängel.",
 )
+
+
+def optionale_text(anzahl: int) -> str:
+    if anzahl == 1:
+        return "1 optionale Anforderung nicht umgesetzt"
+    return f"{anzahl} optionale Anforderungen nicht umgesetzt"
+
+
+# [impl->req~abweichungen-im-protokoll~1]
+def _abweichungen(m: Matrix) -> list[str]:
+    """Abschnitt „Begründete Abweichungen“; optionale Anforderungen nur als Anzahl."""
+    begruendet = [z for z in m.zeilen if z.ergebnis == BEGRUENDET]
+    teile = ["<h2>Begründete Abweichungen</h2>"]
+    if begruendet:
+        teile.append(
+            "<table><thead><tr><th>Kennung</th><th>Titel</th><th>Begründung</th><th>Methode</th><th>Prüfer</th>"
+            "<th>Datum</th></tr></thead><tbody>"
+        )
+        teile += [
+            f'<tr><td class="k">{e(z.kennung)}~{e(z.revision)}</td><td>{e(z.titel)}</td><td>{e(b.begruendung)}</td>'
+            f"<td>{e(METHODEN.get(b.art, b.art))}</td><td>{e(b.pruefer)}</td><td>{e(b.datum)}</td></tr>"
+            for z in begruendet
+            for b in z.begruendungen
+        ]
+        teile.append("</tbody></table>")
+    else:
+        teile.append("<p>Keine.</p>")
+    optional = m.anzahl()[OPTIONAL]
+    if optional:
+        teile.append(f"<p>{e(optionale_text(optional))}.</p>")
+    return teile
 
 
 # [impl->req~abnahmeprotokoll~1]
@@ -237,7 +315,7 @@ def schreibe_abnahme(
         + "</div>"
     )
 
-    offen = [z for z in m.zeilen if z.ergebnis != ERFUELLT]
+    offen = m.offene()
     teile.append("<h2>Offene Punkte aus der Nachweismatrix</h2>")
     if offen:
         teile.append("<table><thead><tr><th>Kennung</th><th>Revision</th><th>Titel</th><th>Ergebnis</th></tr></thead><tbody>")
@@ -247,8 +325,11 @@ def schreibe_abnahme(
             for z in offen
         ]
         teile.append("</tbody></table>")
-    else:
+    elif anzahl[ERFUELLT] == len(m.zeilen):
         teile.append(f"<p>Keine – {_alle_erfuellt(len(m.zeilen))}.</p>")
+    else:
+        teile.append("<p>Keine – jede Anforderung ist erfüllt, begründet nicht umgesetzt oder optional.</p>")
+    teile += _abweichungen(m)
 
     teile.append(
         "<h2>Weitere Mängel</h2><table><thead><tr><th>Nr.</th><th>Beschreibung</th><th>Einstufung</th>"
@@ -265,4 +346,119 @@ def schreibe_abnahme(
     teile.append(
         f'<div class="unterschriften">{_unterschrift("Auftraggeber")}{_unterschrift("Auftragnehmer")}</div></section>'
     )
+    return _schreibe(datei, _seite(titel, teile))
+
+
+# ---------------------------------------------------------------- Export
+
+AUSZUG = "Auszug ohne interne Anforderungen"
+
+
+def _anker(a: kennungen.Anforderung) -> str:
+    return "a-" + kennungen.ohne_revision(a.kennungen[0]).replace("~", "-")
+
+
+def _anhang_zusatz(z: Zeile | None) -> str:
+    if z is None:
+        return ""
+    angaben = [("Ergebnis", f'<span class="{_klasse(z.ergebnis)}">{e(z.ergebnis)}</span>')]
+    belege = [b for b in z.belege if b not in z.begruendungen]
+    if belege or z.hinweis:
+        liste = "".join(f"<li>{e(_beleg_text(b))}</li>" for b in belege)
+        liste += f"<li><em>{e(z.hinweis)}</em></li>" if z.hinweis else ""
+        angaben.append(("Belege", f"<ul>{liste}</ul>"))
+    if z.verlauf:
+        angaben.append(("Verlauf", "<ul>" + "".join(f"<li>{e(_verlauf_text(b))}</li>" for b in z.verlauf) + "</ul>"))
+    for b in z.begruendungen:
+        angaben.append(
+            (
+                "Begründung",
+                f"{e(b.begruendung)}<br><small>{e(METHODEN.get(b.art, b.art))}: {e(b.bezeichnung)} · "
+                f"{e(b.pruefer)} · {e(b.datum)}</small>",
+            )
+        )
+    return '<dl class="angaben">' + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in angaben) + "</dl>"
+
+
+# [impl->req~export~1]
+# [impl->req~export-filter~1]
+# [impl->req~lesbare-anforderung~1]
+def schreibe_export(
+    m: Matrix,
+    anforderungen: list[kennungen.Anforderung],
+    projekt: Projekt,
+    vorbehalte: list[str],
+    datei: Path,
+    titel: str = "Anforderungen und Nachweise",
+    ohne_intern: bool = False,
+    matrix_datei: str = "nachweismatrix.html",
+) -> Path:
+    """Ein zusammenhängendes Dokument aus Deckblatt, Übersicht je Fähigkeit, Tabelle und Anhang.
+
+    Mit ``ohne_intern`` fehlen Anforderungen mit ``Sichtbarkeit: intern`` überall; das Deckblatt sagt das, nennt aber
+    keine Anzahl (sonst verrät der Auszug, dass es interne Anforderungen gibt und wie viele).
+    """
+    s = m.stand
+    zeilen = {z.kennung: z for z in m.zeilen}
+    eintraege = [
+        (a, zeilen.get(kennungen.ohne_revision(a.kennungen[0]))) for a in anforderungen if len(a.kennungen) == 1
+    ]
+    if ohne_intern:
+        eintraege = [(a, z) for a, z in eintraege if not a.intern]
+    faehigkeiten: dict[str, list[tuple[kennungen.Anforderung, Zeile | None]]] = {}
+    for a, z in eintraege:
+        faehigkeiten.setdefault(a.faehigkeit, []).append((a, z))
+
+    def zaehle(liste: list[tuple[kennungen.Anforderung, Zeile | None]]) -> list[int]:
+        return [sum(1 for _, z in liste if z is not None and z.ergebnis == x) for x in ERGEBNISSE]
+
+    # Deckblatt
+    teile = [f'<section class="deckblatt"><h1>{e(titel)}</h1>']
+    if vorbehalte:
+        teile.append(_vermerk(ENTWURF_ABNAHME, vorbehalte))
+    if ohne_intern:
+        teile.append(f'<div class="auszug">{AUSZUG}</div>')
+    teile.append(_kopf(projekt, [("Baseline", s.baseline), ("Commit", s.commit), ("Erstellt", s.zeitpunkt)]))
+    teile.append(
+        f"<p>Dieses Dokument führt {_alle(len(eintraege))} mit ihren Nachweisen auf. Grundlage ist die Nachweismatrix "
+        f"<code>{e(matrix_datei)}</code> aus demselben Lauf.</p>"
+        '<h2>Inhalt</h2><ul><li><a href="#uebersicht">Übersicht je Fähigkeit</a></li>'
+        '<li><a href="#tabelle">Anforderungen</a></li><li><a href="#anhang">Anhang: Anforderungen im Einzelnen</a></li>'
+        "</ul></section>"
+    )
+
+    # Übersicht je Fähigkeit
+    kopf = "".join(f"<th>{e(x)}</th>" for x in ERGEBNISSE)
+    teile.append(
+        f'<section class="teil" id="uebersicht"><h2>Übersicht je Fähigkeit</h2><table class="uebersicht"><thead><tr>'
+        f"<th>Fähigkeit</th><th>Anforderungen</th>{kopf}</tr></thead><tbody>"
+    )
+    for name, liste in faehigkeiten.items():
+        werte = "".join(f"<td>{n}</td>" for n in zaehle(liste))
+        teile.append(f'<tr><td><a href="#f-{e(name)}">{e(name)}</a></td><td>{len(liste)}</td>{werte}</tr>')
+    summe = "".join(f"<td>{n}</td>" for n in zaehle(eintraege))
+    teile.append(f"</tbody><tfoot><tr><th>Gesamt</th><th>{len(eintraege)}</th>{summe}</tr></tfoot></table></section>")
+
+    # Tabelle aller Anforderungen
+    teile.append(
+        '<section class="teil" id="tabelle"><h2>Anforderungen</h2><table class="anforderungen"><thead><tr>'
+        "<th>Kennung</th><th>Titel</th><th>Verbindlichkeit</th><th>Aussage</th><th>Nachweis</th><th>Ergebnis</th>"
+        "</tr></thead><tbody>"
+    )
+    for a, z in eintraege:
+        ergebnis = z.ergebnis if z else ""
+        teile.append(
+            f'<tr><td class="k"><a href="#{_anker(a)}">{e(a.kennungen[0])}</a></td><td>{e(a.titel)}</td>'
+            f"<td>{e(a.stufe)}</td><td>{_mehrzeilig(a.teile.aussage)}</td>"
+            f"<td>{e(nachweisarten_in_worten(a.teile.needs))}</td>"
+            f'<td class="{_klasse(ergebnis)}">{e(ergebnis)}</td></tr>'
+        )
+    teile.append("</tbody></table></section>")
+
+    # Anhang je Anforderung
+    teile.append('<section class="teil" id="anhang"><h2>Anhang: Anforderungen im Einzelnen</h2>')
+    for name, liste in faehigkeiten.items():
+        teile.append(f'<h3 id="f-{e(name)}">{e(name)}</h3>')
+        teile += [anforderung_lesbar(a, "h4", _anhang_zusatz(z), _anker(a)) for a, z in liste]
+    teile.append("</section>")
     return _schreibe(datei, _seite(titel, teile))

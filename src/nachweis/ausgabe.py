@@ -8,16 +8,33 @@ from pathlib import Path
 
 from . import __version__, kennungen
 from .stand import entwurfsgrund
-from .matrix import ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, Beleg, Matrix, METHODEN
+from .matrix import BEGRUENDET, ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, OPTIONAL, Beleg, Matrix, METHODEN, Zeile
 
-SPALTEN = ["Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis"]
+# Neue Spalten nur hinten anfügen: Programme lesen die CSV früherer Versionen nach Spaltenposition.
+SPALTEN = [
+    "Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis", "Verbindlichkeit", "Verlauf",
+]
 ENTWURF = "Entwurf – nicht abnahmefähig"
 
 
 def _beleg_text(b: Beleg) -> str:
     art = METHODEN.get(b.art, b.art)
     text = f"{art}: {b.bezeichnung} – {b.ergebnis}"
-    return text + (f" ({b.pruefer})" if b.pruefer else "")
+    text += f" ({b.pruefer})" if b.pruefer else ""
+    return text + (f": {b.begruendung}" if b.begruendung else "")
+
+
+def _verlauf_text(b: Beleg) -> str:
+    art = METHODEN.get(b.art, b.art)
+    return f"{art}: {b.bezeichnung} vom {b.datum} – {b.ergebnis}"
+
+
+def _versionen(z: Zeile) -> list[str]:
+    return sorted({b.version for b in z.belege if b.version})
+
+
+def _daten(z: Zeile) -> list[str]:
+    return sorted({b.datum for b in z.belege if b.datum})
 
 
 def _feld(werte: list[str]) -> str:
@@ -32,15 +49,17 @@ def zeilen_als_text(matrix: Matrix) -> list[list[str]]:
             z.titel,
             ", ".join(z.methoden),
             _feld([_beleg_text(b) for b in z.belege] + ([z.hinweis] if z.hinweis else [])),
-            _feld(sorted({b.version for b in z.belege if b.version})),
-            _feld(sorted({b.datum for b in z.belege if b.datum})),
+            _feld(_versionen(z)),
+            _feld(_daten(z)),
             z.ergebnis,
+            z.stufe,
+            _feld([_verlauf_text(b) for b in z.verlauf]),
         ]
         for z in matrix.zeilen
     ]
 
 
-# [impl->req~matrix-ausgabe~1]
+# [impl->req~matrix-ausgabe~2]
 def schreibe_csv(matrix: Matrix, datei: Path) -> None:
     datei.parent.mkdir(parents=True, exist_ok=True)
     # utf-8-sig und Semikolon: So öffnet Excel mit deutscher Einstellung die Datei direkt richtig.
@@ -64,15 +83,19 @@ th { background: #f6f8fa; } tr { break-inside: avoid; }
 td.k { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
 .e-erfuellt { color: #1a7f37; font-weight: 600; } .e-nicht-erfuellt { color: #b42318; font-weight: 700; }
 .e-nicht-geprueft { color: #9a6700; font-weight: 600; }
+.e-begruendet { color: #57606a; font-weight: 600; } .e-optional { color: #57606a; }
+.verlauf { color: #57606a; }
 ul { margin: 0; padding-left: 16px; } .hinweise { margin-top: 12px; color: #57606a; }
 """
 
 
 def _klasse(ergebnis: str) -> str:
-    return {ERFUELLT: "e-erfuellt", NICHT_ERFUELLT: "e-nicht-erfuellt"}.get(ergebnis, "e-nicht-geprueft")
+    return {
+        ERFUELLT: "e-erfuellt", NICHT_ERFUELLT: "e-nicht-erfuellt", BEGRUENDET: "e-begruendet", OPTIONAL: "e-optional"
+    }.get(ergebnis, "e-nicht-geprueft")
 
 
-# [impl->req~matrix-ausgabe~1]
+# [impl->req~matrix-ausgabe~2]
 # [impl->req~versionsstempel~1]
 # [impl->req~werkzeugversion-im-dokument~1]
 # [impl->req~entwurf-begruendet~1]
@@ -105,14 +128,16 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
         belege = "".join(f"<li>{e(_beleg_text(b))}</li>" for b in z.belege)
         if z.hinweis:
             belege += f"<li><em>{e(z.hinweis)}</em></li>"
-        versionen = "<br>".join(e(v) for v in sorted({b.version for b in z.belege if b.version}))
-        daten = "<br>".join(e(d) for d in sorted({b.datum for b in z.belege if b.datum}))
+        versionen = "<br>".join(e(v) for v in _versionen(z))
+        daten = "<br>".join(e(d) for d in _daten(z))
+        verlauf = "".join(f"<li>{e(_verlauf_text(b))}</li>" for b in z.verlauf)
         teile.append(
             "<tr>"
             f'<td class="k">{e(z.kennung)}</td><td>{e(z.revision)}</td><td>{e(z.titel)}</td>'
             f"<td>{e(', '.join(z.methoden))}</td><td><ul>{belege}</ul></td>"
             f'<td class="k">{versionen}</td><td>{daten}</td>'
-            f'<td class="{_klasse(z.ergebnis)}">{e(z.ergebnis)}</td></tr>'
+            f'<td class="{_klasse(z.ergebnis)}">{e(z.ergebnis)}</td>'
+            f'<td class="k">{e(z.stufe)}</td><td class="verlauf"><ul>{verlauf}</ul></td></tr>'
         )
     teile.append("</tbody></table>")
     if matrix.hinweise:

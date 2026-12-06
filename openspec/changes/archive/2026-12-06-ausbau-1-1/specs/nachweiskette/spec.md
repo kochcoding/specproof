@@ -57,7 +57,7 @@ Needs: impl, utest, itest
 
 #### Scenario: Assembler
 - **WHEN** die Datei `firmware/start.s` in Zeile 12 den Verweis `; [impl->req~start~1]` enthält
-- **THEN** meldet die Prüfung für `req~start~1` keine fehlende Umsetzung, und der Bericht von OpenFastTrace nennt `start.s` und die Zeile 12
+- **THEN** meldet die Prüfung für die Anforderung `req~start` keine fehlende Umsetzung, und der Bericht von OpenFastTrace nennt `start.s` und die Zeile 12
 
 #### Scenario: Vom Projekt ergänzte Endung
 - **WHEN** `nachweis.toml` unter `weitere_dateitypen` die Endung `.vhi` nennt und eine solche Datei einen Verweis enthält

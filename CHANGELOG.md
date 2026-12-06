@@ -3,6 +3,33 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.1.0 – unveröffentlicht
+
+- **Verbindlichkeit in fünf Stufen:** Die Zeile `Verbindlichkeit:` nennt `MUST`, `MUST NOT`, `SHOULD`,
+  `SHOULD NOT` oder `MAY`; `MUST` ersetzt `SHALL`. Ein Schlüsselwort in der Aussage ist ein Befund. Die alte
+  Schreibweise mit `SHALL` im Satz gilt in allen Versionen 1.x weiter, als `MUST`.
+- **Jede Stufe hat einen Abschluss:** `SHOULD` und `SHOULD NOT` sind offen, bis sie umgesetzt und belegt
+  oder mit einem Nachweisdatensatz „nicht umsetzbar“ (Pflichtfeld `begruendung`) begründet sind – neues
+  Ergebnis „begründet nicht umgesetzt“. `MAY` ohne Umsetzung ist „optional“, umgesetzt braucht sie
+  bestandene Nachweise. Eine Muss-Anforderung lässt sich nicht wegbegründen.
+- **Protokollverlauf:** Je Anforderung und Methode zählt der jüngste Nachweisdatensatz, am selben Tag das
+  schlechteste Urteil; ältere stehen als Verlauf in der Matrix.
+- **Matrix:** neue Spalten Verbindlichkeit und Verlauf hinter den bisherigen; die Zusammenfassung zählt alle
+  fünf Ergebnisse. `--streng` endet bei offenen Anforderungen (nicht erfüllt, nicht geprüft).
+- **Prüfung:** begründete `SHOULD`- und nicht umgesetzte `MAY`-Anforderungen sind keine Lücke; jeder andere
+  Mangel bleibt ein Befund. Verweise aus Dateitypen, die OpenFastTrace nicht liest (Assembler, VHDL,
+  Makefile, CMake, PowerShell u. a.), zählen mit; weitere über `weitere_dateitypen` in `nachweis.toml`.
+- **`python -m nachweis validiere`:** OpenSpec 2.3.0 streng, mit `--json` ausgewertet; übergangen wird nur
+  die Warnung „should contain SHALL or MUST“ bei `SHOULD`, `SHOULD NOT` und `MAY`. `ci` nutzt dasselbe.
+- **Dokumente:** Freigabedokument und Export zeigen Anforderungen ohne Markdown, mit Verbindlichkeit,
+  Nachweisarten in Worten und Szenarien als Tabelle. Das Abnahmeprotokoll führt begründete Abweichungen
+  in einem eigenen Abschnitt und optionale Anforderungen als Anzahl.
+- **`python -m nachweis export [--ohne-intern]`:** alle Anforderungen mit Nachweisen als ein Dokument
+  (Deckblatt, Übersicht je Fähigkeit, Tabelle, Anhang), Matrix im selben Lauf. `Sichtbarkeit: intern`
+  kennzeichnet Anforderungen, die im Auszug für den Kunden fehlen.
+- **Beispielprojekt** im neuen Format, mit einer begründeten `SHOULD`- und einer optionalen
+  `MAY`-Anforderung und dem Schritt Export.
+
 ## 1.0.0 – 2026-12-05
 
 Erste Version.

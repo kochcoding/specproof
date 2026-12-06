@@ -16,14 +16,16 @@ def erzeuge(
 ) -> matrix.Matrix:
     konfig = pruefung.lies_konfiguration(wurzel)
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
-    elemente = oft.lies_aspec(oft_lauf(["trace", "-o", "aspec", *pruefung.vorhandene_quellen(wurzel, konfig)]).stdout)
+    nachweise = manuell.lies(wurzel / konfig.nachweise)
+    # Dieselben Quellen wie die Prüfung, damit Umsetzungsverweise aus weiteren Dateitypen zählen.
+    with pruefung.trace_quellen(wurzel, konfig, anforderungen, nachweise) as quellen:
+        elemente = oft.lies_aspec(oft_lauf(["trace", "-o", "aspec", *quellen]).stdout)
 
     dateien = junit_dateien if junit_dateien is not None else [wurzel / j for j in konfig.junit]
     fehlend = [d for d in dateien if not d.is_file()]
     if fehlend:
         raise junit.JunitFehler(f"Testergebnis nicht gefunden: {', '.join(str(d) for d in fehlend)}")
     ergebnisse = junit.lies(dateien)
-    nachweise = manuell.lies(wurzel / konfig.nachweise)
 
     return matrix.erzeuge(anforderungen, elemente, ergebnisse, nachweise, stand.ermittle(git, baseline))
 
@@ -70,6 +72,30 @@ def abnahme(
     html_datei, csv_datei = schreibe(m, ordner, konfig.titel)
     protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / "abnahmeprotokoll.html", html_datei.name)
     return m, gruende, [protokoll, html_datei, csv_datei]
+
+
+# [impl->req~export~1]
+# [impl->req~export-filter~1]
+def export(
+    wurzel: Path,
+    oft_lauf: pruefung.OftLauf,
+    git: stand.GitLauf,
+    ordner: Path,
+    junit_dateien: list[Path] | None = None,
+    baseline: str | None = None,
+    ohne_intern: bool = False,
+) -> tuple[matrix.Matrix, list[str], list[Path]]:
+    """Schreibt Nachweismatrix (immer vollständig) und Export aus EINEM Lauf, also mit demselben Stand."""
+    konfig = pruefung.lies_konfiguration(wurzel)
+    m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline)
+    gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git))
+    html_datei, csv_datei = schreibe(m, ordner, konfig.titel)
+    anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
+    name = "export-ohne-intern.html" if ohne_intern else "export.html"
+    dokument = dokumente.schreibe_export(
+        m, anforderungen, konfig.projekt, gruende, ordner / name, ohne_intern=ohne_intern, matrix_datei=html_datei.name
+    )
+    return m, gruende, [dokument, html_datei, csv_datei]
 
 
 # [impl->req~freigabe-dokument~1]

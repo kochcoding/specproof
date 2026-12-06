@@ -5,7 +5,9 @@ Gilt für Menschen und KI-Assistenten (Claude Code, Codex, Copilot, …). Einen 
 ## Sprache
 
 - Dokumentation, Anforderungen, Commit-Nachrichten und PR-Texte auf Deutsch.
-- In Anforderungen bleiben die OpenSpec-Strukturüberschriften und das Schlüsselwort `SHALL` englisch.
+- In Anforderungen bleiben die OpenSpec-Strukturüberschriften englisch. Die Schlüsselwörter der
+  Verbindlichkeit (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`) stehen englisch und nur in der Zeile
+  `Verbindlichkeit:`, nie in der Aussage – siehe [docs/konventionen.md](docs/konventionen.md).
 - Bezeichner im Code dürfen deutsch sein (Fachbegriffe wie im Text).
 
 ## Arbeitsweise
@@ -15,8 +17,8 @@ Gilt für Menschen und KI-Assistenten (Claude Code, Codex, Copilot, …). Einen 
 - Jede Anforderung trägt eine OpenFastTrace-Kennung und eine `Needs:`-Zeile – siehe
   [docs/konventionen.md](docs/konventionen.md). Inhaltliche Änderung → Revision erhöhen.
 - Code-Stellen tragen `[impl->req~…~N]`, Tests direkt über der Funktion `[utest~<testname>~1->req~…~N]`.
-- Vor jedem PR grün: `pytest`, `python -m nachweis pruefen`,
-  `DO_NOT_TRACK=1 npx @fission-ai/openspec@2.3.0 validate --all --strict`.
+- Vor jedem PR grün: `pytest`, `python -m nachweis pruefen`, `python -m nachweis validiere`.
+  (`validiere` ruft OpenSpec streng auf und übergeht nur die SHALL/MUST-Warnung bei `SHOULD` und `MAY`.)
 - OpenSpec immer mit fester Version und `DO_NOT_TRACK=1` aufrufen.
 
 ## Grenzen

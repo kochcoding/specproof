@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -48,14 +49,14 @@ def test_ausnahme_wird_rueckgabewert_2():
 def test_openspec_mit_fester_version_ohne_nutzungsdaten(tmp_path):
     aufrufe = []
 
-    def lauf(befehl, cwd, env):
+    def lauf(befehl, cwd, env, **_):
         aufrufe.append((befehl, cwd, env))
-        return subprocess.CompletedProcess(befehl, 0, "", "")
+        return subprocess.CompletedProcess(befehl, 0, '{"items": []}', "")
 
     assert ablauf.validiere_openspec(tmp_path, lauf, lambda name: "/usr/bin/npx") == 0
     ((befehl, cwd, env),) = aufrufe
     assert befehl[:3] == ["/usr/bin/npx", "--yes", f"@fission-ai/openspec@{ablauf.OPENSPEC_VERSION}"]
-    assert "--strict" in befehl and cwd == tmp_path
+    assert "--strict" in befehl and "--json" in befehl and cwd == tmp_path
     assert env["DO_NOT_TRACK"] == "1" and env["OPENSPEC_TELEMETRY"] == "0"
 
 
@@ -165,3 +166,96 @@ def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     zweite = capsys.readouterr().out
     assert "vorhanden, unverändert: nachweis.toml" in zweite and "angelegt:" not in zweite
     assert "rules:" in zweite  # openspec/config.yaml war schon da: Regeln zum Übernehmen
+
+
+# ---------------------------------------------------------------- OpenSpec und Stufen (1.1.0)
+
+AUFZEICHNUNG = (Path(__file__).parent / "daten" / "openspec-2.3.0-stufen.json").read_text(encoding="utf-8")
+SZENARIO = "#### Scenario: S\n- **WHEN** a\n- **THEN** b\n"
+
+
+def os_block(titel: str, stufe: str | None, aussage: str = "Aussage.") -> str:
+    feld = f"Verbindlichkeit: {stufe}\n\n" if stufe else ""
+    return f"### Requirement: {titel}\n`req~{titel.lower()}~1`\n\n{feld}{aussage}\n\nNeeds: impl\n\n{SZENARIO}"
+
+
+def openspec_projekt(wurzel: Path, stufe_spec: str | None = "SHOULD", stufe_change: str | None = "MAY") -> Path:
+    """Projekt passend zur Aufzeichnung: Spezifikation „x“ mit „Messwertspeicher“, Vorschlag „wunsch2“ mit „Fahrenheit“."""
+    spec = wurzel / "openspec/specs/x/spec.md"
+    spec.parent.mkdir(parents=True)
+    spec.write_text(
+        "# x Specification\n\n## Purpose\nZweck.\n\n## Requirements\n\n"
+        + os_block("Messwert", "MUST", "Das Gerät SHALL messen.")
+        + "\n"
+        + os_block("Messwertspeicher", stufe_spec),
+        encoding="utf-8",
+    )
+    delta = wurzel / "openspec/changes/wunsch2/specs/x/spec.md"
+    delta.parent.mkdir(parents=True)
+    delta.write_text("## ADDED Requirements\n\n" + os_block("Fahrenheit", stufe_change), encoding="utf-8")
+    return wurzel
+
+
+def openspec_lauf(ausgabe: str, code: int = 1):
+    def lauf(befehl, **_):
+        return subprocess.CompletedProcess(befehl, code, ausgabe, "")
+
+    return lauf
+
+
+def validiere(wurzel: Path, ausgabe: str = AUFZEICHNUNG, code: int = 1) -> int:
+    return ablauf.validiere_openspec(wurzel, openspec_lauf(ausgabe, code), lambda name: "npx")
+
+
+# [utest~test_sollte_und_darf_bestehen_die_validierung~1->req~openspec-stufen~1]
+def test_sollte_und_darf_bestehen_die_validierung(tmp_path, capsys):
+    assert validiere(openspec_projekt(tmp_path)) == 0
+    ausgabe = capsys.readouterr().out
+    assert "Übergangen: 2" in ausgabe and "In Ordnung." in ausgabe
+
+
+# [utest~test_ohne_stufe_und_ohne_schluesselwort_scheitert~1->req~openspec-stufen~1]
+def test_ohne_stufe_und_ohne_schluesselwort_scheitert(tmp_path, capsys):
+    assert validiere(openspec_projekt(tmp_path, stufe_spec=None)) == 1
+    ausgabe = capsys.readouterr().out
+    assert "[spec x]" in ausgabe and 'Requirement "Messwertspeicher" should contain SHALL or MUST' in ausgabe
+
+
+def test_stufe_must_ohne_schluesselwort_scheitert(tmp_path):
+    assert validiere(openspec_projekt(tmp_path, stufe_spec="MUST")) == 1
+
+
+# [utest~test_anderer_befund_laesst_die_validierung_scheitern~1->req~openspec-stufen~1]
+def test_anderer_befund_laesst_die_validierung_scheitern(tmp_path, capsys):
+    daten = json.loads(AUFZEICHNUNG)
+    daten["items"][1]["issues"].append(
+        {"level": "WARNING", "path": "purpose", "message": "Purpose section is too brief (less than 50 characters)"}
+    )
+    assert validiere(openspec_projekt(tmp_path), json.dumps(daten)) == 1
+    assert "Purpose section is too brief" in capsys.readouterr().out
+
+
+# [utest~test_darf_im_aenderungsvorschlag_wird_uebergangen~1->req~openspec-stufen~1]
+def test_darf_im_aenderungsvorschlag_wird_uebergangen(tmp_path):
+    daten = json.loads(AUFZEICHNUNG)
+    daten["items"] = daten["items"][:1]
+    assert validiere(openspec_projekt(tmp_path / "a", stufe_spec=None), json.dumps(daten)) == 0
+    assert validiere(openspec_projekt(tmp_path / "b", stufe_change=None), json.dumps(daten)) == 1
+
+
+def test_fehler_wird_nie_uebergangen(tmp_path):
+    daten = json.loads(AUFZEICHNUNG)
+    daten["items"][1]["issues"][0]["level"] = "ERROR"
+    assert validiere(openspec_projekt(tmp_path), json.dumps(daten)) == 1
+
+
+def test_ausgabe_ohne_json_behaelt_den_rueckgabewert(tmp_path, capsys):
+    assert validiere(tmp_path, "No items found to validate.", 1) == 1
+    assert "No items found" in capsys.readouterr().out
+    assert validiere(tmp_path, "", 0) == 0
+
+
+def test_validiere_auf_der_kommandozeile(tmp_path, monkeypatch):
+    gesehen = []
+    monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: gesehen.append(wurzel) or 0)
+    assert main(["validiere", "--wurzel", str(tmp_path)]) == 0 and gesehen == [tmp_path.resolve()]

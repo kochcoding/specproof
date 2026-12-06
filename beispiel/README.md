@@ -1,16 +1,19 @@
 # Beispiel: Temperaturlogger
 
-Ein kleines, vollständiges Projekt mit `nachweis`. Es hat drei Anforderungen, je eine für jede Art von
-Beleg:
+Ein kleines, vollständiges Projekt mit `nachweis`. Es hat fünf Anforderungen: je eine für jede Art von
+Beleg und je eine für die beiden Wege, eine Anforderung ohne Umsetzung abzuschließen:
 
-| Anforderung | Verlangter Beleg | Wo der Beleg liegt |
-|---|---|---|
-| `req~alarm` – Alarm über 28 °C | Umsetzung und automatischer Test (`impl, utest`) | `src/temperaturlogger.py`, `tests/test_temperaturlogger.py` |
-| `req~messgenauigkeit` – ±0,5 K | Messung (`meas`) | `nachweise/mp-01-messgenauigkeit.toml` |
-| `req~typenschild` – Typenschild | Inspektion (`insp`) | `nachweise/in-01-typenschild.toml` |
+| Anforderung | Verbindlichkeit | Verlangter Beleg | Wo der Beleg liegt |
+|---|---|---|---|
+| `req~alarm` – Alarm über 28 °C | `MUST` | Umsetzung und automatischer Test (`impl, utest`) | `src/temperaturlogger.py`, `tests/test_temperaturlogger.py` |
+| `req~messgenauigkeit` – ±0,5 K | `MUST` | Messung (`meas`) | `nachweise/mp-01-messgenauigkeit.toml` |
+| `req~typenschild` – Typenschild | `MUST` | Inspektion (`insp`) | `nachweise/in-01-typenschild.toml` |
+| `req~knopfzelle` – ein Jahr mit CR2032 | `SHOULD` | Messung (`meas`) – stattdessen begründet: technisch nicht umsetzbar | `nachweise/an-01-knopfzelle.toml` |
+| `req~fahrenheit` – Anzeige in °F | `MAY` | keiner, solange nicht umgesetzt | – |
 
-Die Anforderungen stehen in `openspec/specs/temperaturlogger/spec.md`. Code und Tests verweisen per
-Kommentar auf ihre Kennung, etwa `# [impl->req~alarm~1]`; die Protokolle nennen sie im Feld `kennung`.
+Die Anforderungen stehen in `openspec/specs/temperaturlogger/spec.md`, die Verbindlichkeit jeweils in der
+Zeile `Verbindlichkeit:`. Code und Tests verweisen per Kommentar auf ihre Kennung, etwa
+`# [impl->req~alarm~1]`; die Protokolle nennen sie im Feld `kennung`.
 Die Einstellungen stehen in `nachweis.toml`, die Regeln in den
 [Konventionen](../docs/konventionen.md).
 
@@ -40,10 +43,12 @@ python -m pytest --junitxml=ausgabe/junit.xml
 python -m nachweis ci
 ```
 
-Ergebnis: drei von drei Anforderungen erfüllt. Das Abnahmeprotokoll in `ausgabe/` ist noch ein Entwurf,
-denn es gibt keine Baseline: Der Auftraggeber hat den Anforderungsstand nicht freigegeben.
+Ergebnis: drei Anforderungen erfüllt, eine begründet nicht umgesetzt, eine optional – keine offen. Das
+Abnahmeprotokoll in `ausgabe/` ist noch ein Entwurf, denn es gibt keine Baseline: Der Auftraggeber hat den
+Anforderungsstand nicht freigegeben.
 
-**3. Freigabe.** Das Freigabedokument führt alle Anforderungen im Wortlaut auf:
+**3. Freigabe.** Das Freigabedokument führt alle Anforderungen lesbar auf – Verbindlichkeit, Aussage,
+Nachweisarten und Szenarien:
 
 ```bash
 python -m nachweis freigabe --baseline baseline/1.0
@@ -84,7 +89,18 @@ python -m nachweis ci
 ```
 
 Ergebnis: drei erfüllt, kein Entwurfsvermerk. `ausgabe/abnahmeprotokoll.html` und
-`ausgabe/nachweismatrix.html` sind abnahmefähig.
+`ausgabe/nachweismatrix.html` sind abnahmefähig. Das Protokoll führt `req~knopfzelle` unter „Begründete
+Abweichungen“ mit der Begründung aus der Analyse und nennt „1 optionale Anforderung nicht umgesetzt“.
+
+**5. Export.** Alle Anforderungen mit ihren Nachweisen als ein Dokument – Deckblatt, Übersicht, Tabelle und
+Anhang je Anforderung:
+
+```bash
+python -m nachweis export
+```
+
+Ergebnis: `ausgabe/export.html` und im selben Lauf die Nachweismatrix. Mit `--ohne-intern` fehlen
+Anforderungen mit der Zeile `Sichtbarkeit: intern` – das Beispiel hat keine.
 
 ## Ausprobieren
 
@@ -95,5 +111,8 @@ Jeder Versuch beginnt mit dem Stand aus Schritt 4 und endet mit `python -m pytes
 |---|---|
 | In `src/temperaturlogger.py` die Grenze auf `30.0` setzen | Ein Test schlägt fehl, `req~alarm` ist „nicht erfüllt“ |
 | Das Messprotokoll löschen | `req~messgenauigkeit` ist „nicht geprüft“, die Prüfung meldet eine Lücke |
+| Die Analyse `an-01-knopfzelle.toml` löschen | `req~knopfzelle` ist offen („nicht geprüft“), die Prüfung meldet eine Lücke |
+| Bei `req~knopfzelle` die Verbindlichkeit auf `MUST` setzen (nur zum Ausprobieren, ohne neue Revision) | „nicht erfüllt“: Eine Muss-Anforderung lässt sich nicht wegbegründen |
+| Eine Funktion mit `# [impl->req~fahrenheit~1]` ergänzen, ohne Test | `req~fahrenheit` ist „nicht geprüft“: Umgesetzt braucht auch eine `MAY`-Anforderung einen bestandenen Test |
 | In der Spezifikation die Grenze auf 30 °C ändern und die Kennung auf `req~alarm~2` erhöhen | Die Verweise auf `~1` sind veraltet, bis Code und Tests nachgezogen sind; `python -m nachweis aenderungen --von baseline/1.0` zeigt die Änderung 1 → 2 |
 | Eine neue Datei anlegen, ohne sie einzuchecken | Alle Dokumente sind Entwurf und nennen die Datei |
