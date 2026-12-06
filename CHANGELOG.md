@@ -3,7 +3,7 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
-## 1.2.0 – 2026-12-07
+## 1.2.0 – 2026-12-06
 
 - **`python -m nachweis mutation`:** liest das Ergebnis eines Mutationslaufs und schreibt einen Vermerk
   (`nachweise/mutation.json`), der eingecheckt wird. `nachweis` startet kein Werkzeug; der Lauf gehört in
