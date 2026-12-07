@@ -40,7 +40,7 @@ def erzeuge(
     return _mit_mutation(m, wurzel, konfig, elemente)
 
 
-# [impl->req~mutation-in-matrix~1]
+# [impl->req~mutation-in-matrix~2]
 # [impl->req~mutation-veraltet~1]
 def _mit_mutation(m: matrix.Matrix, wurzel: Path, konfig: pruefung.Konfiguration, elemente: list[oft.Element]) -> matrix.Matrix:
     """Spalte Mutation aus dem Vermerk; ohne Vermerkdatei bleibt sie leer. Das Ergebnis bleibt unberührt."""
@@ -50,7 +50,7 @@ def _mit_mutation(m: matrix.Matrix, wurzel: Path, konfig: pruefung.Konfiguration
     je_anforderung = mutation.stellen(elemente, wurzel)
     quellen = mutation.Quelltexte(wurzel)
     m.zeilen = [
-        replace(z, mutation=mutation.matrixtext(daten, k, je_anforderung.get(k, []), quellen))
+        replace(z, mutation=mutation.matrixtext(daten, k, je_anforderung.get(k, []), quellen, konfig.mutation_vermerk))
         for z in m.zeilen
         for k in [f"{z.kennung}~{z.revision}"]
     ]

@@ -53,6 +53,9 @@ TESTS_DER_ANFORDERUNG = "Tests der Anforderung"
 TESTSUITE = "gesamte Testsuite"
 
 BESCHREIBUNG_MAX = 120
+# Die Matrix zeigt je Anforderung nur einen Auszug der nicht erkannten Mutanten; vollständig sind sie im Vermerk.
+MATRIX_HOECHSTENS = 5
+_RANG = {UNERREICHT: 0, UEBERLEBT: 1, FREMD: 2}
 VERMERK_FORMAT = 1
 MUTMUT_VERSION = "3.10"
 PYTHON = {".py"}
@@ -633,12 +636,31 @@ def _orte(eintraege: list[dict]) -> str:
     return ", ".join(f"{e['datei']}:{e['zeile']}" for e in eintraege)
 
 
-# [impl->req~mutation-in-matrix~1]
+# [impl->req~mutation-in-matrix~2]
+def auszug(nicht_erkannt: list[dict]) -> tuple[list[dict], int]:
+    """Die ersten nicht erkannten Mutanten für Matrix und Konsole und die Zahl der übrigen: zuerst die von keinem
+    Test erreichten, dann die überlebenden, dann die nur von anderen Tests erkannten, jeweils nach Datei und Zeile."""
+    geordnet = sorted(nicht_erkannt, key=lambda n: (_RANG.get(n["grund"], len(_RANG)), n["datei"], n["zeile"], n["beschreibung"]))
+    return geordnet[:MATRIX_HOECHSTENS], max(0, len(geordnet) - MATRIX_HOECHSTENS)
+
+
+def nicht_erkannt_text(n: dict) -> str:
+    return f"nicht erkannt: {n['datei']}:{n['zeile']} {n['beschreibung']} – {n['grund']}"
+
+
+def weitere_text(anzahl: int, vermerk: str) -> str:
+    return f"… und {anzahl} weitere nicht erkannt, vollständig in {vermerk}"
+
+
+# [impl->req~mutation-in-matrix~2]
 # [impl->req~mutation-veraltet~1]
 # [impl->req~mutation-ohne-mutanten~1]
 # [impl->req~mutation-umfang~1]
-def matrixtext(daten: dict, kennung: str, liste: list[Stelle], quellen: Quelltexte) -> str:
-    """Text der Spalte Mutation für eine Anforderung (Kennung mit Revision). Leer ohne Umsetzungsstelle."""
+def matrixtext(
+    daten: dict, kennung: str, liste: list[Stelle], quellen: Quelltexte, vermerk: str
+) -> str:
+    """Text der Spalte Mutation für eine Anforderung (Kennung mit Revision). Leer ohne Umsetzungsstelle.
+    ``vermerk`` ist der Pfad der Vermerkdatei, wie ihn die Matrix nennt."""
     umsetzungen = [s for s in liste if s.art == "impl"]
     if not umsetzungen:
         return ""
@@ -667,7 +689,10 @@ def matrixtext(daten: dict, kennung: str, liste: list[Stelle], quellen: Quelltex
     if fingerabdruck(liste, quellen) != eintrag.get("pruefsummen"):
         kopf = "veraltet: Code oder Tests geändert seit dem Lauf – " + kopf
     teile = [kopf]
-    teile += [f"nicht erkannt: {n['datei']}:{n['zeile']} {n['beschreibung']} – {n['grund']}" for n in eintrag.get("nicht_erkannt", [])]
+    erste, weitere = auszug(eintrag.get("nicht_erkannt", []))
+    teile += [nicht_erkannt_text(n) for n in erste]
+    if weitere:
+        teile.append(weitere_text(weitere, vermerk))
     for schluessel, text in (("ohne_mutanten", "keine Mutanten"), ("nicht_bestimmt", "Umfang nicht bestimmt"), ("nicht_untersucht", "nicht untersucht")):
         if eintrag.get(schluessel):
             teile.append(f"{text}: {_orte(eintrag[schluessel])}")

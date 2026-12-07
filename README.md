@@ -71,7 +71,7 @@ Pakete gibt es für Windows x64, Linux x64 und macOS arm64; auf anderen Plattfor
 ein vorhandenes OpenFastTrace-Programm.
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.1"
 ```
 
 ## Beispiel
@@ -102,7 +102,7 @@ die Ausgabe nennt, was angelegt wurde und was von Hand zu ergänzen ist.
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/requirementManagement/aktion@v1.2.0
+- uses: kochcoding/requirementManagement/aktion@v1.2.1
   if: ${{ !cancelled() }}
 ```
 
@@ -112,7 +112,7 @@ Nachweismatrix als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschl�
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.1"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
 ```
 

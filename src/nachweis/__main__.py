@@ -230,6 +230,14 @@ def _ci(argumente: argparse.Namespace) -> int:
 # [impl->req~mutation-vermerk~1]
 # [impl->req~mutation-ohne-mutanten~1]
 # [impl->req~mutation-stand~1]
+def _anzeige(pfad: Path, wurzel: Path) -> str:
+    """Pfad relativ zum Projekt, wenn er darin liegt, mit Schrägstrichen wie in der Matrix."""
+    try:
+        return pfad.relative_to(wurzel).as_posix()
+    except ValueError:
+        return str(pfad)
+
+
 def _mutation(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     lauf = generator.mutationsvermerk(
@@ -250,8 +258,11 @@ def _mutation(argumente: argparse.Namespace) -> int:
     for a in lauf.auswertungen:
         kopf = f"{a.erkannt} von {a.gueltig} erkannt ({a.zuordnung})" if a.gueltig else "keine Mutanten"
         print(f"  {a.kennung}: {kopf}")
-        for n in a.nicht_erkannt:
-            print(f"    nicht erkannt: {n['datei']}:{n['zeile']} {n['beschreibung']} – {n['grund']}")
+        erste, weitere = mutation.auszug(a.nicht_erkannt)
+        for n in erste:
+            print("    " + mutation.nicht_erkannt_text(n))
+        if weitere:
+            print("    " + mutation.weitere_text(weitere, _anzeige(lauf.datei, wurzel)))
     ohne = [(a.kennung, s) for a in lauf.auswertungen for s in a.ohne_mutanten]
     if ohne:
         print("Stellen ohne Mutanten:")
