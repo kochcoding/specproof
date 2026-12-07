@@ -446,7 +446,8 @@ def test_lange_zeile(tmp_path):
 
 
 def matrixtext(wurzel: Path, daten: dict, elemente, kennung: str) -> str:
-    return mutation.matrixtext(daten, kennung, mutation.stellen(elemente, wurzel)[kennung], mutation.Quelltexte(wurzel))
+    stellen = mutation.stellen(elemente, wurzel)[kennung]
+    return mutation.matrixtext(daten, kennung, stellen, mutation.Quelltexte(wurzel), "nachweise/mutation.json")
 
 
 def klima_vermerk(wurzel: Path) -> tuple[list[oft.Element], dict]:
@@ -455,7 +456,7 @@ def klima_vermerk(wurzel: Path) -> tuple[list[oft.Element], dict]:
     return elemente, mutation.vermerk(auswertungen, [b.werkzeug], "abc", "2026-12-07T02:00:00+01:00", "1.2.0")
 
 
-# [utest~test_ueberlebender_mutant_in_der_matrix~1->req~mutation-in-matrix~1]
+# [utest~test_ueberlebender_mutant_in_der_matrix~1->req~mutation-in-matrix~2]
 def test_ueberlebender_mutant_in_der_matrix(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     text = matrixtext(tmp_path, daten, elemente, "req~alarm~1")
@@ -464,7 +465,39 @@ def test_ueberlebender_mutant_in_der_matrix(tmp_path):
     assert "nicht erkannt: src/klima.js:3 ConditionalExpression: true – nur von anderen Tests erkannt" in text
 
 
-# [utest~test_anforderung_ohne_untersuchung~1->req~mutation-in-matrix~1, req~mutation-umfang~1]
+def _nicht_erkannt(zeile: int, grund: str) -> dict:
+    return {"datei": "src/klima.js", "zeile": zeile, "beschreibung": f"m{zeile}", "grund": grund}
+
+
+# [utest~test_viele_nicht_erkannte_mutanten~1->req~mutation-in-matrix~2]
+def test_viele_nicht_erkannte_mutanten(tmp_path):
+    elemente, daten = klima_vermerk(tmp_path)
+    viele = [_nicht_erkannt(z, mutation.UNERREICHT) for z in (300, 9, 40)]
+    viele += [_nicht_erkannt(1, mutation.FREMD)]  # niedrigste Zeile, aber nach den überlebenden
+    viele += [_nicht_erkannt(z, mutation.UEBERLEBT) for z in range(2, 206)]
+    assert len(viele) == 208
+    daten["anforderungen"]["req~alarm~1"]["nicht_erkannt"] = viele
+    stellen = mutation.stellen(elemente, tmp_path)["req~alarm~1"]
+    teile = mutation.matrixtext(daten, "req~alarm~1", stellen, mutation.Quelltexte(tmp_path), "pruef/mutation.json").split(" | ")
+    assert teile[0].startswith("3 von 5 erkannt"), "Kopf unverändert, nicht veraltet"
+    assert teile[1:] == [
+        "nicht erkannt: src/klima.js:9 m9 – von keinem Test erreicht",
+        "nicht erkannt: src/klima.js:40 m40 – von keinem Test erreicht",
+        "nicht erkannt: src/klima.js:300 m300 – von keinem Test erreicht",
+        "nicht erkannt: src/klima.js:2 m2 – überlebt",
+        "nicht erkannt: src/klima.js:3 m3 – überlebt",
+        "… und 203 weitere nicht erkannt, vollständig in pruef/mutation.json",
+    ]
+
+
+def test_genau_fuenf_ohne_hinweis_auf_weitere(tmp_path):
+    elemente, daten = klima_vermerk(tmp_path)
+    daten["anforderungen"]["req~alarm~1"]["nicht_erkannt"] = [_nicht_erkannt(z, mutation.UEBERLEBT) for z in range(1, 6)]
+    text = matrixtext(tmp_path, daten, elemente, "req~alarm~1")
+    assert text.count("nicht erkannt: ") == 5 and "weitere" not in text
+
+
+# [utest~test_anforderung_ohne_untersuchung~1->req~mutation-in-matrix~2, req~mutation-umfang~1]
 def test_anforderung_ohne_untersuchung(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     (tmp_path / "src/start.s").write_text("start:\n  nop\n", encoding="utf-8")
@@ -548,7 +581,7 @@ def test_liegengebliebene_arbeitskopie(tmp_path):
 # --- Zusammenspiel mit OpenFastTrace und Matrix -----------------------------------------------------------------
 
 
-# [utest~test_befehl_mutation_und_matrix~1->req~mutation-vermerk~1, req~mutation-in-matrix~1, req~mutation-bericht~1]
+# [utest~test_befehl_mutation_und_matrix~1->req~mutation-vermerk~1, req~mutation-in-matrix~2, req~mutation-bericht~1]
 def test_befehl_mutation_und_matrix(tmp_path):
     """mutmut-Ergebnis, echtes OpenFastTrace: Vermerk schreiben, Matrix zeigt ihn, Ergebnis bleibt."""
     mutmut_projekt(tmp_path)
@@ -575,7 +608,7 @@ def test_befehl_mutation_und_matrix(tmp_path):
     assert zeile.ergebnis == "erfüllt" and zeile.mutation.startswith("1 von 1 erkannt (gesamte Testsuite, Lauf vom ")
 
 
-# [utest~test_ohne_vermerkdatei~1->req~mutation-in-matrix~1]
+# [utest~test_ohne_vermerkdatei~1->req~mutation-in-matrix~2]
 def test_ohne_vermerkdatei(tmp_path):
     def oft_lauf(args):
         return subprocess.CompletedProcess(args, 0, "<specdocument/>", "")
@@ -600,6 +633,25 @@ def test_ueberlebende_aendern_den_rueckgabewert_nicht(tmp_path, monkeypatch, cap
     monkeypatch.setattr(befehl, "_oft_lauf", lambda wurzel: None)
     assert befehl.main(["mutation", "--wurzel", str(tmp_path), "--mutmut", "mutants"]) == 0
     assert "req~a~1: 0 von 2 erkannt" in capsys.readouterr().out
+
+
+def test_ausgabe_des_befehls_gekuerzt(tmp_path, monkeypatch, capsys):
+    from nachweis import __main__ as befehl
+
+    sieben = [{"datei": "a.py", "zeile": z, "beschreibung": "x", "grund": mutation.UEBERLEBT} for z in range(1, 8)]
+
+    def lauf(*args, **kwargs):
+        return generator.Mutationslauf(
+            {"commit": "abc", "werkzeuge": ["mutmut"], "anforderungen": {}}, tmp_path / "nachweise" / "mutation.json",
+            [mutation.Auswertung("req~a~1", mutation.TESTSUITE, 7, 0, sieben)],
+        )
+
+    monkeypatch.setattr(generator, "mutationsvermerk", lauf)
+    monkeypatch.setattr(befehl, "_oft_lauf", lambda wurzel: None)
+    assert befehl.main(["mutation", "--wurzel", str(tmp_path), "--mutmut", "mutants"]) == 0
+    ausgabe = capsys.readouterr().out
+    assert ausgabe.count("nicht erkannt: a.py:") == 5 and "a.py:6 " not in ausgabe
+    assert "    … und 2 weitere nicht erkannt, vollständig in nachweise/mutation.json" in ausgabe
 
 
 # [utest~test_ohne_ergebnisse_ist_eingabefehler~1->req~mutation-bericht-abgelehnt~1]

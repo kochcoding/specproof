@@ -3,6 +3,14 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.2.1 – 2026-12-07
+
+- **Spalte Mutation gekürzt:** je Anforderung höchstens fünf nicht erkannte Mutanten – zuerst die von keinem Test
+  erreichten, dann die überlebenden, dann die nur von anderen Tests erkannten –, dahinter die Zahl der übrigen mit
+  dem Pfad der Vermerkdatei. Bei echtem Code waren es bis zu 208 Einträge in einer Zelle, mehr als Excel in einer
+  Zelle fasst. Die Ausgabe von `python -m nachweis mutation` kürzt ebenso.
+- Der Vermerk bleibt vollständig und im Format 1; bestehende Vermerke gelten weiter.
+
 ## 1.2.0 – 2026-12-06
 
 - **`python -m nachweis mutation`:** liest das Ergebnis eines Mutationslaufs und schreibt einen Vermerk

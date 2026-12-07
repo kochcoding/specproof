@@ -6,7 +6,7 @@
 #     with:
 #       fetch-depth: 0            # Historie und Tags: ohne sie sieht die Prüfung keine Baselines
 #   - …Tests des Projekts…
-#   - uses: kochcoding/requirementManagement/aktion@v1.2.0
+#   - uses: kochcoding/requirementManagement/aktion@v1.2.1
 #     if: ${{ !cancelled() }}     # auch nach roten Tests: die Dokumente zeigen, was fehlt
 #
 # Der Baustein installiert das Werkzeug aus seinem eigenen Ordner – also genau in der eingebundenen Version.

@@ -62,7 +62,7 @@ def zeilen_als_text(matrix: Matrix) -> list[list[str]]:
 
 
 # [impl->req~matrix-ausgabe~3]
-# [impl->req~mutation-in-matrix~1]
+# [impl->req~mutation-in-matrix~2]
 def schreibe_csv(matrix: Matrix, datei: Path) -> None:
     datei.parent.mkdir(parents=True, exist_ok=True)
     # utf-8-sig und Semikolon: So öffnet Excel mit deutscher Einstellung die Datei direkt richtig.
@@ -99,7 +99,7 @@ def _klasse(ergebnis: str) -> str:
 
 
 # [impl->req~matrix-ausgabe~3]
-# [impl->req~mutation-in-matrix~1]
+# [impl->req~mutation-in-matrix~2]
 # [impl->req~versionsstempel~1]
 # [impl->req~werkzeugversion-im-dokument~1]
 # [impl->req~entwurf-begruendet~1]

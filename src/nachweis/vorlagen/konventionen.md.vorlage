@@ -384,9 +384,11 @@ erkannten Mutanten stehen nur Datei, Zeile, Grund und eine Beschreibung der Änd
 kein mutierter Code, keine Testausgaben.
 
 Die Matrix zeigt den Vermerk in der Spalte **Mutation**, etwa „4 von 5 erkannt (gesamte Testsuite, Lauf vom
-2026-12-07)“ und darunter die nicht erkannten Mutanten. Sie weist ihn als **„veraltet“** aus, wenn sich die
-Revision der Anforderung geändert hat, ein Verweis hinzugekommen oder entfallen ist oder sich der Code eines
-Umfangs geändert hat. Verschobener, sonst gleicher Code lässt den Vermerk gelten. Ein nicht erkannter Mutant
+2026-12-07)“, und darunter höchstens fünf nicht erkannte Mutanten: zuerst die von keinem Test erreichten, dann
+die überlebenden, dann die nur von anderen Tests erkannten, jeweils nach Datei und Zeile. Die übrigen stehen als
+Zahl dahinter, vollständig im Vermerk; der Befehl `mutation` kürzt seine Ausgabe ebenso. Die Matrix weist den
+Vermerk als **„veraltet“** aus, wenn sich die Revision der Anforderung geändert hat, ein Verweis hinzugekommen
+oder entfallen ist oder sich der Code eines Umfangs geändert hat. Verschobener, sonst gleicher Code lässt den Vermerk gelten. Ein nicht erkannter Mutant
 ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein Mangel bei der Abnahme.
 
 ## 10. Werkzeuge
