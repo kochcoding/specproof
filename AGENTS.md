@@ -20,6 +20,8 @@ Gilt für Menschen und KI-Assistenten (Claude Code, Codex, Copilot, …). Einen 
 - Vor jedem PR grün: `pytest`, `python -m nachweis pruefen`, `python -m nachweis validiere`.
   (`validiere` ruft OpenSpec streng auf und übergeht nur die SHALL/MUST-Warnung bei `SHOULD` und `MAY`.)
 - OpenSpec immer mit fester Version und `DO_NOT_TRACK=1` aufrufen.
+- Im Pull Request einer neuen Version als letzten Schritt den Mutationsvermerk `nachweise/mutation.json`
+  erneuern (README, Abschnitt Entwicklung). Nicht erkannte Mutanten sind ein Hinweis, kein Hindernis.
 
 ## Grenzen
 

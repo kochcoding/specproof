@@ -19,3 +19,10 @@ titel = "Nachweismatrix requirementManagement"
 [projekt]
 name = "requirementManagement"
 freigaben = "freigaben"
+
+# Einstellungen für `python -m nachweis mutation` (siehe docs/konventionen.md Abschnitt 9).
+[mutation]
+# Arbeitsordner von mutmut 3.10 nach `mutmut run`
+mutmut = ["mutants"]
+# Der Vermerk wird eingecheckt; die Matrix zeigt ihn in der Spalte Mutation
+vermerk = "nachweise/mutation.json"
