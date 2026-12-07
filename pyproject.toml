@@ -47,3 +47,11 @@ nachweis = ["vorlagen/*.vorlage"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+
+[tool.mutmut]
+# Eigener Mutationsvermerk (docs/konventionen.md Abschnitt 9): mutiert wird nur der Produktivcode.
+source_paths = ["src/"]
+# Die Tests lesen diese Dateien des Repositorys; mutmut kopiert sonst nur src/ und tests/ nach mutants/.
+also_copy = [".github/", "docs/", "beispiel/", "openspec/", "aktion/", "nachweis.toml", ".gitignore"]
+# Der Beispieltest startet selbst mutmut und gehört nicht in den Mutationslauf.
+pytest_add_cli_args_test_selection = ["tests/", "--ignore=tests/test_beispiel.py"]

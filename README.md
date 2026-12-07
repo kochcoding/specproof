@@ -178,6 +178,17 @@ python -m nachweis pruefen
 python -m nachweis validiere
 ```
 
+Das Repository führt einen eigenen Mutationsvermerk (`nachweise/mutation.json`). Er wird vor jedem Release
+erneuert, als letzter Schritt im Pull Request der Version:
+
+```bash
+NACHWEIS_CACHE="$PWD/.cache" mutmut run    # rund 20 Minuten; ohne die Variable laden die Tests in mutants/ OpenFastTrace neu
+python -m nachweis mutation                # schreibt den Vermerk
+```
+
+Unter Windows `mutmut run` aufrufen, nicht `python -m mutmut run`. Die Einstellungen stehen unter
+`[tool.mutmut]` in `pyproject.toml`.
+
 Änderungen folgen demselben Ablauf wie in jedem Projekt: Vorschlag unter `openspec/changes/`, freigegeben
 als Pull Request, dann Umsetzung mit Tests und Archivierung im selben Pull Request. Regeln für Beiträge,
 auch von KI-Assistenten: [AGENTS.md](AGENTS.md). Versionen: [CHANGELOG.md](CHANGELOG.md).
