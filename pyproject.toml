@@ -7,8 +7,8 @@ name = "nachweis"
 dynamic = ["version"]
 description = "Anforderungen nachweisen: Nachweiskette mit OpenSpec und OpenFastTrace, Nachweismatrix, Freigabedokument, Änderungs- und Abnahmeprotokoll"
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+license = "Apache-2.0 AND CC0-1.0"
+license-files = ["LICENSE", "src/nachweis/vorlagen/LICENSE"]  # CC0-1.0: was init in Projekte schreibt
 authors = [{ name = "kochcoding" }]
 requires-python = ">=3.11"
 dependencies = []
@@ -41,7 +41,7 @@ where = ["src"]
 version = { attr = "nachweis.__version__" }
 
 [tool.setuptools.package-data]
-nachweis = ["vorlagen/*.vorlage"]
+nachweis = ["vorlagen/*.vorlage", "vorlagen/LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

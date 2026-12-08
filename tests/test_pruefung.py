@@ -242,3 +242,17 @@ def test_assembler_belegt_umsetzung_mit_echtem_openfasttrace(tmp_path):
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt), bericht)
     assert ergebnis.ok, (ergebnis.befunde, ergebnis.oft_bericht)
     assert "src-firmware-start.s-12" in bericht.read_text(encoding="utf-8")
+
+
+def test_veraltete_anweisungen_sind_nur_ein_hinweis(projekt):
+    oft_lauf = falsches_oft(aspec(("a", "1")), "ok - 2 total", 0)
+    ohne = pruefung.pruefe_projekt(projekt, oft_lauf)
+    skill = projekt / ".claude/skills/nachweis/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text('---\nname: nachweis\nmetadata:\n  version: "0.9.0"\n---\n', encoding="utf-8")
+
+    mit = pruefung.pruefe_projekt(projekt, oft_lauf)
+
+    assert ohne.ok and mit.ok and ohne.hinweise == [] and mit.befunde == ohne.befunde
+    (hinweis,) = mit.hinweise
+    assert ".claude/skills/nachweis/SKILL.md (0.9.0)" in hinweis and "`python -m nachweis init`" in hinweis

@@ -42,6 +42,8 @@ Zeitpunkt.*
   verschobener Tag ist ein Befund.
 - **Einbindung:** ein Befehl für jede CI, ein Baustein für GitHub Actions, eine Grundausstattung für neue
   Projekte.
+- **Anweisungen für KI-Assistenten:** Claude Code und andere Assistenten kennen nach `init` die Regeln, jeden
+  Befehl und die Abläufe – und wissen, dass Nachweise, Freigaben und Tags Sache eines Menschen sind.
 
 ## Wie es zusammenspielt
 
@@ -71,8 +73,13 @@ Pakete gibt es für Windows x64, Linux x64 und macOS arm64; auf anderen Plattfor
 ein vorhandenes OpenFastTrace-Programm.
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.1"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.3.0"
 ```
+
+**Erprobte Größe:** Ein künstliches Projekt mit 500 Anforderungen, jede mit Umsetzung und Test, durchläuft
+`python -m nachweis ci` in rund 3 Sekunden mit höchstens rund 230 MB Speicher; mit 2000 Anforderungen in rund
+6 Sekunden mit 280 MB. Gemessen mit 1.3.0 unter Windows 11 auf einem Rechner mit 32 Threads, ohne den
+ersten Download von OpenFastTrace und OpenSpec und ohne die Tests des Projekts.
 
 ## Beispiel
 
@@ -84,16 +91,34 @@ Schritte bei jedem CI-Lauf durch.
 
 ## In einem Projekt einbinden
 
-**Grundausstattung** – im Projektordner, nach `openspec init`:
+**Grundausstattung** – im Projektordner, zuerst `nachweis`, dann OpenSpec:
 
 ```bash
 python -m nachweis init                 # Projekt mit Software
 python -m nachweis init --ohne-code     # Projekt ohne Software: Inspektion, Messung, Demonstration, Analyse
+DO_NOT_TRACK=1 npx --yes @fission-ai/openspec@2.3.0 init --tools claude --scope project
 ```
 
-`init` legt `nachweis.toml`, `nachweise/`, `freigaben/`, die Konventionen, die OpenSpec-Regeln und eine
-`.gitignore` an, mit `--ohne-code` dazu eine Beispielanforderung. Vorhandene Dateien bleiben unverändert;
-die Ausgabe nennt, was angelegt wurde und was von Hand zu ergänzen ist.
+`init` legt `nachweis.toml`, `nachweise/`, `freigaben/`, die Konventionen, die OpenSpec-Regeln, eine
+`.gitignore` und die Anweisungen für KI-Assistenten an, mit `--ohne-code` dazu eine Beispielanforderung.
+Vorhandene Dateien bleiben unverändert; die Ausgabe nennt, was angelegt wurde und was von Hand zu ergänzen
+ist. OpenSpec danach ohne `--language` aufrufen: Die Sprache steht schon in `openspec/config.yaml`, und mit
+`--language` bricht OpenSpec ab, wenn die Datei existiert. `--scope project` legt seine Skills ins Projekt;
+ohne die Angabe landen sie global auf dem Rechner.
+
+**KI-Assistenten** – `init` legt an, was Claude Code und andere Assistenten brauchen:
+
+| Datei | Inhalt |
+|---|---|
+| `AGENTS.md` | ein Abschnitt zu `nachweis`: Regeln für Anforderungen und Verweise, Prüfbefehle vor einem Pull Request, Grenzen |
+| `CLAUDE.md` | die Zeile `@AGENTS.md`, damit Claude Code den Abschnitt liest |
+| `.claude/skills/nachweis/`, `.agents/skills/nachweis/` | Skill `nachweis`: jeder Befehl und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung |
+
+Die Grenzen: Nachweis- und Freigabedatensätze legt nur ein Mensch an, Tags setzt nur ein Mensch. Der Assistent
+schlägt vor, was einzutragen ist. Gibt es `AGENTS.md` oder `CLAUDE.md` schon, bleiben sie unverändert, und
+`init` gibt aus, was zu übernehmen ist. Nach einem Versionswechsel bringt `init` Skill und Abschnitt auf den
+neuen Stand – in `AGENTS.md` nur den Text zwischen den Marken des Abschnitts; `pruefen` erinnert daran.
+Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistenten).
 
 **GitHub Actions** – nach den Tests des Projekts, die JUnit-XML nach `ausgabe/junit.xml` schreiben:
 
@@ -102,7 +127,7 @@ die Ausgabe nennt, was angelegt wurde und was von Hand zu ergänzen ist.
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/requirementManagement/aktion@v1.2.1
+- uses: kochcoding/requirementManagement/aktion@v1.3.0
   if: ${{ !cancelled() }}
 ```
 
@@ -112,7 +137,7 @@ Nachweismatrix als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschl�
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.2.1"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.3.0"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
 ```
 
@@ -157,7 +182,7 @@ Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben 
 | `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs lesen und als Vermerk ablegen; die Matrix zeigt ihn als Hinweis |
 | `python -m nachweis validiere` | OpenSpec in fester Version streng validieren; Stufen `SHOULD` und `MAY` erlaubt |
 | `python -m nachweis ci` | fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll |
-| `python -m nachweis init` | Grundausstattung in einem Projekt anlegen |
+| `python -m nachweis init` | Grundausstattung und Anweisungen für KI-Assistenten anlegen; veraltete Anweisungen aktualisieren |
 | `python -m nachweis oft …` | OpenFastTrace in der festgelegten Version direkt aufrufen |
 
 Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`: eine Anforderung ist
@@ -197,5 +222,9 @@ auch von KI-Assistenten: [AGENTS.md](AGENTS.md). Versionen: [CHANGELOG.md](CHANG
 
 © 2026 kochcoding · [Apache-2.0](LICENSE). `nachweis` lädt OpenFastTrace (GPL-3.0) zur Laufzeit als eigenständiges Programm
 herunter und ruft OpenSpec (MIT) über `npx` auf; beide sind nicht Teil dieses Repositorys.
+
+Was `python -m nachweis init` in ein Projekt schreibt – Konventionen, Abschnitt in `AGENTS.md`, Skill und die
+übrigen Vorlagen –, steht unter [CC0-1.0](src/nachweis/vorlagen/LICENSE): frei verwendbar und veränderbar,
+ohne Lizenztext oder Namensnennung im Projekt.
 
 Die Vorlagen für Freigabe und Abnahme sind ein Arbeitsmittel, keine Rechtsberatung.

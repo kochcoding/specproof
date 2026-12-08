@@ -1,0 +1,196 @@
+---
+name: nachweis
+description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme und wenn eine bestehende Planung in Anforderungen übernommen wird.
+license: CC0-1.0
+metadata:
+  author: nachweis
+  version: "{{VERSION}}"
+---
+
+# nachweis
+
+Gepflegt von `python -m nachweis init` (nachweis {{VERSION}}, CC0-1.0). Änderungen an dieser Datei gehen beim
+nächsten Aktualisieren verloren; eigene Regeln des Projekts gehören in `AGENTS.md`, außerhalb des Abschnitts zu
+`nachweis`. Verbindlich sind die Konventionen in `docs/konventionen.md`. Dieser Skill erklärt, wie man nach
+ihnen arbeitet.
+
+## Worum es geht
+
+Für jede vereinbarte Anforderung belegt das Projekt, womit, wann und mit welchem Ergebnis sie geprüft wurde.
+Die Kette: Anforderung → Umsetzung → Beleg.
+
+| Baustein | Frage | Ort |
+|---|---|---|
+| OpenSpec | Was soll gelten? | Anforderungen in `openspec/specs/`, Änderungen als Vorschlag in `openspec/changes/` |
+| OpenFastTrace | Ist alles verknüpft? | Verweise in Code und Tests auf die Kennungen |
+| `nachweis` | Hat der Beleg bestanden? | Testergebnisse (JUnit-XML), Datensätze in `nachweise/`, Freigaben in `freigaben/` |
+
+## Grenzen
+
+- **Datensätze unter `nachweise/` und `freigaben/` legt nur ein Mensch an.** Ein Nachweisdatensatz bezeugt, dass
+  eine Person geprüft hat; ein Freigabedatensatz, dass der Auftraggeber unterschrieben hat. Ein erfundener
+  Datensatz stünde im Abnahmeprotokoll wie ein echter. Stattdessen: beschreiben, was zu prüfen ist, und den
+  Inhalt des Datensatzes mit Platzhaltern im Gespräch vorschlagen, nicht als Datei.
+- **Tags setzt nur ein Mensch**, Baseline-Tags (`baseline/*`) wie Versionstags.
+- **Anforderungen nie direkt in `openspec/specs/` ändern.** Jede Änderung läuft als Vorschlag, der freigegeben
+  wird, bevor Code entsteht.
+- **Revision:** Ändert sich die Bedeutung, steigt die Revision (`~1` → `~2`), und alle Verweise ziehen mit. Eine
+  reine Umformulierung behält sie. Im Zweifel erhöhen.
+- Den Mutationsvermerk `nachweise/mutation.json` schreibt das Werkzeug (`python -m nachweis mutation`), nicht
+  ein Mensch; er ist kein Datensatz im Sinne der ersten Regel.
+
+## Abläufe
+
+### 1. Anforderung anlegen
+
+1. Vorschlag unter `openspec/changes/<name>/` anlegen: `proposal.md` (warum, was, was bewusst nicht),
+   `tasks.md`, bei Bedarf `design.md`, und je Fähigkeit `specs/<faehigkeit>/spec.md` mit
+   `## ADDED Requirements` oder `## MODIFIED Requirements`. Dabei helfen die Skills von OpenSpec oder
+   `npx --yes @fission-ai/openspec@{{OPENSPEC}} new change <name>` (mit `DO_NOT_TRACK=1`).
+2. Jede Anforderung in diesem Format:
+
+   ```
+   ### Requirement: <Titel>
+   `req~<kurzname>~1`
+
+   Verbindlichkeit: MUST
+
+   <Aussage im Indikativ, ohne Schlüsselwort: „Wenn …, löst das Gerät … aus.“>
+
+   Needs: impl, utest
+
+   #### Scenario: <Name>
+   - **WHEN** …
+   - **THEN** …
+   ```
+
+   - Kurzname klein, ohne Umlaute, mit Bindestrichen, im ganzen Repository eindeutig und nie wiederverwendet.
+   - Verbindlichkeit: `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY`, nur in dieser Zeile.
+   - Needs: `impl` (Umsetzung), `utest`, `itest`, `negtest` (Tests), `insp`, `meas`, `demo`, `anal` (Inspektion,
+     Messung, Demonstration, Analyse; belegt durch einen Datensatz eines Menschen).
+   - Jedes Szenario ist ein Abnahmekriterium.
+3. `python -m nachweis validiere` muss grün sein. `python -m nachweis pruefen` sieht die neue Anforderung erst
+   nach dem Archivieren.
+4. Den Vorschlag als Pull Request vorlegen. Ein Mensch gibt ihn frei; erst dann entsteht Code.
+
+### 2. Umsetzen
+
+1. Die Aufgaben aus `tasks.md` abarbeiten. Über jede Stelle der Umsetzung `[impl->req~kurzname~N]` als
+   Kommentar, über jede belegende Testfunktion `[utest~<testname>~1->req~kurzname~N]`. Der Testname ist der
+   Name, den der Testrahmen ins JUnit-XML schreibt; belegt ein Test mehrere Anforderungen, nennt ein Verweis
+   alle, durch Kommas getrennt. Verweise nie wörtlich in Testdaten oder Zeichenketten schreiben: OpenFastTrace
+   liest sie auch dort.
+2. Im selben Pull Request archivieren: `npx --yes @fission-ai/openspec@{{OPENSPEC}} archive <name> --yes`. Damit
+   geht der Vorschlag in `openspec/specs/` über. Bei `MODIFIED` mit neuer Revision alle Verweise auf die neue
+   Revision heben.
+3. Tests mit JUnit-Ausgabe laufen lassen (etwa `pytest --junitxml=ausgabe/junit.xml`), dann
+   `python -m nachweis pruefen` und `python -m nachweis validiere`. `python -m nachweis matrix` zeigt das
+   Ergebnis je Anforderung.
+
+### 3. Befunde der Prüfung beheben
+
+`python -m nachweis pruefen` nennt Befunde mit Datei und Zeile; darüber steht der Bericht von OpenFastTrace.
+
+| Meldung | Bedeutung | Abhilfe |
+|---|---|---|
+| `req~x~2 (-impl, -utest)` | Die genannten Nachweisarten fehlen. | Verweise ergänzen oder die Umsetzung schreiben. |
+| `[outdated] → req~x~2` | Der Verweis nennt eine alte Revision. | Prüfen, ob Code oder Test zur neuen Bedeutung passen, dann die Revision im Verweis heben. |
+| `[orphaned] → req~x~1` | Der Verweis zielt auf eine Kennung, die es nicht gibt. | Tippfehler beheben oder den Verweis entfernen. |
+| `hat keine OpenFastTrace-Kennung`, `hat keine Needs-Zeile` | Feldzeile fehlt. | Im Vorschlag ergänzen. |
+| `die Aussage enthält das Schlüsselwort …` | `MUST` und Co. stehen im Satz. | Aus der Aussage nehmen; als Wort im Text in Backticks setzen. |
+| `Kennung … ist mehrfach vergeben` | Zwei Anforderungen, eine Kennung. | Einer einen neuen Kurznamen geben. |
+| `Baseline-Tag … hat keinen Freigabedatensatz` | Ein Tag ohne Freigabe. | Einem Menschen melden; nicht selbst beheben. |
+
+Belegt ein Test zwar, scheitert aber, steht die Anforderung in der Matrix als „nicht erfüllt“. Das ist ein
+Fehler im Code oder im Test, kein Befund der Kette.
+
+### 4. Manuellen Nachweis vorbereiten
+
+Für `insp`, `meas`, `demo` und `anal` braucht es einen Datensatz unter `nachweise/`, den ein Mensch anlegt
+(Format: Konventionen, Abschnitt 5).
+
+1. Eine Prüfanweisung schreiben: was geprüft wird, womit, und woran man „bestanden“ erkennt, abgeleitet aus
+   den Szenarien.
+2. Den Inhalt des Datensatzes mit Platzhaltern vorschlagen, im Gespräch:
+
+   ```
+   kennung = "req~<kurzname>~N"
+   methode = "messung"              # inspektion | messung | demonstration | analyse
+   version = "<geprüfter Stand>"
+   datum   = <JJJJ-MM-TT>
+   pruefer = "<Name>"
+   urteil  = "<bestanden | nicht bestanden | nicht umsetzbar>"
+   ```
+
+3. Der Mensch prüft, füllt aus und legt die Datei an. Danach `python -m nachweis pruefen` laufen lassen.
+
+### 5. Freigabe
+
+1. Auf einem committeten Stand `python -m nachweis freigabe --baseline baseline/<x.y>` aufrufen. Das
+   Freigabedokument liegt in `ausgabe/` und listet alle Anforderungen, ab der zweiten Baseline mit den
+   Änderungen.
+2. Der Auftraggeber unterschreibt. Ein Mensch legt das unterschriebene Dokument und den Freigabedatensatz unter
+   `freigaben/` ab und setzt den Tag (Konventionen, Abschnitt 7).
+3. Nach der Baseline zeigt `python -m nachweis aenderungen --von baseline/<x.y>`, was sich seitdem geändert
+   hat.
+
+### 6. Abnahme
+
+1. Tests mit JUnit-Ausgabe laufen lassen, dann `python -m nachweis abnahme`: Abnahmeprotokoll und
+   Nachweismatrix aus einem Lauf. Nicht committete Änderungen oder eine fehlende Baseline machen das Protokoll
+   zum Entwurf; die Ausgabe nennt den Grund.
+2. `python -m nachweis export` fasst alle Anforderungen mit ihren Nachweisen zusammen, `--ohne-intern` lässt
+   interne weg.
+3. Mutationstests laufen nächtlich oder vor der Abnahme: das Werkzeug des Projekts starten (etwa
+   `mutmut run`), dann `python -m nachweis mutation`; den Vermerk per Pull Request einchecken. Ein nicht
+   erkannter Mutant ist ein Hinweis an das Team, kein Mangel.
+
+### 7. Bestehende Planung übernehmen
+
+Liegt schon eine Planung vor (Lastenheft, Notizen, Ticketliste), wird sie schrittweise übernommen, nicht in
+einem Zug.
+
+1. Die Planung lesen und jeden Punkt einordnen:
+   - prüfbare Eigenschaft → Anforderung;
+   - getroffene Entscheidung mit Begründung → ADR unter `docs/adr/`;
+   - offene Frage oder Aufgabe → Issue.
+2. Je Fähigkeit einen kleinen Vorschlag anlegen (Ablauf 1). Die Herkunft jeder Anforderung, etwa die alte
+   Nummer, steht in `proposal.md`.
+3. Verbindlichkeit und Needs mit dem Menschen klären, wo die Planung sie nicht hergibt. Was sich nicht prüfen
+   lässt, wird keine Anforderung.
+4. Jeder Vorschlag wird für sich freigegeben. Sind alle übernommen, kann ein Mensch eine erste Baseline
+   freigeben lassen (Ablauf 5).
+
+## Befehle
+
+Jeder Befehl nimmt `--wurzel PFAD` (Vorgabe: aktueller Ordner); `--help` nennt alle Optionen.
+
+| Aufruf | Zweck |
+|---|---|
+| `python -m nachweis pruefen [--html DATEI]` | Kennungen, Feldzeilen, Baselines und Nachweiskette prüfen |
+| `python -m nachweis validiere` | OpenSpec {{OPENSPEC}} streng validieren; die Stufen `SHOULD` und `MAY` sind erlaubt |
+| `python -m nachweis ci [--junit DATEI]` | fester Ablauf für jede CI: validieren, prüfen, Abnahmeprotokoll und Matrix |
+| `python -m nachweis matrix [--junit DATEI] [--streng]` | Nachweismatrix als HTML und CSV |
+| `python -m nachweis abnahme [--junit DATEI] [--streng]` | Abnahmeprotokoll und Nachweismatrix aus einem Lauf |
+| `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument |
+| `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
+| `python -m nachweis aenderungen --von STAND [--bis STAND]` | Änderungsprotokoll zwischen zwei Git-Ständen |
+| `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs als Vermerk ablegen |
+| `python -m nachweis init [--ohne-code]` | Grundausstattung anlegen; aktualisiert diesen Skill und den Abschnitt in `AGENTS.md` |
+| `python -m nachweis oft …` | OpenFastTrace in der festgelegten Version direkt aufrufen |
+
+Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`), 2 Werkzeug- oder
+Eingabefehler. Die Prüfung braucht die volle Git-Historie mit Tags, `validiere` braucht Node.js. Die Ergebnisse
+landen in `ausgabe/` (nicht eingecheckt).
+
+## Die Matrix lesen
+
+| Ergebnis | Bedeutung | Was fehlt |
+|---|---|---|
+| erfüllt | Alle verlangten Belege liegen zur aktuellen Revision vor und haben bestanden. | nichts |
+| nicht erfüllt | Ein gültiger Beleg ist durchgefallen, oder `MUST`/`MUST NOT` hat einen Datensatz „nicht umsetzbar“. | Code oder Test korrigieren; bei einem Datensatz prüft ein Mensch erneut und legt einen neuen an |
+| nicht geprüft | Ein verlangter Beleg fehlt oder ist veraltet; ein Test hat kein Ergebnis, wurde übersprungen oder sein Verweis ist mehrdeutig; oder außer `impl` ist nichts verlangt. | Test laufen lassen, Verweis heben oder die Gruppe im Testnamen nennen, Datensatz bei einem Menschen anfordern |
+| begründet nicht umgesetzt | `SHOULD` oder `SHOULD NOT`, nicht umgesetzt, mit Datensatz „nicht umsetzbar“. | nichts |
+| optional | `MAY`, nicht umgesetzt. | nichts |
+
+Offen sind „nicht erfüllt“ und „nicht geprüft“.

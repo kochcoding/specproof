@@ -62,6 +62,8 @@ def _pruefen(argumente: argparse.Namespace) -> int:
     print(f"OpenFastTrace {oft.VERSION} · {kennungen.anzahl_text(ergebnis.anforderungen)}\n")
     if ergebnis.oft_bericht:
         print(ergebnis.oft_bericht + "\n")
+    for hinweis in ergebnis.hinweise:
+        print(f"Hinweis: {hinweis}\n")
     if ergebnis.ok:
         print("Nachweiskette in Ordnung.")
         return 0
@@ -283,6 +285,8 @@ def _init(argumente: argparse.Namespace) -> int:
     print(f"Grundausstattung für nachweis {__version__} in {wurzel}")
     for pfad in ergebnis.angelegt:
         print(f"  angelegt:               {pfad}")
+    for pfad in ergebnis.aktualisiert:
+        print(f"  aktualisiert:           {pfad}")
     for pfad in ergebnis.vorhanden:
         print(f"  vorhanden, unverändert: {pfad}")
     for hinweis in ergebnis.hinweise:
@@ -301,7 +305,29 @@ def main(argv: list[str] | None = None) -> int:
         except oft.OftFehler as fehler:
             print(f"Fehler: {fehler}", file=sys.stderr)
             return 2
+    argumente = parser().parse_args(argv)
 
+    befehle = {
+        "pruefen": _pruefen,
+        "matrix": _matrix,
+        "abnahme": _abnahme,
+        "export": _export,
+        "freigabe": _freigabe,
+        "aenderungen": _aenderungen,
+        "ci": _ci,
+        "validiere": _validiere,
+        "mutation": _mutation,
+        "init": _init,
+    }
+    try:
+        return befehle[argumente.befehl](argumente)
+    except FEHLER as fehler:
+        print(f"Fehler: {fehler}", file=sys.stderr)
+        return 2
+
+
+def parser() -> argparse.ArgumentParser:
+    """Die Befehle der Kommandozeile; der Skill nachweis nennt jeden (Test in test_grundausstattung.py)."""
     parser = argparse.ArgumentParser(prog="python -m nachweis", description="Prüft die Nachweiskette eines Projekts.")
     parser.add_argument("--version", action="version", version=f"nachweis {__version__}")
     unter = parser.add_subparsers(dest="befehl", required=True)
@@ -317,7 +343,9 @@ def main(argv: list[str] | None = None) -> int:
     mu.add_argument("--bericht", action="append", help="Bericht im offenen Format, z. B. von StrykerJS oder Mull (mehrfach möglich)")
     mu.add_argument("--mutmut", action="append", help="Arbeitsordner von mutmut 3.10, z. B. mutants (mehrfach möglich)")
     mu.add_argument("--vermerk", help="Vermerkdatei (Vorgabe aus nachweis.toml: nachweise/mutation.json)")
-    i = unter.add_parser("init", help="Grundausstattung in einem Projekt anlegen (überschreibt nichts)")
+    i = unter.add_parser(
+        "init", help="Grundausstattung anlegen (überschreibt nichts außer veralteten Anweisungen für KI-Assistenten)"
+    )
     i.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     i.add_argument("--ohne-code", action="store_true", help="für Projekte ohne Software (nur manuelle Nachweise)")
     p = unter.add_parser("pruefen", help="Kennungen prüfen und OpenFastTrace laufen lassen")
@@ -351,25 +379,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     d.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     unter.add_parser("oft", help="OpenFastTrace in der festgelegten Version direkt aufrufen")
-    argumente = parser.parse_args(argv)
-
-    befehle = {
-        "pruefen": _pruefen,
-        "matrix": _matrix,
-        "abnahme": _abnahme,
-        "export": _export,
-        "freigabe": _freigabe,
-        "aenderungen": _aenderungen,
-        "ci": _ci,
-        "validiere": _validiere,
-        "mutation": _mutation,
-        "init": _init,
-    }
-    try:
-        return befehle[argumente.befehl](argumente)
-    except FEHLER as fehler:
-        print(f"Fehler: {fehler}", file=sys.stderr)
-        return 2
+    return parser
 
 
 if __name__ == "__main__":

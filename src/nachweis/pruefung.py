@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
-from . import freigaben, kennungen, manuell, matrix, oft, stand
+from . import freigaben, grundausstattung, kennungen, manuell, matrix, oft, stand
 from .dokumente import Projekt
 
 KONFIGDATEI = "nachweis.toml"
@@ -99,6 +99,7 @@ class Ergebnis:
     befunde: list[str] = field(default_factory=list)
     oft_bericht: str = ""
     ausnahmen: list[tuple[str, str]] = field(default_factory=list)  # (Kennung, begründet nicht umgesetzt | optional)
+    hinweise: list[str] = field(default_factory=list)  # ändern das Ergebnis nicht
 
     @property
     def ok(self) -> bool:
@@ -222,6 +223,8 @@ def pruefe_projekt(
 ) -> Ergebnis:
     konfig = lies_konfiguration(wurzel)
     ergebnis = Ergebnis()
+    # [impl->req~ki-anweisungen-aktuell~1]
+    ergebnis.hinweise += grundausstattung.veraltete_anweisungen(wurzel)
     git = git or stand.git_lauf(wurzel)
     # Keine Baseline ohne belegte Freigabe (docs/konventionen.md Abschnitt 7).
     ergebnis.befunde += freigaben.pruefe(freigaben.baselines(git), freigaben.lies(wurzel / konfig.freigaben))
