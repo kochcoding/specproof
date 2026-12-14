@@ -6,7 +6,7 @@
     python -m nachweis export  [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--ohne-intern]
     python -m nachweis freigabe --baseline NAME [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
-    python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER]
+    python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--release-anhang DATEI]
     python -m nachweis sichte DATEI            # Prüfzeugnis pruefzeugnis.json prüfen und ausgeben
     python -m nachweis validiere [--wurzel PFAD]   # OpenSpec in fester Version, streng, Stufen-Warnung übergangen
     python -m nachweis mutation [--wurzel PFAD] [--bericht DATEI ...] [--mutmut ORDNER ...] [--vermerk DATEI]
@@ -28,6 +28,7 @@ from pathlib import Path
 from . import (
     __version__,
     ablauf,
+    anhang,
     freigaben,
     generator,
     grundausstattung,
@@ -37,6 +38,7 @@ from . import (
     matrix,
     mutation,
     oft,
+    pdf,
     pruefung,
     pruefzeugnis,
     staende,
@@ -126,6 +128,11 @@ def _oft_lauf(wurzel: Path):
 
 
 def _abnahme(argumente: argparse.Namespace) -> int:
+    return _abnahme_lauf(argumente)[0]
+
+
+def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, list[str]]:
+    """Rückgabewert, Matrix und Vorbehalte; ``ci`` braucht die beiden letzten für den Release-Anhang."""
     wurzel = Path(argumente.wurzel).resolve()
     junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
     m, gruende, dateien = generator.abnahme(
@@ -143,9 +150,7 @@ def _abnahme(argumente: argparse.Namespace) -> int:
     print()
     for d in dateien:
         print(d)
-    if argumente.streng and m.offene():
-        return 1
-    return 0
+    return (1 if argumente.streng and m.offene() else 0), m, gruende
 
 
 def _export(argumente: argparse.Namespace) -> int:
@@ -224,15 +229,44 @@ def _ci(argumente: argparse.Namespace) -> int:
     abnahme = argparse.Namespace(
         wurzel=str(wurzel), junit=argumente.junit, baseline=argumente.baseline, ausgabe=str(ordner), streng=True
     )
+    lauf: dict = {}
+
+    def abnahme_schritt() -> int:
+        code, lauf["matrix"], lauf["vorbehalte"] = _abnahme_lauf(abnahme)
+        return code
+
     print(f"nachweis {__version__} · {wurzel}")
-    return ablauf.fuehre_aus(
+    ergebnisse: list[tuple[str, int]] = []
+    code = ablauf.fuehre_aus(
         [
             ablauf.Schritt("OpenSpec validieren", lambda: ablauf.validiere_openspec(wurzel)),
             ablauf.Schritt("Nachweiskette prüfen", lambda: _pruefen(pruefen)),
-            ablauf.Schritt(ABNAHME_SCHRITT, lambda: _abnahme(abnahme)),
+            ablauf.Schritt(ABNAHME_SCHRITT, abnahme_schritt),
         ],
         FEHLER,
+        ergebnisse,
     )
+    if argumente.release_anhang:
+        _release_anhang(Path(argumente.release_anhang).resolve(), ordner, ergebnisse, lauf)
+    return code  # Ein Release ohne Anhang ist kein Fehler der CI.
+
+
+# [impl->req~release-anhang~1]
+def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]], lauf: dict) -> None:
+    m: matrix.Matrix | None = lauf.get("matrix")
+    # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen (--streng); die nennt die Entscheidung
+    # selbst, mit Kennung. Ohne Matrix ist er an einem Fehler gescheitert.
+    fehlgeschlagen = [name for name, code in ergebnisse if code != 0 and not (name == ABNAHME_SCHRITT and m is not None)]
+    entscheidung = anhang.entscheide(fehlgeschlagen, lauf.get("vorbehalte", []), m.offene() if m is not None else [])
+    anhaenge = [ordner / pdf.DATEI, ordner / pruefzeugnis.DATEI]
+    anhang.schreibe(entscheidung, datei, anhaenge)
+    print("\n== Release-Anhang ==")
+    if entscheidung.anhaengen:
+        print("Release-Anhang: " + ", ".join(a.name for a in anhaenge))
+        return
+    print("Kein Release-Anhang:")
+    for grund in entscheidung.gruende:
+        print(f"  - {grund}")
 
 
 # [impl->req~mutation-vermerk~1]
@@ -354,6 +388,12 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     c.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     c.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
+    c.add_argument(
+        "--release-anhang",
+        metavar="DATEI",
+        help="schreibt die Pfade von Prüfzeugnis-PDF und Bericht in DATEI, wenn sie an ein Release gehören: jeder Schritt "
+        "bestanden, kein Vorbehalt, nichts offen; sonst bleibt DATEI leer und die Ausgabe nennt die Gründe",
+    )
     v = unter.add_parser("validiere", help="OpenSpec in fester Version streng validieren (Stufen SHOULD und MAY erlaubt)")
     v.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     s = unter.add_parser("sichte", help="Prüfzeugnis prüfen (Format, Prüfsumme) und seine Angaben ausgeben")

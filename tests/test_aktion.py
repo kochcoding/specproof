@@ -49,3 +49,62 @@ def test_baustein_legt_dokumente_auch_bei_fehlschlag_ab():
 def test_eigene_ci_nutzt_den_baustein():
     ci = (WURZEL / ".github" / "workflows" / "nachweis.yml").read_text(encoding="utf-8")
     assert "uses: ./aktion" in ci and "fetch-depth: 0" in ci
+
+
+def eingaben(text: str) -> str:
+    return text[text.index("inputs:"):text.index("runs:")]
+
+
+# [utest~test_baustein_haengt_nur_bei_einem_release_an~1->req~release-anhang~1]
+def test_baustein_haengt_nur_bei_einem_release_an():
+    (nachweis,) = [s for s in schritte(AKTION) if "python -m nachweis" in s]
+    assert "EREIGNIS: ${{ github.event_name }}" in nachweis
+    verzweigung = (
+        '        if [ "$EREIGNIS" = "release" ]; then\n'
+        '          python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}" --release-anhang "$RUNNER_TEMP/nachweis-release-anhang.txt"\n'
+        "        else\n"
+        '          python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}"\n'
+        "        fi\n"
+    )
+    assert verzweigung in nachweis + "\n"
+    assert nachweis.count("--release-anhang") == 1  # nur im Zweig für release
+
+    (anhaengen,) = [s for s in schritte(AKTION) if "gh release upload" in s]
+    assert "if: ${{ !cancelled() && github.event_name == 'release' }}" in anhaengen
+    assert 'gh release upload "$TAG" "${dateien[@]}" --clobber' in anhaengen
+    assert "$RUNNER_TEMP/nachweis-release-anhang.txt" in anhaengen
+    assert "GH_TOKEN: ${{ inputs.token }}" in anhaengen and "TAG: ${{ github.event.release.tag_name }}" in anhaengen
+    assert anhaengen.count("$GITHUB_STEP_SUMMARY") == 2  # angehängt oder nicht: die Zusammenfassung sagt es
+    assert "  token:\n" in eingaben(AKTION) and "default: ${{ github.token }}" in eingaben(AKTION)
+    # Kein anderer Schritt hängt etwas an ein Release.
+    assert sum("gh release" in s for s in schritte(AKTION)) == 1
+
+
+def jobs(text: str) -> dict[str, str]:
+    """Die Jobs eines Workflows als Textblöcke, nach Namen."""
+    bereich = text[text.index("\njobs:\n") + 7:]
+    bloecke: dict[str, str] = {}
+    name = None
+    for zeile in bereich.splitlines():
+        if zeile.startswith("  ") and not zeile.startswith("   ") and zeile.strip().endswith(":") and not zeile.strip().startswith("#"):
+            name = zeile.strip()[:-1]
+            bloecke[name] = ""
+        elif name:
+            bloecke[name] += zeile + "\n"
+    return bloecke
+
+
+# [utest~test_eigene_ci_haengt_das_pruefzeugnis_an_releases~1->req~release-anhang~1]
+def test_eigene_ci_haengt_das_pruefzeugnis_an_releases():
+    ci = (WURZEL / ".github" / "workflows" / "nachweis.yml").read_text(encoding="utf-8")
+    kopf = ci[:ci.index("\njobs:\n")]
+    assert "  release:\n    types: [published]\n" in kopf
+    assert "permissions:\n  contents: read\n" in kopf  # Vorgabe: nur lesen
+    alle = jobs(ci)
+    assert set(alle) == {"pruefen", "tests", "release"}
+    assert "if: github.event_name != 'release'" in alle["pruefen"] and "if: github.event_name != 'release'" in alle["tests"]
+    release = alle["release"]
+    assert "if: github.event_name == 'release'" in release
+    assert "    permissions:\n      contents: write\n" in release
+    assert "uses: ./aktion" in release and "fetch-depth: 0" in release and "--junitxml=ausgabe/junit.xml" in release
+    assert not any("contents: write" in alle[j] for j in ("pruefen", "tests"))

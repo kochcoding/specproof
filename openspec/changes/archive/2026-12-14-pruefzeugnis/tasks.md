@@ -32,11 +32,11 @@ abhaken.
 
 ## 3. Prüfzeugnis am Release (#30)
 
-- [ ] 3.1 Modul `src/nachweis/anhang.py` mit `entscheide` nach design.md; Option `ci --release-anhang DATEI` – Tests für `req~release-anhang~1`, je Fall der Tabelle in design.md einer, dazu der Rückgabewert
-- [ ] 3.2 `aktion/action.yml`: bei `release` `ci --release-anhang` und `gh release upload`, Eingabe `token`, Zusammenfassung des Laufs; sonst unverändert – Test für das Szenario „Kein Release“
-- [ ] 3.3 `.github/workflows/nachweis.yml`: Auslöser `release: types: [published]`, eigener Job `release` mit `permissions: contents: write`; `pruefen` und `tests` laufen bei `release` nicht. Keine Tags und keine Releases zum Ausprobieren anlegen.
-- [ ] 3.4 README (Einbindung) und Konventionen (Abschnitt 8, beide Fassungen): Auslöser, Rechte, Verhalten bei Entwurf
-- [ ] 3.5 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
+- [x] 3.1 Modul `src/nachweis/anhang.py` mit `entscheide` nach design.md; Option `ci --release-anhang DATEI` – Tests für `req~release-anhang~1`, je Fall der Tabelle in design.md einer, dazu der Rückgabewert
+- [x] 3.2 `aktion/action.yml`: bei `release` `ci --release-anhang` und `gh release upload`, Eingabe `token`, Zusammenfassung des Laufs; sonst unverändert – Test für das Szenario „Kein Release“
+- [x] 3.3 `.github/workflows/nachweis.yml`: Auslöser `release: types: [published]`, eigener Job `release` mit `permissions: contents: write`; `pruefen` und `tests` laufen bei `release` nicht. Keine Tags und keine Releases zum Ausprobieren anlegen.
+- [x] 3.4 README (Einbindung) und Konventionen (Abschnitt 8, beide Fassungen): Auslöser, Rechte, Verhalten bei Entwurf
+- [x] 3.5 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
 
 ## 4. KI-Assistenten (#31)
 

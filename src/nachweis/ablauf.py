@@ -145,8 +145,12 @@ def validiere_openspec(wurzel: Path, lauf: Lauf = subprocess.run, finde: Callabl
 
 
 # [impl->req~ci-ablauf~2]
-def fuehre_aus(schritte: list[Schritt], fehler: tuple[type[BaseException], ...] = ()) -> int:
-    ergebnisse: list[tuple[str, int]] = []
+def fuehre_aus(
+    schritte: list[Schritt], fehler: tuple[type[BaseException], ...] = (), ergebnisse: list[tuple[str, int]] | None = None
+) -> int:
+    """Führt alle Schritte aus und gibt den schlechtesten Rückgabewert zurück; ``ergebnisse`` nimmt je Schritt
+    Name und Rückgabewert auf."""
+    ergebnisse = [] if ergebnisse is None else ergebnisse
     for schritt in schritte:
         print(f"\n== {schritt.name} ==", flush=True)
         try:

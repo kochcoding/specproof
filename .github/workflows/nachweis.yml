@@ -4,12 +4,17 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Ein Mensch legt das Release an; der Job release hängt das Prüfzeugnis daran, wenn der Stand abnahmefähig ist.
+  release:
+    types: [published]
 
 permissions:
   contents: read
 
 jobs:
   pruefen:
+    # Bei release nicht: Dieser Job lief schon auf dem Commit des Merge.
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +38,7 @@ jobs:
 
   # Die README verspricht Windows, Linux und macOS mit Python ab 3.11. Der Nachweis selbst läuft oben einmal.
   tests:
+    if: github.event_name != 'release'
     strategy:
       fail-fast: false
       matrix:
@@ -53,3 +59,28 @@ jobs:
 
       - name: Tests
         run: pytest
+
+  # Prüfzeugnis an das Release: dieselben Schritte wie pruefen, mit Schreibrecht nur für diesen Job.
+  release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Paket installieren
+        run: pip install -e ".[test]"
+
+      - name: Tests
+        run: pytest --junitxml=ausgabe/junit.xml
+
+      - name: Nachweis und Prüfzeugnis (eigener Baustein)
+        if: ${{ !cancelled() }}
+        uses: ./aktion

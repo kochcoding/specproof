@@ -136,9 +136,11 @@ Für `insp`, `meas`, `demo` und `anal` braucht es einen Datensatz unter `nachwei
 
 ### 6. Abnahme
 
-1. Tests mit JUnit-Ausgabe laufen lassen, dann `python -m nachweis abnahme`: Abnahmeprotokoll und
-   Nachweismatrix aus einem Lauf. Nicht committete Änderungen oder eine fehlende Baseline machen das Protokoll
-   zum Entwurf; die Ausgabe nennt den Grund.
+1. Tests mit JUnit-Ausgabe laufen lassen, dann `python -m nachweis abnahme`: Abnahmeprotokoll,
+   Nachweismatrix und Prüfzeugnis (`pruefzeugnis.pdf`, `pruefzeugnis.json`) aus einem Lauf. Nicht committete
+   Änderungen oder eine fehlende Baseline machen sie zum Entwurf; die Ausgabe nennt den Grund. An ein Release
+   hängt der GitHub-Baustein das Prüfzeugnis nur bei abnahmefähigem Stand ohne offene Anforderung; das Release
+   legt ein Mensch an.
 2. `python -m nachweis export` fasst alle Anforderungen mit ihren Nachweisen zusammen, `--ohne-intern` lässt
    interne weg.
 3. Mutationstests laufen nächtlich oder vor der Abnahme: das Werkzeug des Projekts starten (etwa
@@ -170,9 +172,9 @@ Optionen.
 |---|---|
 | `python -m nachweis pruefen [--html DATEI]` | Kennungen, Feldzeilen, Baselines und Nachweiskette prüfen |
 | `python -m nachweis validiere` | OpenSpec {{OPENSPEC}} streng validieren; die Stufen `SHOULD` und `MAY` sind erlaubt |
-| `python -m nachweis ci [--junit DATEI]` | fester Ablauf für jede CI: validieren, prüfen, Abnahmeprotokoll und Matrix |
+| `python -m nachweis ci [--junit DATEI] [--release-anhang DATEI]` | fester Ablauf für jede CI: validieren, prüfen, Abnahmeprotokoll, Matrix und Prüfzeugnis; mit `--release-anhang` die Dateien für ein Release |
 | `python -m nachweis matrix [--junit DATEI] [--streng]` | Nachweismatrix als HTML und CSV |
-| `python -m nachweis abnahme [--junit DATEI] [--streng]` | Abnahmeprotokoll und Nachweismatrix aus einem Lauf |
+| `python -m nachweis abnahme [--junit DATEI] [--streng]` | Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis aus einem Lauf |
 | `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND [--bis STAND]` | Änderungsprotokoll zwischen zwei Git-Ständen |

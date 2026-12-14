@@ -1,4 +1,4 @@
-# GitHub-Baustein: Nachweiskette prüfen, Abnahmeprotokoll und Nachweismatrix erzeugen.
+# GitHub-Baustein: Nachweiskette prüfen, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis erzeugen.
 #
 # Einbinden – nach den Tests des Projekts, die JUnit-XML an die Stelle aus nachweis.toml schreiben:
 #
@@ -10,9 +10,14 @@
 #     if: ${{ !cancelled() }}     # auch nach roten Tests: die Dokumente zeigen, was fehlt
 #
 # Der Baustein installiert das Werkzeug aus seinem eigenen Ordner – also genau in der eingebundenen Version.
+#
+# Bei einem Release (Auslöser `release: types: [published]`) hängt er Prüfzeugnis-PDF und -Bericht an das Release –
+# nur bei abnahmefähigem Stand ohne offene Anforderung; sonst nennt er den Grund. Der Job braucht dafür
+# `permissions: contents: write`. Bei jedem anderen Ereignis hängt er nichts an.
 # [impl->req~ci-baustein~1]
+# [impl->req~release-anhang~1]
 name: Nachweis
-description: Prüft die Nachweiskette und erzeugt Abnahmeprotokoll und Nachweismatrix (requirementManagement).
+description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt das Prüfzeugnis an ein Release (requirementManagement).
 
 inputs:
   wurzel:
@@ -30,6 +35,9 @@ inputs:
   node-version:
     description: Node.js-Version für die OpenSpec-Validierung
     default: "22"
+  token:
+    description: Token zum Anhängen des Prüfzeugnisses an ein Release (nur beim Ereignis release; braucht contents write)
+    default: ${{ github.token }}
 
 runs:
   using: composite
@@ -49,7 +57,37 @@ runs:
     - name: Nachweis
       shell: bash
       working-directory: ${{ inputs.wurzel }}
-      run: python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}"
+      env:
+        EREIGNIS: ${{ github.event_name }}
+      run: |
+        if [ "$EREIGNIS" = "release" ]; then
+          python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}" --release-anhang "$RUNNER_TEMP/nachweis-release-anhang.txt"
+        else
+          python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}"
+        fi
+
+    # Nur bei einem Release. Die Liste der Dateien schreibt der Schritt Nachweis; leer heißt: nicht anhängen.
+    - name: Prüfzeugnis an das Release hängen
+      if: ${{ !cancelled() && github.event_name == 'release' }}
+      shell: bash
+      working-directory: ${{ inputs.wurzel }}
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        liste="$RUNNER_TEMP/nachweis-release-anhang.txt"
+        dateien=()
+        if [ -f "$liste" ]; then
+          while IFS= read -r zeile; do
+            if [ -n "$zeile" ]; then dateien+=("$zeile"); fi
+          done < "$liste"
+        fi
+        if [ "${#dateien[@]}" -gt 0 ]; then
+          gh release upload "$TAG" "${dateien[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          echo "Prüfzeugnis an das Release $TAG gehängt: pruefzeugnis.pdf, pruefzeugnis.json" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "Kein Prüfzeugnis an das Release $TAG gehängt. Die Gründe nennt der Schritt „Nachweis“ unter „Release-Anhang“." >> "$GITHUB_STEP_SUMMARY"
+        fi
 
     - name: Dokumente ablegen
       if: always()
