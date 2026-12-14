@@ -12,7 +12,9 @@ build/
 dist/
 # Von KI-Assistenten erzeugte Hilfsdateien (z. B. openspec init)
 .agents/
-.claude/
+.claude/*
+# Ausnahme: Ticket-Profil für /stapel und /ticket-pflege
+!/.claude/tickets.md
 # Arbeitskopien der Mutationswerkzeuge (mutmut, StrykerJS); nur im Wurzelordner – die Testdaten enthalten einen Ordner mutants/
 /mutants/
 /.stryker-tmp/
