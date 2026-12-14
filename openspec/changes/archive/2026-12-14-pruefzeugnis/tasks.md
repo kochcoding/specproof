@@ -55,8 +55,8 @@ abhaken.
 
 ## 6. Abschluss der Version (#32)
 
-- [ ] 6.1 Version 1.4.0 in `src/nachweis/__init__.py`; `CHANGELOG.md` 1.4.0 mit dem Tag des Merge, darin die neue Abhängigkeit; `@v1.3.0` auf `@v1.4.0` in `README.md` und im Kopfkommentar von `aktion/action.yml`
-- [ ] 6.2 `pytest`, `python -m nachweis pruefen` und `python -m nachweis validiere` grün bis auf die beiden Nachweise aus Gruppe 7
+- [x] 6.1 Version 1.4.0 in `src/nachweis/__init__.py`; `CHANGELOG.md` 1.4.0 mit dem Tag des Merge, darin die neue Abhängigkeit; `@v1.3.0` auf `@v1.4.0` in `README.md` und im Kopfkommentar von `aktion/action.yml`
+- [x] 6.2 `pytest`, `python -m nachweis pruefen` und `python -m nachweis validiere` grün bis auf die beiden Nachweise aus Gruppe 7
 - [ ] 6.3 Mutationsvermerk erneuern als letzter Commit der Sitzung (README, Abschnitt Entwicklung)
 - [ ] 6.4 PR-Text: „Nachweise durch einen Menschen“ mit beiden Abläufen aus design.md; Merge, Tag und Release macht ein Mensch
 

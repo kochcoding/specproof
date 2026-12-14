@@ -3,6 +3,32 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.4.0 – 2026-12-14
+
+- **Prüfzeugnis:** `python -m nachweis abnahme` und `ci` schreiben im selben Lauf wie Matrix und
+  Abnahmeprotokoll das Prüfzeugnis eines Stands – `pruefzeugnis.pdf` für Menschen und `pruefzeugnis.json` für
+  Werkzeuge und KI-Assistenten. Die PDF nennt auf dem Deckblatt Stand, Abnahmefähigkeit und die Prüfsumme des
+  Berichts, danach offene Punkte, begründete Abweichungen und je Anforderung die Belege; bei Vorbehalten steht
+  „Entwurf“ auf jeder Seite. Der Bericht hat eine Formatversion und eine SHA-256-Prüfsumme über seinen Inhalt;
+  Felder und Rechenweg stehen in den Konventionen, Abschnitt 8.
+- **`python -m nachweis sichte DATEI`:** prüft einen Bericht – Format und Prüfsumme – und gibt seine Angaben in
+  fester Reihenfolge aus. Rückgabewert 1, wenn die Prüfsumme nicht passt; 2 bei einer Datei, die kein
+  Prüfzeugnis ist, oder einer neueren Formatversion.
+- **Prüfzeugnis am Release:** `ci --release-anhang DATEI` nennt die anzuhängenden Dateien nur bei
+  abnahmefähigem Stand ohne offene Anforderung und sonst jeden Grund. Der GitHub-Baustein hängt sie beim
+  Ereignis `release` an das Release (`permissions: contents: write`); bei Pull Request und Push ändert sich
+  nichts. Der dritte Schritt von `ci` heißt jetzt „Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis“.
+- **KI-Assistenten:** Der Skill hat einen achten Ablauf – das Prüfzeugnis eines Bestandteils mit `sichte`
+  prüfen, die Prüfsumme mit der Stückliste vergleichen, in fester Form zusammenfassen und den
+  Inspektionsdatensatz nur als Text vorschlagen. `init` bringt vorhandene Skills auf den neuen Stand.
+- **Bestandteile aus anderen Repositorys:** Konventionen, neuer Abschnitt 12 – Stückliste, Anforderung mit
+  Inspektion, neue Version heißt neue Sichtung. Das Beispielprojekt hat dazu eine sechste Anforderung, den
+  Bestandteil `sensormodul` 2.1.0 mit Prüfzeugnis.
+- **Neue Abhängigkeit:** [ReportLab](https://www.reportlab.com/) `>=5.1,<6` (BSD) setzt die PDF, mit
+  eingebetteter Schrift Vera, ohne Browser und Systembibliotheken (ADR 0003). Für die Tests kommt `pypdf` dazu.
+- **Behoben:** `python -m nachweis init` nennt bei vorhandenen Dateien nur noch, was darin fehlt; die Hinweise
+  zu `openspec/config.yaml` und `.gitignore` erschienen auch, wenn alles drinstand (#33, PR #38).
+
 ## 1.3.0 – 2026-12-14
 
 - **Anweisungen für KI-Assistenten:** `python -m nachweis init` legt eine `AGENTS.md` mit einem Abschnitt zu
