@@ -1,6 +1,8 @@
 """Temperaturlogger: Alarm bei Übertemperatur."""
 
 GRENZE_GRAD = 28.0
+# Eingebundene Version des Sensormoduls; muss zur Stückliste bestandteile.toml passen.
+SENSORMODUL = "2.1.0"
 
 
 # [impl->req~alarm~1]

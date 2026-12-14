@@ -206,6 +206,19 @@ Ein Bestandteil – Firmware, Modul, Bibliothek aus einem anderen Repository –
 
    Anlegen tut ihn der Mensch, nachdem er das Prüfzeugnis selbst angesehen hat.
 
+Beispiel – das Prüfzeugnis des Sensormoduls aus dem Beispielprojekt von `nachweis`, Stückliste mit derselben
+Prüfsumme:
+
+```
+Bestandteil:              sensormodul 2.1.0 (Commit 1c16505f70b3)
+Prüfsumme:                passt
+Stückliste:               stimmt überein
+Abnahmefähig:             ja
+Offene Anforderungen:     keine
+Begründete Abweichungen:  keine
+Auffälligkeiten:          keine
+```
+
 ## Befehle
 
 Jeder Befehl außer `sichte` und `oft` nimmt `--wurzel PFAD` (Vorgabe: aktueller Ordner); `--help` nennt alle

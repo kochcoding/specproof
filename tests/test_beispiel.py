@@ -1,5 +1,5 @@
 """Das Beispielprojekt spielt die Anleitung durch: in einem frischen Git-Repository, mit den Befehlen aus
-seinem README, bis zur Abnahme ohne Entwurfsvermerk."""
+seinem README, bis zur Abnahme ohne Entwurfsvermerk und mit abnahmefähigem Prüfzeugnis."""
 
 from __future__ import annotations
 
@@ -10,16 +10,21 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 from hilfen import GitRepo
-from nachweis import kennungen, manuell, mutation, pruefung
+from nachweis import grundausstattung, kennungen, manuell, mutation, pruefung, pruefzeugnis
 
 REPO = Path(__file__).resolve().parents[1]
 BEISPIEL = REPO / "beispiel"
 ANLEITUNG = (BEISPIEL / "README.md").read_text(encoding="utf-8")
-FUENF = ("req~alarm~1", "req~messgenauigkeit~1", "req~typenschild~1", "req~knopfzelle~1", "req~fahrenheit~1")
-ZUSAMMENFASSUNG = "3 erfüllt, 0 nicht erfüllt, 0 nicht geprüft, 1 begründet nicht umgesetzt, 1 optional (von 5)"
+SECHS = (
+    "req~alarm~1", "req~messgenauigkeit~1", "req~typenschild~1", "req~knopfzelle~1", "req~fahrenheit~1",
+    "req~sensormodul~1",
+)
+ZUSAMMENFASSUNG = "4 erfüllt, 0 nicht erfüllt, 0 nicht geprüft, 1 begründet nicht umgesetzt, 1 optional (von 6)"
+BESTANDTEIL = "nachweise/in-02-sensormodul-pruefzeugnis.json"
 
 
 def _umgebung() -> dict[str, str]:
@@ -59,7 +64,7 @@ def _git(repo: GitRepo, befehl: str) -> str:
     return repo.git(*shlex.split(befehl)[1:])
 
 
-# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~3]
+# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~4]
 def test_beispiel_bis_zur_abnahme(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -100,6 +105,10 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     assert "ENTWURF" not in abnahme.stdout
     protokoll = (projekt / "ausgabe/abnahmeprotokoll.html").read_text(encoding="utf-8")
     assert "Entwurf" not in protokoll
+    sichte = _befehl(projekt, "python -m nachweis sichte ausgabe/pruefzeugnis.json")
+    assert sichte.returncode == 0, sichte.stdout + sichte.stderr
+    assert "Prüfsumme: passt (" in sichte.stdout and "Abnahmefähig: ja\n" in sichte.stdout
+    assert f"Ergebnis: {ZUSAMMENFASSUNG}" in sichte.stdout and "Stand: Baseline baseline/1.0 · " in sichte.stdout
     abweichungen = protokoll[protokoll.index("<h2>Begründete Abweichungen</h2>"):protokoll.index("Weitere Mängel")]
     assert "req~knopfzelle~1" in abweichungen and "sieben Monate" in abweichungen
     assert "1 optionale Anforderung nicht umgesetzt" in abweichungen
@@ -108,11 +117,11 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     export = _befehl(projekt, "python -m nachweis export")
     assert export.returncode == 0, export.stdout + export.stderr
     dokument = (projekt / "ausgabe/export.html").read_text(encoding="utf-8")
-    for kennung in FUENF:
+    for kennung in SECHS:
         assert kennung in dokument
 
 
-# [itest~test_beispiel_mutationslauf~1->req~beispielprojekt~3]
+# [itest~test_beispiel_mutationslauf~1->req~beispielprojekt~4]
 def test_beispiel_mutationslauf(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -144,13 +153,13 @@ def test_beispiel_mutationslauf(tmp_path):
     assert all(z[10] == "" for k, z in zeilen.items() if k not in ("Kennung", "req~alarm"))
 
 
-# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~beispielprojekt~3]
+# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~beispielprojekt~4]
 def test_beispiel_zeigt_jeden_abschluss():
     anforderungen = kennungen.sammle(BEISPIEL / "openspec/specs")
     stufen = {a.kennungen[0]: a.stufe for a in anforderungen}
     assert stufen == {
         "req~alarm~1": "MUST", "req~messgenauigkeit~1": "MUST", "req~typenschild~1": "MUST",
-        "req~knopfzelle~1": "SHOULD", "req~fahrenheit~1": "MAY",
+        "req~knopfzelle~1": "SHOULD", "req~fahrenheit~1": "MAY", "req~sensormodul~1": "MUST",
     }
     assert [a.teile.verbindlichkeit for a in anforderungen] == [(s,) for s in stufen.values()]  # alle im Feldformat
     assert kennungen.pruefe(anforderungen) == []
@@ -158,11 +167,57 @@ def test_beispiel_zeigt_jeden_abschluss():
     assert [n.kennung for n in begruendungen] == ["req~knopfzelle~1"]
 
 
-# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~3]
+# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~4]
 def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     konfig = pruefung.lies_konfiguration(REPO)
     assert not any(q == "beispiel" or q.startswith("beispiel/") for q in konfig.quellen)
     eigene = {k for a in kennungen.sammle(REPO / konfig.spezifikationen) for k in a.kennungen}
     beispiel = {k for a in kennungen.sammle(BEISPIEL / "openspec/specs") for k in a.kennungen}
-    assert beispiel == set(FUENF)
+    assert beispiel == set(SECHS)
     assert not eigene & beispiel
+
+
+def stueckliste() -> dict[str, dict]:
+    with (BEISPIEL / "bestandteile.toml").open("rb") as f:
+        return {b["name"]: b for b in tomllib.load(f)["bestandteil"]}
+
+
+# [itest~test_beispiel_mit_bestandteil~1->req~beispielprojekt~4]
+def test_beispiel_mit_bestandteil(tmp_path):
+    sensormodul = stueckliste()["sensormodul"]
+    assert sensormodul["version"] == "2.1.0" and sensormodul["pruefzeugnis"].endswith("/pruefzeugnis.json")
+
+    (inspektion,) = [n for n in manuell.lies(BEISPIEL / "nachweise") if n.kennung == "req~sensormodul~1"]
+    assert inspektion.methode == "inspektion" and inspektion.urteil == manuell.BESTANDEN
+    assert inspektion.version == "sensormodul 2.1.0"
+    with (BEISPIEL / "nachweise" / "in-02-sensormodul.toml").open("rb") as f:
+        anhaenge = tomllib.load(f)["anhaenge"]
+    assert anhaenge == ["in-02-sensormodul-pruefzeugnis.json", "in-02-sensormodul-pruefzeugnis.pdf"]
+    assert all((BEISPIEL / "nachweise" / a).is_file() for a in anhaenge)
+
+    sichte = _befehl(BEISPIEL, f"python -m nachweis sichte {BESTANDTEIL}")
+    assert sichte.returncode == 0, sichte.stdout + sichte.stderr
+    assert f"Prüfsumme: passt ({sensormodul['pruefsumme']})" in sichte.stdout
+    assert "Abnahmefähig: ja\n" in sichte.stdout and "Offen: keine\n" in sichte.stdout
+
+    # Gegenprobe wie im README unter „Ausprobieren“: von Hand geändert, passt die Prüfsumme nicht mehr.
+    daten = pruefzeugnis.lies(BEISPIEL / BESTANDTEIL)
+    daten["anforderungen"][0]["ergebnis"] = "nicht erfüllt"
+    pruefzeugnis.schreibe(daten, tmp_path / "geaendert.json")
+    geaendert = subprocess.run(
+        [sys.executable, "-m", "nachweis", "sichte", str(tmp_path / "geaendert.json")],
+        env=_umgebung(), capture_output=True, text=True, encoding="utf-8",
+    )
+    assert geaendert.returncode == 1 and "Prüfsumme: passt NICHT" in geaendert.stdout
+
+
+def test_beispiel_im_skill_passt_zum_bericht_des_bestandteils():
+    """Die Beispiel-Zusammenfassung im Skill ist aus diesem Bericht erzeugt; ändert er sich, zieht sie mit."""
+    daten = pruefzeugnis.lies(BEISPIEL / BESTANDTEIL)
+    sichtung = pruefzeugnis.sichte(daten)
+    assert sichtung.passt and "Abnahmefähig: ja" in sichtung.zeilen and "Offen: keine" in sichtung.zeilen
+    skill = grundausstattung.skill()
+    beispiel = skill[skill.index("Beispiel – das Prüfzeugnis des Sensormoduls"):skill.index("## Befehle")]
+    sensormodul = stueckliste()["sensormodul"]
+    assert sensormodul["pruefsumme"] == daten["pruefsumme"]
+    assert f"Bestandteil:              sensormodul {sensormodul['version']} (Commit {daten['stand']['commit']})" in beispiel

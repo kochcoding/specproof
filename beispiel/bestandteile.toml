@@ -1,0 +1,11 @@
+# Stückliste: Bestandteile aus anderen Repositorys (Konventionen, Abschnitt 12).
+# nachweis liest diese Datei nicht. Zwei Tests des Beispiels vergleichen sie mit dem Code und mit der
+# jüngsten Inspektion. Die Adressen sind Muster und nicht erreichbar; den heruntergeladenen Bericht legt der
+# Prüfer neben den Inspektionsdatensatz.
+
+[[bestandteil]]
+name         = "sensormodul"
+repository   = "https://github.example/muster/sensormodul"
+version      = "2.1.0"
+pruefzeugnis = "https://github.example/muster/sensormodul/releases/download/v2.1.0/pruefzeugnis.json"
+pruefsumme   = "sha256:f2524cd302b84fc947bf58ccda4cc7be7658b2f9e14a2cef3a0e9d560a01df7e"   # aus dem Bericht, bei der Sichtung übernommen

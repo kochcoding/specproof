@@ -47,11 +47,11 @@ abhaken.
 
 ## 5. Bestandteile und Beispiel (#32)
 
-- [ ] 5.1 Konventionen, neuer Abschnitt 12 „Bestandteile aus anderen Repositorys“ nach design.md (beide Fassungen)
-- [ ] 5.2 Beispiel: Bestandteil `sensormodul` 2.1.0 nach design.md – Stückliste, sechste Anforderung, Bericht und PDF des Bestandteils, Inspektionsdatensatz, Versionskonstante, zwei Tests; `beispiel/README.md` mit sechs Anforderungen – für `req~beispielprojekt~4`
-- [ ] 5.3 Integrationstest: Verweise `req~beispielprojekt~3` auf `~4` heben (`tests/test_beispiel.py`), Szenarien von `req~beispielprojekt~4`
-- [ ] 5.4 Beispiel einer Zusammenfassung im Skill, erzeugt aus dem Bericht des Bestandteils aus 5.2 (gehört zu #31, Punkt 4 der Endbedingung)
-- [ ] 5.5 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
+- [x] 5.1 Konventionen, neuer Abschnitt 12 „Bestandteile aus anderen Repositorys“ nach design.md (beide Fassungen)
+- [x] 5.2 Beispiel: Bestandteil `sensormodul` 2.1.0 nach design.md – Stückliste, sechste Anforderung, Bericht und PDF des Bestandteils, Inspektionsdatensatz, Versionskonstante, zwei Tests; `beispiel/README.md` mit sechs Anforderungen – für `req~beispielprojekt~4`
+- [x] 5.3 Integrationstest: Verweise `req~beispielprojekt~3` auf `~4` heben (`tests/test_beispiel.py`), Szenarien von `req~beispielprojekt~4`
+- [x] 5.4 Beispiel einer Zusammenfassung im Skill, erzeugt aus dem Bericht des Bestandteils aus 5.2 (gehört zu #31, Punkt 4 der Endbedingung)
+- [x] 5.5 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
 
 ## 6. Abschluss der Version (#32)
 

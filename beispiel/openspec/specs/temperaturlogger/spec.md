@@ -4,7 +4,8 @@
 
 Ein Temperaturlogger misst die Umgebungstemperatur und warnt bei Übertemperatur. Das Beispiel zeigt je
 eine Anforderung, die durch einen automatischen Test, durch eine Messung und durch eine Inspektion
-nachgewiesen wird, eine begründete Abweichung und eine optionale Anforderung ohne Umsetzung.
+nachgewiesen wird, eine begründete Abweichung, eine optionale Anforderung ohne Umsetzung und einen
+Bestandteil aus einem anderen Repository, belegt durch die Inspektion seines Prüfzeugnisses.
 
 ## Requirements
 
@@ -76,3 +77,17 @@ Needs: impl, utest
 #### Scenario: Umschalten
 - **WHEN** der Nutzer die Einheit auf Fahrenheit umstellt
 - **THEN** zeigt das Gerät 20 °C als 68 °F an
+
+### Requirement: Sensormodul
+`req~sensormodul~1`
+
+Verbindlichkeit: MUST
+
+Das Sensormodul ist in der Version der Stückliste eingebunden, und sein Prüfzeugnis ist abnahmefähig, ohne
+offene Anforderung.
+
+Needs: insp
+
+#### Scenario: Prüfzeugnis sichten
+- **WHEN** ein Prüfer das Prüfzeugnis des Sensormoduls in der Version der Stückliste mit `python -m nachweis sichte` prüft
+- **THEN** passt die Prüfsumme und stimmt mit der Stückliste überein, und das Prüfzeugnis nennt den Stand abnahmefähig, ohne offene Anforderung

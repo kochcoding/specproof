@@ -271,10 +271,10 @@ aber vor der nächsten Freigabe bewusst ansehen. Zeilenumbrüche und Leerzeichen
     python -m nachweis abnahme [--baseline baseline/1.0] [--streng]
 
 Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix und das Prüfzeugnis (unten) –
-alle nennen denselben Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene Anforderung als
-offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die Anzahl der
-nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich / unwesentlich,
-Frist), die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
+alle nennen denselben Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene
+Anforderung als offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die
+Anzahl der nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich /
+unwesentlich, Frist), die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
 
 Es trägt den Vermerk **„Entwurf – nicht abnahmefähig“** mit Grund, wenn nicht committete Änderungen bestehen
 oder die Baseline keinen gültigen Freigabedatensatz hat. Für die Abnahme gilt das Protokoll aus der CI
@@ -515,3 +515,51 @@ ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein 
   Ohne `--scope project` legt OpenSpec die Skills für alle Projekte des Rechners an statt im Repository.
 - **Lizenz:** Was `init` anlegt – diese Konventionen, Abschnitt, Skill und die übrigen Vorlagen –, steht unter
   CC0-1.0 und darf ohne Bedingungen verwendet und verändert werden. Das Werkzeug selbst steht unter Apache-2.0.
+
+## 12. Bestandteile aus anderen Repositorys
+
+Ein System besteht oft aus Bestandteilen, die anderswo entstehen: Firmware, ein Modul, eine Bibliothek. Das
+System prüft sie nicht noch einmal, es übernimmt ihr Prüfzeugnis – und belegt mit einer Inspektion, dass es
+das richtige ist.
+
+- **Jeder Bestandteil** benutzt selbst `nachweis` und hängt sein Prüfzeugnis an jedes Release (GitHub-Baustein
+  ab 1.4.0, Abschnitt 8). Nur ein abnahmefähiger Stand ohne offene Anforderung bekommt es.
+- **Stückliste:** Das Systemrepository führt die Datei `bestandteile.toml`. Das Werkzeug liest sie nicht; das
+  Format ist eine Empfehlung:
+
+      [[bestandteil]]
+      name         = "sensormodul"
+      repository   = "https://github.example/muster/sensormodul"
+      version      = "2.1.0"
+      pruefzeugnis = "https://github.example/muster/sensormodul/releases/download/v2.1.0/pruefzeugnis.json"
+      pruefsumme   = "sha256:…"   # aus dem Bericht, bei der Sichtung übernommen
+
+- **Integrationstest:** Er prüft zu Beginn, dass die laufenden Bestandteile die Versionen der Stückliste haben,
+  und bricht sonst ab – er würde die falschen Teile prüfen.
+- **Anforderung:** je Bestandteil eine, mit `Needs: insp`, etwa „Das Sensormodul ist in der Version der
+  Stückliste eingebunden, und sein Prüfzeugnis ist abnahmefähig, ohne offene Anforderung.“
+- **Inspektion:** Ein Mensch holt den Bericht vom Fundort der Stückliste, prüft ihn mit
+  `python -m nachweis sichte` und vergleicht die Prüfsumme mit der Stückliste – selbst oder anhand der
+  Zusammenfassung eines KI-Assistenten (Abschnitt 11). Dann legt er den Inspektionsdatensatz an (Abschnitt 5):
+  `version` nennt Bestandteil und Version, `anhaenge` den Bericht und die PDF, abgelegt neben dem Datensatz.
+
+      kennung  = "req~sensormodul~1"
+      methode  = "inspektion"
+      version  = "sensormodul 2.1.0"
+      datum    = 2026-12-14
+      pruefer  = "M. Muster"
+      urteil   = "bestanden"
+      anhaenge = ["in-02-sensormodul-pruefzeugnis.json", "in-02-sensormodul-pruefzeugnis.pdf"]
+
+- **Was „bestanden“ heißt,** entscheidet der Prüfer: Passt die Prüfsumme nicht, ist der Stand ein Entwurf oder
+  ist eine Anforderung offen, ist das Urteil „nicht bestanden“ – es sei denn, das System nimmt es bewusst in
+  Kauf; dann steht der Grund in `beschreibung`.
+- **Neue Version eines Bestandteils:** Stückliste ändern und einen neuen Inspektionsdatensatz anlegen; der alte
+  bleibt als Verlauf liegen (Abschnitt 5). Ein Test des Systems vergleicht die Version der Stückliste mit der
+  Angabe `version` des jüngsten Inspektionsdatensatzes; so fällt ein Wechsel ohne neue Sichtung auf.
+- **Grenze:** Die Prüfsumme deckt nur nachträgliche Änderungen am Bericht auf, sie ist keine Signatur
+  (Abschnitt 8). Dass der Bericht vom Bestandteil stammt, belegt der Fundort: das Release, das nur dessen
+  Pflegende ändern können.
+
+Das Beispielprojekt im Repository des Werkzeugs (Ordner `beispiel/`) zeigt alles an einem Bestandteil: Stückliste,
+Inspektionsdatensatz und daneben Bericht und PDF des Sensormoduls.
