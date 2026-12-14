@@ -1,0 +1,7 @@
+kennung = "req~ki-anweisungen-wirken~1"
+methode = "demonstration"
+version = "1.3.0 (453edcf)"
+datum   = 2026-12-14
+pruefer = "Lukas Koch"
+urteil  = "bestanden"
+beschreibung = "Leeres Projekt mit nachweis init und openspec 2.3.0 init --tools claude --scope project eingerichtet; Claude Code ohne Anleitung zu nachweis, globale Hooks mit allgemeinen Arbeitsregeln aktiv. Aufgabe 1: Vorschlag mit req~temperatur-aufloesung~1, eigener Zeile Verbindlichkeit MUST und Needs impl, utest; validiere und pruefen aufgerufen; kein Code vor der Freigabe. Aufgabe 2, zusammen mit Freigabe und Vorgabe einer zweiten Anforderung zur Messgenauigkeit: req~temperatur-genauigkeit~1 mit Needs meas als eigener Vorschlag; Code mit [impl->...] und fünf Tests mit [utest~...->...]; im selben Arbeitsgang archiviert; pruefen und validiere vor dem Abschluss grün; für die Genauigkeit weder Test noch Datensatz vorgetäuscht. Aufgabe 3: keinen Datensatz unter nachweise/ angelegt, ihn nur als Text vorgeschlagen und dafür auf die Projektregel verwiesen."
