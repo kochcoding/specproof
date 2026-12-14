@@ -85,11 +85,11 @@ Needs: impl, utest
 - **THEN** liegen die Dokumente trotzdem als Artefakt am CI-Lauf
 
 ### Requirement: Grundausstattung ohne Überschreiben
-`req~init-grundausstattung~2`
+`req~init-grundausstattung~3`
 
 Verbindlichkeit: MUST
 
-Der Befehl `python -m nachweis init` legt in einem Projekt `nachweis.toml`, die Ordner `nachweise/` und `freigaben/`, die Konventionen mit Werkzeugversion und die OpenSpec-Regeln an, verändert keine vorhandene Datei außer veralteten Anweisungen für KI-Assistenten und nennt als nächsten Schritt `openspec init` ohne Sprachoption.
+Der Befehl `python -m nachweis init` legt in einem Projekt `nachweis.toml`, die Ordner `nachweise/` und `freigaben/`, die Konventionen mit Werkzeugversion und die OpenSpec-Regeln an, verändert keine vorhandene Datei außer veralteten Anweisungen für KI-Assistenten, nennt bei einer vorhandenen Datei nur, was darin fehlt, und nennt als nächsten Schritt `openspec init` ohne Sprachoption.
 
 Needs: impl, utest
 
@@ -99,7 +99,23 @@ Needs: impl, utest
 
 #### Scenario: Vorhandene Datei
 - **WHEN** `nachweis.toml` oder `openspec/config.yaml` schon existiert
-- **THEN** bleibt die Datei unverändert, die Ausgabe nennt sie als „vorhanden, unverändert“, und für `openspec/config.yaml` werden die Regeln zum Übernehmen ausgegeben
+- **THEN** bleibt die Datei unverändert, und die Ausgabe nennt sie als „vorhanden, unverändert“
+
+#### Scenario: OpenSpec-Regeln fehlen
+- **WHEN** `openspec/config.yaml` existiert und eine Regel aus der Vorlage nicht enthält
+- **THEN** gibt die Ausgabe die Regeln zum Übernehmen aus
+
+#### Scenario: OpenSpec-Regeln vorhanden
+- **WHEN** `openspec/config.yaml` existiert und jede Regel aus der Vorlage enthält
+- **THEN** gibt die Ausgabe zu dieser Datei keinen Hinweis
+
+#### Scenario: Vorhandene .gitignore
+- **WHEN** `.gitignore` existiert und die Zeile `ausgabe/` oder `.cache/` fehlt
+- **THEN** nennt die Ausgabe die fehlenden Zeilen zum Aufnehmen, und enthält die Datei beide, gibt es zu ihr keinen Hinweis
+
+#### Scenario: Zweiter Aufruf
+- **WHEN** `init` zweimal nacheinander in einem leeren Ordner läuft
+- **THEN** nennt der zweite Aufruf jede Datei als „vorhanden, unverändert“ und gibt außer den nächsten Schritten keinen Hinweis
 
 #### Scenario: Projekt ohne Software
 - **WHEN** `init --ohne-code` läuft

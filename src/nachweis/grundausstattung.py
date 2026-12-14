@@ -29,6 +29,7 @@ ANFANG = re.compile(r"<!-- nachweis:anfang (\d+(?:\.\d+)*)[^\n]*?-->")
 ENDE = "<!-- nachweis:ende -->"
 SKILL_VERSION = re.compile(r'^\s+version:\s*"?(\d+(?:\.\d+)*)"?\s*$', re.MULTILINE)
 OPENSPEC_INIT = f"npx --yes @fission-ai/openspec@{OPENSPEC_VERSION} init --tools claude --scope project"
+GITIGNORE_PFLICHT = ("ausgabe/", ".cache/")  # ohne sie gilt jeder Stand nach einem Lauf als Entwurf
 
 
 @dataclass
@@ -211,7 +212,21 @@ def _openspec_regeln() -> str:
     return text[text.index("rules:"):].rstrip()
 
 
-# [impl->req~init-grundausstattung~2]
+# [impl->req~init-grundausstattung~3]
+def fehlende_zeilen(text: str, verlangt: list[str] | tuple[str, ...], einrueckung_zaehlt: bool = False) -> list[str]:
+    """Die verlangten Zeilen, die in ``text`` nicht als eigene Zeile stehen, in der verlangten Reihenfolge.
+    Zeilenende und Leerzeichen am Ende zählen nie, die Einrückung nur mit ``einrueckung_zaehlt`` – Git liest
+    führende Leerzeichen in ``.gitignore`` als Teil des Musters, YAML nicht als Teil des Werts."""
+    gleich = str.rstrip if einrueckung_zaehlt else str.strip
+    vorhanden = {gleich(zeile) for zeile in text.splitlines()}
+    return [zeile for zeile in verlangt if gleich(zeile) not in vorhanden]
+
+
+def _regelzeilen() -> list[str]:
+    return [zeile.strip() for zeile in _openspec_regeln().splitlines() if zeile.strip()]
+
+
+# [impl->req~init-grundausstattung~3]
 def lege_an(wurzel: Path, ohne_code: bool = False) -> Ergebnis:
     ergebnis = Ergebnis()
     dateien = {
@@ -237,16 +252,21 @@ def lege_an(wurzel: Path, ohne_code: bool = False) -> Ergebnis:
     _claude(wurzel, ergebnis)
     _skills(wurzel, ergebnis)
 
-    if "openspec/config.yaml" in ergebnis.vorhanden:
+    # Hinweise nur, wenn in der vorhandenen Datei etwas fehlt – nach einem früheren init steht schon alles darin.
+    config = "openspec/config.yaml"
+    if config in ergebnis.vorhanden and fehlende_zeilen(_lies(wurzel / config), _regelzeilen()):
         ergebnis.hinweise.append(
             "openspec/config.yaml gibt es schon und bleibt unverändert. Diese Regeln bitte übernehmen "
             "(und im Abschnitt context auf docs/konventionen.md verweisen):\n\n" + _openspec_regeln()
         )
     if ".gitignore" in ergebnis.vorhanden:
-        ergebnis.hinweise.append(
-            ".gitignore gibt es schon und bleibt unverändert. Bitte `ausgabe/` und `.cache/` aufnehmen, sonst "
-            "gilt jeder Stand nach einem Lauf als Entwurf."
-        )
+        fehlend = fehlende_zeilen(_lies(wurzel / ".gitignore"), GITIGNORE_PFLICHT, einrueckung_zaehlt=True)
+        if fehlend:
+            ergebnis.hinweise.append(
+                ".gitignore gibt es schon und bleibt unverändert. Bitte "
+                + " und ".join(f"`{zeile}`" for zeile in fehlend)
+                + " aufnehmen, sonst gilt jeder Stand nach einem Lauf als Entwurf."
+            )
     schritte = [
         "Nächste Schritte:",
         "  1. Angaben unter [projekt] in nachweis.toml ausfüllen.",
