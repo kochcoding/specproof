@@ -112,7 +112,7 @@ ohne die Angabe landen sie global auf dem Rechner.
 |---|---|
 | `AGENTS.md` | ein Abschnitt zu `nachweis`: Regeln für Anforderungen und Verweise, Prüfbefehle vor einem Pull Request, Grenzen |
 | `CLAUDE.md` | die Zeile `@AGENTS.md`, damit Claude Code den Abschnitt liest |
-| `.claude/skills/nachweis/`, `.agents/skills/nachweis/` | Skill `nachweis`: jeder Befehl und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung |
+| `.claude/skills/nachweis/`, `.agents/skills/nachweis/` | Skill `nachweis`: jeder Befehl und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung und das Sichten des Prüfzeugnisses eines Bestandteils |
 
 Die Grenzen: Nachweis- und Freigabedatensätze legt nur ein Mensch an, Tags setzt nur ein Mensch. Der Assistent
 schlägt vor, was einzutragen ist. Gibt es `AGENTS.md` oder `CLAUDE.md` schon, bleiben sie unverändert, und

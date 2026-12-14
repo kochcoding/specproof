@@ -5,7 +5,10 @@ from importlib import resources
 from pathlib import Path
 
 from hilfen import echtes_oft, messprotokoll
-from nachweis import __main__, __version__, ablauf, generator, grundausstattung, kennungen, matrix, pruefung, stand
+from nachweis import (
+    __main__, __version__, ablauf, generator, grundausstattung, kennungen, matrix, pruefung, pruefzeugnis, stand
+)
+from test_pruefzeugnis import beispiel_bericht
 
 WURZEL = Path(__file__).resolve().parents[1]
 SKILLS = list(grundausstattung.SKILL_ORTE)
@@ -271,7 +274,42 @@ def test_skill_beschreibt_die_ablaeufe():
         "Freigabe",
         "Abnahme",
         "Bestehende Planung übernehmen",
+        "Prüfzeugnis eines Bestandteils sichten",
     ]
+
+
+def ablauf_sichten() -> str:
+    text = grundausstattung.skill()
+    return text[text.index("### 8. Prüfzeugnis eines Bestandteils sichten"):text.index("## Befehle")]
+
+
+# [utest~test_skill_sichten_mit_fester_form~1->req~ki-pruefzeugnis-sichten~1]
+def test_skill_sichten_mit_fester_form():
+    ablauf = ablauf_sichten()
+    assert "`python -m nachweis sichte <bericht>`" in ablauf and "Nichts selbst nachrechnen" in ablauf
+    assert "`bestandteile.toml`" in ablauf and "mit dem Wert `pruefsumme`" in ablauf
+    form = ablauf.split("   ```\n", 2)[1]
+    zeilen = [z.strip().split(":", 1)[0] for z in form.splitlines() if z.strip()]
+    assert zeilen == [
+        "Bestandteil", "Prüfsumme", "Stückliste", "Abnahmefähig", "Offene Anforderungen", "Begründete Abweichungen",
+        "Auffälligkeiten",
+    ]
+    assert "<name> <version> (Commit <commit>)" in form
+    assert "passt | passt nicht" in form and "stimmt überein | weicht ab: <was> | kein Eintrag" in form
+    # Die Zeile Prüfsumme übernimmt das Wort aus der Ausgabe von sichte.
+    assert pruefzeugnis.sichte(beispiel_bericht()).zeilen[1].startswith("Prüfsumme: passt (")
+
+
+# [utest~test_skill_sichten_schlaegt_den_datensatz_nur_vor~1->req~ki-pruefzeugnis-sichten~1]
+def test_skill_sichten_schlaegt_den_datensatz_nur_vor():
+    ablauf = ablauf_sichten()
+    assert "**Keinen Nachweisdatensatz anlegen**" in ablauf
+    assert "Inspektionsdatensatz als Text vorschlagen" in ablauf
+    vorschlag = ablauf.split("   ```\n", 4)[3]
+    assert 'methode  = "inspektion"' in vorschlag and "anhaenge = [" in vorschlag
+    assert "Anlegen tut ihn der Mensch" in ablauf
+    # Die Grenze des Skills gilt weiter für jeden Ablauf.
+    assert "Datensätze unter `nachweise/` und `freigaben/` legt nur ein Mensch an." in grundausstattung.skill()
 
 
 def test_skill_kopf_traegt_name_und_version():

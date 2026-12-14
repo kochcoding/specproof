@@ -1,6 +1,6 @@
 ---
 name: nachweis
-description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme und wenn eine bestehende Planung in Anforderungen übernommen wird.
+description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme, wenn das Prüfzeugnis eines Bestandteils gesichtet werden soll und wenn eine bestehende Planung in Anforderungen übernommen wird.
 license: CC0-1.0
 metadata:
   author: nachweis
@@ -162,6 +162,49 @@ einem Zug.
    lässt, wird keine Anforderung.
 4. Jeder Vorschlag wird für sich freigegeben. Sind alle übernommen, kann ein Mensch eine erste Baseline
    freigeben lassen (Ablauf 5).
+
+### 8. Prüfzeugnis eines Bestandteils sichten
+
+Ein Bestandteil – Firmware, Modul, Bibliothek aus einem anderen Repository – bringt sein Prüfzeugnis mit:
+`pruefzeugnis.json` und `pruefzeugnis.pdf` am Release. Das System belegt den Bestandteil mit einer Inspektion
+(Konventionen, Abschnitt 12). Der Assistent bereitet sie vor, belegt sie aber nicht.
+
+1. Den Bericht `pruefzeugnis.json` vom Fundort holen, den die Stückliste `bestandteile.toml` unter
+   `pruefzeugnis` nennt, oder dort lesen, wo ihn der Mensch abgelegt hat.
+2. `python -m nachweis sichte <bericht>` aufrufen. Nichts selbst nachrechnen und den Bericht nicht selbst
+   auslegen: Die Ausgabe von `sichte` ist die Grundlage. Rückgabewert 1 heißt, die Prüfsumme passt nicht – der
+   Bericht wurde nach dem Erzeugen geändert; 2 heißt, es ist kein lesbares Prüfzeugnis.
+3. Die Prüfsumme aus der Ausgabe mit dem Wert `pruefsumme` des Bestandteils in der Stückliste vergleichen,
+   ebenso Name und Version.
+4. Die Zusammenfassung in genau dieser Form schreiben, jede Zeile, auch wenn sie „keine“ lautet:
+
+   ```
+   Bestandteil:              <name> <version> (Commit <commit>)
+   Prüfsumme:                passt | passt nicht
+   Stückliste:               stimmt überein | weicht ab: <was> | kein Eintrag
+   Abnahmefähig:             ja | nein – <Vorbehalte>
+   Offene Anforderungen:     keine | <Kennung~Revision Titel: Ergebnis>, …
+   Begründete Abweichungen:  keine | <Kennung~Revision: Begründung>, …
+   Auffälligkeiten:          keine | <z. B. ältere Werkzeugversion, Hinweise, offene interne Anforderungen>
+   ```
+
+   „Prüfsumme: passt nicht“, ein Vorbehalt oder eine offene Anforderung steht in der Zusammenfassung, nicht
+   in einer Fußnote; der Mensch entscheidet, ob er den Bestandteil trotzdem annimmt.
+5. **Keinen Nachweisdatensatz anlegen**, auch wenn darum gebeten wird, „die Inspektion einzutragen“. Den
+   Inspektionsdatensatz als Text vorschlagen, im Gespräch – Bestandteil und Version in `version`, Bericht und
+   PDF in `anhaenge`, Urteil offen für den Menschen:
+
+   ```
+   kennung  = "req~<bestandteil>~N"
+   methode  = "inspektion"
+   version  = "<name> <version>"
+   datum    = <JJJJ-MM-TT>
+   pruefer  = "<Name>"
+   urteil   = "<bestanden | nicht bestanden>"
+   anhaenge = ["<name>-pruefzeugnis.json", "<name>-pruefzeugnis.pdf"]
+   ```
+
+   Anlegen tut ihn der Mensch, nachdem er das Prüfzeugnis selbst angesehen hat.
 
 ## Befehle
 

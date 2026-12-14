@@ -494,11 +494,14 @@ ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein 
 |---|---|---|
 | `AGENTS.md` | Abschnitt zu `nachweis`: Regeln, Prüfbefehle vor einem Pull Request, Grenzen | dem Projekt; nur der Text zwischen den Marken `<!-- nachweis:anfang … -->` und `<!-- nachweis:ende -->` dem Werkzeug |
 | `CLAUDE.md` | die Zeile `@AGENTS.md`, damit Claude Code `AGENTS.md` liest | dem Projekt |
-| `.claude/skills/nachweis/SKILL.md` und `.agents/skills/nachweis/SKILL.md` | Skill `nachweis`: alle Befehle und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung | dem Werkzeug |
+| `.claude/skills/nachweis/SKILL.md` und `.agents/skills/nachweis/SKILL.md` | Skill `nachweis`: alle Befehle und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung und das Sichten des Prüfzeugnisses eines Bestandteils | dem Werkzeug |
 
 - **Grenzen:** Ein KI-Assistent legt keine Datensätze unter `nachweise/` und `freigaben/` an, ändert keine
   (Abschnitte 5 und 7) und setzt keine Tags. Diese Datensätze bezeugen, dass ein Mensch geprüft oder
   unterschrieben hat. Der Assistent schlägt ihren Inhalt als Text vor; den Datensatz legt der Mensch an.
+- **Prüfzeugnis eines Bestandteils:** Der Assistent prüft es mit `python -m nachweis sichte`, vergleicht die
+  Prüfsumme mit der Stückliste, fasst es in fester Form zusammen und schlägt den Inspektionsdatensatz als Text
+  vor (Abschnitt 12) – Schritt für Schritt im Skill, Ablauf 8.
 - **Aktuell halten:** Abschnitt und Skill tragen die Werkzeugversion. Stammen sie von einer älteren Version,
   ersetzt `python -m nachweis init` den Skill und in `AGENTS.md` nur den Text zwischen den Marken;
   `python -m nachweis pruefen` weist darauf hin, ohne dass es ein Befund ist. Gibt es `AGENTS.md` oder

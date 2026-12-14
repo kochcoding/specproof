@@ -40,10 +40,10 @@ abhaken.
 
 ## 4. KI-Assistenten (#31)
 
-- [ ] 4.1 `src/nachweis/vorlagen/skill.md.vorlage`: Ablauf 8 „Prüfzeugnis eines Bestandteils sichten“ mit fester Form und Vorschlag statt Datensatz; Befehl `sichte` unter „Befehle“ – Tests für `req~ki-pruefzeugnis-sichten~1`; `test_skill_nennt_jeden_befehl` grün
-- [ ] 4.2 Konventionen Abschnitt 11 (beide Fassungen): Ablauf in einem Satz mit Verweis auf den Skill. `AGENTS.md`-Abschnitt bleibt unverändert (design.md).
-- [ ] 4.3 `python -m nachweis pruefen` meldet `req~ki-anweisungen-aktuell~1` weiter als erfüllt (Version im Skill)
-- [ ] 4.4 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe außer `req~ki-pruefzeugnis-wirkt~1` (Nachweis durch einen Menschen)
+- [x] 4.1 `src/nachweis/vorlagen/skill.md.vorlage`: Ablauf 8 „Prüfzeugnis eines Bestandteils sichten“ mit fester Form und Vorschlag statt Datensatz; Befehl `sichte` unter „Befehle“ – Tests für `req~ki-pruefzeugnis-sichten~1`; `test_skill_nennt_jeden_befehl` grün
+- [x] 4.2 Konventionen Abschnitt 11 (beide Fassungen): Ablauf in einem Satz mit Verweis auf den Skill. `AGENTS.md`-Abschnitt bleibt unverändert (design.md).
+- [x] 4.3 `python -m nachweis pruefen` meldet `req~ki-anweisungen-aktuell~1` weiter als erfüllt (Version im Skill)
+- [x] 4.4 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe außer `req~ki-pruefzeugnis-wirkt~1` (Nachweis durch einen Menschen)
 
 ## 5. Bestandteile und Beispiel (#32)
 

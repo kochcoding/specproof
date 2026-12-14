@@ -68,6 +68,7 @@ def agents_abschnitt() -> str:
 
 
 # [impl->req~ki-skill-vollstaendig~1]
+# [impl->req~ki-pruefzeugnis-sichten~1]
 # [impl->req~vorlagen-frei~1]
 def skill() -> str:
     return vorlage("skill.md").replace("{{VERSION}}", __version__).replace("{{OPENSPEC}}", OPENSPEC_VERSION)
