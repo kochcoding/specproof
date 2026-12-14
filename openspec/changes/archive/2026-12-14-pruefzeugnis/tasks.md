@@ -11,8 +11,8 @@ abhaken.
 
 ## 0. Vorbereitung
 
-- [ ] 0.1 Vorschlag archivieren: `npx --yes @fission-ai/openspec@2.3.0 archive pruefzeugnis --yes` mit `DO_NOT_TRACK=1`. In `openspec/specs/pruefzeugnis/spec.md` den Abschnitt `## Purpose` füllen (OpenSpec setzt „TBD“): „Das Prüfzeugnis zeigt Dritten, was ein Release belegt hat: als PDF für Menschen und als Bericht mit Prüfsumme für Werkzeuge und KI-Assistenten. Es entsteht im selben Lauf wie Nachweismatrix und Abnahmeprotokoll.“
-- [ ] 0.2 `python -m nachweis validiere` grün
+- [x] 0.1 Vorschlag archivieren: `npx --yes @fission-ai/openspec@2.3.0 archive pruefzeugnis --yes` mit `DO_NOT_TRACK=1`. In `openspec/specs/pruefzeugnis/spec.md` den Abschnitt `## Purpose` füllen (OpenSpec setzt „TBD“): „Das Prüfzeugnis zeigt Dritten, was ein Release belegt hat: als PDF für Menschen und als Bericht mit Prüfsumme für Werkzeuge und KI-Assistenten. Es entsteht im selben Lauf wie Nachweismatrix und Abnahmeprotokoll.“
+- [x] 0.2 `python -m nachweis validiere` grün
 
 ## 1. Maschinenlesbarer Bericht (#29)
 
