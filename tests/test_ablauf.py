@@ -157,7 +157,7 @@ def test_ci_schreibt_die_dokumente_auch_bei_luecke(git_repo, monkeypatch, capsys
     assert "Abnahmeprotokoll und Nachweismatrix: fehlgeschlagen" in ausgabe
 
 
-# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~2]
+# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~3]
 def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     assert main(["init", "--wurzel", str(tmp_path)]) == 0
     erste = capsys.readouterr().out
@@ -165,7 +165,15 @@ def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     assert main(["init", "--wurzel", str(tmp_path)]) == 0
     zweite = capsys.readouterr().out
     assert "vorhanden, unverändert: nachweis.toml" in zweite and "angelegt:" not in zweite
-    assert "rules:" in zweite  # openspec/config.yaml war schon da: Regeln zum Übernehmen
+    # Der erste Aufruf hat alles angelegt: kein Hinweis zu Regeln oder .gitignore.
+    assert "rules:" not in zweite and ".gitignore gibt es schon" not in zweite
+
+    # Gegenprobe: fehlt in .gitignore eine Zeile, nennt der nächste Aufruf genau sie.
+    (tmp_path / ".gitignore").write_text("ausgabe/\n", encoding="utf-8")
+    assert main(["init", "--wurzel", str(tmp_path)]) == 0
+    dritte = capsys.readouterr().out
+    assert ".gitignore gibt es schon und bleibt unverändert. Bitte `.cache/` aufnehmen" in dritte
+    assert "rules:" not in dritte
 
 
 # [utest~test_pruefen_nennt_veraltete_anweisungen~1->req~ki-anweisungen-aktuell~1]

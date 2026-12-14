@@ -26,7 +26,7 @@ def lies_text(datei: Path) -> str:
     return datei.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-# [utest~test_leeres_projekt_bekommt_die_grundausstattung~1->req~init-grundausstattung~2]
+# [utest~test_leeres_projekt_bekommt_die_grundausstattung~1->req~init-grundausstattung~3]
 def test_leeres_projekt_bekommt_die_grundausstattung(tmp_path):
     ergebnis = grundausstattung.lege_an(tmp_path)
     assert ergebnis.angelegt == ALLE and ergebnis.vorhanden == []
@@ -37,7 +37,7 @@ def test_leeres_projekt_bekommt_die_grundausstattung(tmp_path):
     assert "ausgabe/" in lies_text(tmp_path / ".gitignore")
 
 
-# [utest~test_vorhandene_dateien_bleiben_unveraendert~1->req~init-grundausstattung~2]
+# [utest~test_vorhandene_dateien_bleiben_unveraendert~1->req~init-grundausstattung~3]
 def test_vorhandene_dateien_bleiben_unveraendert(tmp_path):
     (tmp_path / "openspec").mkdir()
     (tmp_path / "nachweis.toml").write_text("# eigene Einstellungen\n", encoding="utf-8")
@@ -52,7 +52,63 @@ def test_vorhandene_dateien_bleiben_unveraendert(tmp_path):
     assert "rules:" in regeln and "Needs:" in regeln
 
 
-# [utest~test_projekt_ohne_software~1->req~init-grundausstattung~2]
+def _hinweise(ergebnis: grundausstattung.Ergebnis, datei: str) -> list[str]:
+    return [h for h in ergebnis.hinweise if h.startswith(f"{datei} gibt es schon")]
+
+
+# [utest~test_openspec_regeln_vorhanden_ohne_hinweis~1->req~init-grundausstattung~3]
+def test_openspec_regeln_vorhanden_ohne_hinweis(tmp_path):
+    vorlage = grundausstattung.vorlage("openspec-config.yaml")
+    regeln = vorlage[vorlage.index("rules:"):]
+    config = tmp_path / "openspec/config.yaml"
+    config.parent.mkdir()
+    # Eigener Kopf und Windows-Zeilenenden, aber jede Regel steht darin: kein Hinweis.
+    config.write_bytes(("schema: spec-driven\ncontext: |\n  Eigenes Projekt\n" + regeln).replace("\n", "\r\n").encode())
+    assert _hinweise(grundausstattung.lege_an(tmp_path), "openspec/config.yaml") == []
+
+    # Gegenprobe: Fehlt eine Regel, erscheint der Hinweis mit allen Regeln.
+    erste_regel = next(z for z in regeln.splitlines() if z.strip().startswith("- "))
+    config.write_bytes(("schema: spec-driven\n" + regeln.replace(erste_regel + "\n", "")).encode())
+    hinweis = _hinweise(grundausstattung.lege_an(tmp_path), "openspec/config.yaml")
+    assert len(hinweis) == 1 and erste_regel.strip() in hinweis[0]
+
+
+# [utest~test_vorhandene_gitignore_nennt_nur_fehlende_zeilen~1->req~init-grundausstattung~3]
+def test_vorhandene_gitignore_nennt_nur_fehlende_zeilen(tmp_path):
+    gitignore = tmp_path / ".gitignore"
+    gitignore.write_bytes(b"node_modules/\nausgabe/\n")
+    hinweis = _hinweise(grundausstattung.lege_an(tmp_path), ".gitignore")
+    assert len(hinweis) == 1 and "`.cache/`" in hinweis[0] and "`ausgabe/`" not in hinweis[0]
+    assert gitignore.read_bytes() == b"node_modules/\nausgabe/\n"  # unverändert
+
+    # Eingerückt zählt nicht: Git liest das Leerzeichen als Teil des Musters.
+    gitignore.write_bytes(b"  ausgabe/\n.cache/\n")
+    hinweis = _hinweise(grundausstattung.lege_an(tmp_path), ".gitignore")
+    assert len(hinweis) == 1 and "`ausgabe/`" in hinweis[0] and "`.cache/`" not in hinweis[0]
+
+    # Beide Zeilen da, auch mit Windows-Zeilenende: kein Hinweis.
+    gitignore.write_bytes(b"node_modules/\r\nausgabe/\r\n.cache/\r\n")
+    assert _hinweise(grundausstattung.lege_an(tmp_path), ".gitignore") == []
+
+
+# [utest~test_zweiter_aufruf_ohne_hinweise~1->req~init-grundausstattung~3]
+def test_zweiter_aufruf_ohne_hinweise(tmp_path):
+    grundausstattung.lege_an(tmp_path)
+    zweite = grundausstattung.lege_an(tmp_path)
+    assert sorted(zweite.vorhanden) == sorted(ALLE) and zweite.angelegt == []
+    assert len(zweite.hinweise) == 1 and zweite.hinweise[0].startswith("Nächste Schritte:")
+
+    # Gegenprobe im selben Lauf: Fehlt danach eine Zeile, kommt genau ihr Hinweis dazu.
+    (tmp_path / ".gitignore").write_text("ausgabe/\n", encoding="utf-8")
+    dritte = grundausstattung.lege_an(tmp_path)
+    assert len(dritte.hinweise) == 2 and _hinweise(dritte, ".gitignore") == [dritte.hinweise[0]]
+
+
+def test_vorlage_gitignore_enthaelt_die_pflichtzeilen():
+    assert grundausstattung.fehlende_zeilen(grundausstattung.vorlage("gitignore"), grundausstattung.GITIGNORE_PFLICHT) == []
+
+
+# [utest~test_projekt_ohne_software~1->req~init-grundausstattung~3]
 def test_projekt_ohne_software(tmp_path):
     ergebnis = grundausstattung.lege_an(tmp_path, ohne_code=True)
     assert "openspec/specs/beispiel/spec.md" in ergebnis.angelegt
@@ -108,7 +164,7 @@ def _regeln_ohne_schluesselpaar(text: str) -> list[str]:
     return falsch
 
 
-# [utest~test_openspec_regeln_sind_zeichenketten~1->req~init-grundausstattung~2]
+# [utest~test_openspec_regeln_sind_zeichenketten~1->req~init-grundausstattung~3]
 def test_openspec_regeln_sind_zeichenketten():
     for datei in (
         WURZEL / "src/nachweis/vorlagen/openspec-config.yaml.vorlage",
@@ -123,7 +179,7 @@ def test_pruefung_der_regeln_erkennt_schluesselpaar():
     assert _regeln_ohne_schluesselpaar("rules:\n  specs:\n    - 'Zeile `Feld: wert` steht'\n") == []
 
 
-# [utest~test_init_nennt_openspec_als_naechsten_schritt~1->req~init-grundausstattung~2]
+# [utest~test_init_nennt_openspec_als_naechsten_schritt~1->req~init-grundausstattung~3]
 def test_init_nennt_openspec_als_naechsten_schritt(tmp_path):
     schritte = grundausstattung.lege_an(tmp_path).hinweise[-1]
     befehl = next(z.strip() for z in schritte.splitlines() if "@fission-ai/openspec@" in z)
