@@ -27,7 +27,7 @@ abhaken.
 - [x] 2.2 Modul `src/nachweis/pdf.py` nach design.md; `generator.abnahme` schreibt `pruefzeugnis.pdf` aus derselben Matrix und mit der Prüfsumme des Berichts – Tests für `req~pruefzeugnis-pdf~1`, den Entwurfsvermerk mit Gegenprobe ohne Vorbehalt im selben Test, Text per pypdf
 - [x] 2.3 Tabelle der Ersatzzeichen; Test, dass jedes Zeichen der Spezifikationen dieses Repositorys und des Beispiels nach der Ersetzung in Vera darstellbar ist (ADR 0003, Punkt 2)
 - [x] 2.4 `ci`: dritter Schritt heißt „Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis“; Verweise `req~ci-ablauf~1` auf `~2` heben (`src/nachweis/ablauf.py`, `tests/test_ablauf.py`) – Tests für die Szenarien von `req~ci-ablauf~2`
-- [ ] 2.5 Im PR-Text unter „Nachweise durch einen Menschen“ die Prüfanweisung für `req~pruefzeugnis-lesbar~1` aus design.md und der Weg zur PDF: Artefakt `nachweis-berichte` des PR-Laufs, verlinkt
+- [x] 2.5 Im PR-Text unter „Nachweise durch einen Menschen“ die Prüfanweisung für `req~pruefzeugnis-lesbar~1` aus design.md und der Weg zur PDF: Artefakt `nachweis-berichte` des PR-Laufs, verlinkt
 - [x] 2.6 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe außer `req~pruefzeugnis-lesbar~1` (Nachweis durch einen Menschen)
 
 ## 3. Prüfzeugnis am Release (#30)
@@ -57,8 +57,8 @@ abhaken.
 
 - [x] 6.1 Version 1.4.0 in `src/nachweis/__init__.py`; `CHANGELOG.md` 1.4.0 mit dem Tag des Merge, darin die neue Abhängigkeit; `@v1.3.0` auf `@v1.4.0` in `README.md` und im Kopfkommentar von `aktion/action.yml`
 - [x] 6.2 `pytest`, `python -m nachweis pruefen` und `python -m nachweis validiere` grün bis auf die beiden Nachweise aus Gruppe 7
-- [ ] 6.3 Mutationsvermerk erneuern als letzter Commit der Sitzung (README, Abschnitt Entwicklung)
-- [ ] 6.4 PR-Text: „Nachweise durch einen Menschen“ mit beiden Abläufen aus design.md; Merge, Tag und Release macht ein Mensch
+- [x] 6.3 Mutationsvermerk erneuern als letzter Commit der Sitzung (README, Abschnitt Entwicklung)
+- [x] 6.4 PR-Text: „Nachweise durch einen Menschen“ mit beiden Abläufen aus design.md; Merge, Tag und Release macht ein Mensch
 
 ## 7. Nachweise durch einen Menschen (Lukas)
 
