@@ -1,10 +1,14 @@
+import argparse
+import re
 import tomllib
+from importlib import resources
 from pathlib import Path
 
 from hilfen import echtes_oft, messprotokoll
-from nachweis import __version__, generator, grundausstattung, kennungen, matrix, pruefung, stand
+from nachweis import __main__, __version__, ablauf, generator, grundausstattung, kennungen, matrix, pruefung, stand
 
 WURZEL = Path(__file__).resolve().parents[1]
+SKILLS = list(grundausstattung.SKILL_ORTE)
 ALLE = [
     "nachweis.toml",
     "docs/konventionen.md",
@@ -12,6 +16,9 @@ ALLE = [
     "freigaben/README.md",
     "openspec/config.yaml",
     ".gitignore",
+    "AGENTS.md",
+    "CLAUDE.md",
+    *SKILLS,
 ]
 
 
@@ -19,7 +26,7 @@ def lies_text(datei: Path) -> str:
     return datei.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-# [utest~test_leeres_projekt_bekommt_die_grundausstattung~1->req~init-grundausstattung~1]
+# [utest~test_leeres_projekt_bekommt_die_grundausstattung~1->req~init-grundausstattung~2]
 def test_leeres_projekt_bekommt_die_grundausstattung(tmp_path):
     ergebnis = grundausstattung.lege_an(tmp_path)
     assert ergebnis.angelegt == ALLE and ergebnis.vorhanden == []
@@ -30,7 +37,7 @@ def test_leeres_projekt_bekommt_die_grundausstattung(tmp_path):
     assert "ausgabe/" in lies_text(tmp_path / ".gitignore")
 
 
-# [utest~test_vorhandene_dateien_bleiben_unveraendert~1->req~init-grundausstattung~1]
+# [utest~test_vorhandene_dateien_bleiben_unveraendert~1->req~init-grundausstattung~2]
 def test_vorhandene_dateien_bleiben_unveraendert(tmp_path):
     (tmp_path / "openspec").mkdir()
     (tmp_path / "nachweis.toml").write_text("# eigene Einstellungen\n", encoding="utf-8")
@@ -45,7 +52,7 @@ def test_vorhandene_dateien_bleiben_unveraendert(tmp_path):
     assert "rules:" in regeln and "Needs:" in regeln
 
 
-# [utest~test_projekt_ohne_software~1->req~init-grundausstattung~1]
+# [utest~test_projekt_ohne_software~1->req~init-grundausstattung~2]
 def test_projekt_ohne_software(tmp_path):
     ergebnis = grundausstattung.lege_an(tmp_path, ohne_code=True)
     assert "openspec/specs/beispiel/spec.md" in ergebnis.angelegt
@@ -101,7 +108,7 @@ def _regeln_ohne_schluesselpaar(text: str) -> list[str]:
     return falsch
 
 
-# [utest~test_openspec_regeln_sind_zeichenketten~1->req~init-grundausstattung~1]
+# [utest~test_openspec_regeln_sind_zeichenketten~1->req~init-grundausstattung~2]
 def test_openspec_regeln_sind_zeichenketten():
     for datei in (
         WURZEL / "src/nachweis/vorlagen/openspec-config.yaml.vorlage",
@@ -114,3 +121,193 @@ def test_openspec_regeln_sind_zeichenketten():
 def test_pruefung_der_regeln_erkennt_schluesselpaar():
     assert _regeln_ohne_schluesselpaar("rules:\n  specs:\n    - Zeile `Feld: wert` steht\n") == ["Zeile `Feld: wert` steht"]
     assert _regeln_ohne_schluesselpaar("rules:\n  specs:\n    - 'Zeile `Feld: wert` steht'\n") == []
+
+
+# [utest~test_init_nennt_openspec_als_naechsten_schritt~1->req~init-grundausstattung~2]
+def test_init_nennt_openspec_als_naechsten_schritt(tmp_path):
+    schritte = grundausstattung.lege_an(tmp_path).hinweise[-1]
+    befehl = next(z.strip() for z in schritte.splitlines() if "@fission-ai/openspec@" in z)
+    assert befehl.startswith(f"npx --yes @fission-ai/openspec@{ablauf.OPENSPEC_VERSION} init --tools ")
+    assert "--language" not in befehl and "--scope project" in befehl
+    assert "Ohne --language: Die Sprache steht schon in openspec/config.yaml" in schritte
+
+
+# ---------------------------------------------------------------- Anweisungen für KI-Assistenten (1.3.0)
+
+ALTER_ABSCHNITT = "<!-- nachweis:anfang 0.9.0 · alt -->\nalter Text\n<!-- nachweis:ende -->"
+ALTER_SKILL = '---\nname: nachweis\nmetadata:\n  version: "0.9.0"\n---\n\nalter Skill\n'
+
+
+def lege_alten_skill_an(wurzel: Path, text: str = ALTER_SKILL) -> None:
+    for ort in SKILLS:
+        (wurzel / ort).parent.mkdir(parents=True, exist_ok=True)
+        (wurzel / ort).write_bytes(text.encode("utf-8"))
+
+
+# [utest~test_leeres_projekt_bekommt_ki_anweisungen~1->req~ki-anweisungen~1]
+def test_leeres_projekt_bekommt_ki_anweisungen(tmp_path):
+    grundausstattung.lege_an(tmp_path)
+    assert "@AGENTS.md" in lies_text(tmp_path / "CLAUDE.md").splitlines()
+    agents = lies_text(tmp_path / "AGENTS.md")
+    assert agents.startswith(f"<!-- nachweis:anfang {__version__} ")
+    assert agents.rstrip("\n").endswith("<!-- nachweis:ende -->")
+    for ort in SKILLS:
+        assert lies_text(tmp_path / ort) == grundausstattung.skill()
+
+
+# [utest~test_abschnitt_nennt_pruefbefehle_und_grenzen~1->req~ki-anweisungen~1]
+def test_abschnitt_nennt_pruefbefehle_und_grenzen():
+    text = grundausstattung.agents_abschnitt()
+    assert "`python -m nachweis pruefen`" in text and "`python -m nachweis validiere`" in text
+    grenze = next(punkt for punkt in text.split("\n- ") if punkt.startswith("Nie anlegen oder ändern"))
+    assert "`nachweise/`" in grenze and "`freigaben/`" in grenze
+    assert "\n- Keine Tags setzen" in text
+
+
+# [utest~test_vorhandene_agents_md_ohne_abschnitt_bleibt_unveraendert~1->req~ki-anweisungen~1]
+def test_vorhandene_agents_md_ohne_abschnitt_bleibt_unveraendert(tmp_path):
+    (tmp_path / "AGENTS.md").write_bytes(b"# Eigene Regeln\n")
+    ergebnis = grundausstattung.lege_an(tmp_path)
+    assert (tmp_path / "AGENTS.md").read_bytes() == b"# Eigene Regeln\n"
+    assert "AGENTS.md" in ergebnis.vorhanden and ergebnis.aktualisiert == []
+    hinweis = next(h for h in ergebnis.hinweise if h.startswith("AGENTS.md"))
+    assert grundausstattung.agents_abschnitt().rstrip("\n") in hinweis
+
+
+# [utest~test_vorhandene_claude_md_bleibt_unveraendert~1->req~ki-anweisungen~1]
+def test_vorhandene_claude_md_bleibt_unveraendert(tmp_path):
+    (tmp_path / "CLAUDE.md").write_bytes(b"Eigene Anweisungen\n")
+    ergebnis = grundausstattung.lege_an(tmp_path)
+    assert (tmp_path / "CLAUDE.md").read_bytes() == b"Eigene Anweisungen\n"
+    assert "CLAUDE.md" in ergebnis.vorhanden
+    assert any(h.startswith("CLAUDE.md") and "@AGENTS.md" in h for h in ergebnis.hinweise)
+
+
+def test_claude_md_mit_einbindung_ohne_hinweis(tmp_path):
+    (tmp_path / "CLAUDE.md").write_bytes(b"# Projekt\n\n@AGENTS.md\n")
+    ergebnis = grundausstattung.lege_an(tmp_path)
+    assert not any(h.startswith("CLAUDE.md") for h in ergebnis.hinweise)
+
+
+def befehle_der_kommandozeile() -> list[str]:
+    unter = next(a for a in __main__.parser()._actions if isinstance(a, argparse._SubParsersAction))
+    return list(unter.choices)
+
+
+# [utest~test_skill_nennt_jeden_befehl~1->req~ki-skill-vollstaendig~1]
+def test_skill_nennt_jeden_befehl():
+    zeilen = [z for z in grundausstattung.skill().splitlines() if z.startswith("| `python -m nachweis ")]
+    befehle = befehle_der_kommandozeile()
+    assert "init" in befehle and "oft" in befehle
+    for befehl in befehle:
+        zeile = next((z for z in zeilen if z.split("`")[1].split()[3] == befehl), None)
+        assert zeile is not None, f"Befehl {befehl} fehlt im Skill"
+        assert len(zeile.split("|")[2].strip()) > 15, f"Zweck von {befehl} fehlt im Skill"
+
+
+# [utest~test_skill_beschreibt_die_ablaeufe~1->req~ki-skill-vollstaendig~1]
+def test_skill_beschreibt_die_ablaeufe():
+    assert re.findall(r"^### \d\. (.+)$", grundausstattung.skill(), re.MULTILINE) == [
+        "Anforderung anlegen",
+        "Umsetzen",
+        "Befunde der Prüfung beheben",
+        "Manuellen Nachweis vorbereiten",
+        "Freigabe",
+        "Abnahme",
+        "Bestehende Planung übernehmen",
+    ]
+
+
+def test_skill_kopf_traegt_name_und_version():
+    text = grundausstattung.skill()
+    assert text.startswith("---\nname: nachweis\n") and "{{" not in text
+    assert grundausstattung.skill_version(text) == grundausstattung.INSTALLIERT
+    assert f"@fission-ai/openspec@{ablauf.OPENSPEC_VERSION} " in text
+
+
+# [utest~test_aeltere_anweisungen_werden_ersetzt~1->req~ki-anweisungen-aktuell~1]
+def test_aeltere_anweisungen_werden_ersetzt(tmp_path):
+    vorher, nachher = "# Projekt\n\nEigene Regel.\n\n", "\n\n## Weiteres\n"
+    (tmp_path / "AGENTS.md").write_bytes((vorher + ALTER_ABSCHNITT + nachher).encode("utf-8"))
+    lege_alten_skill_an(tmp_path)
+
+    ergebnis = grundausstattung.lege_an(tmp_path)
+
+    assert ergebnis.aktualisiert == ["AGENTS.md", *SKILLS]
+    neu = (tmp_path / "AGENTS.md").read_bytes().decode("utf-8")
+    assert neu == vorher + grundausstattung.agents_abschnitt().rstrip("\n") + nachher
+    for ort in SKILLS:
+        assert lies_text(tmp_path / ort) == grundausstattung.skill()
+
+
+def test_zeilenenden_um_den_abschnitt_bleiben(tmp_path):
+    vorher, nachher = "# Projekt\r\n\r\n", "\r\nEnde\r\n"
+    (tmp_path / "AGENTS.md").write_bytes((vorher + ALTER_ABSCHNITT.replace("\n", "\r\n") + nachher).encode("utf-8"))
+    grundausstattung.lege_an(tmp_path)
+    neu = (tmp_path / "AGENTS.md").read_bytes().decode("utf-8")
+    assert neu.startswith(vorher) and neu.endswith(nachher) and "\n" not in neu.replace("\r\n", "")
+    assert f"nachweis:anfang {__version__}" in neu
+
+
+# [utest~test_anweisungen_gleicher_version_bleiben~1->req~ki-anweisungen-aktuell~1]
+def test_anweisungen_gleicher_version_bleiben(tmp_path):
+    grundausstattung.lege_an(tmp_path)
+    agents = tmp_path / "AGENTS.md"
+    agents.write_bytes(agents.read_bytes().replace(b"Keine Tags setzen", b"Vom Projekt ergaenzt. Keine Tags setzen"))
+    davor = {pfad: (tmp_path / pfad).read_bytes() for pfad in ALLE}
+
+    ergebnis = grundausstattung.lege_an(tmp_path)
+
+    assert ergebnis.angelegt == [] and ergebnis.aktualisiert == [] and ergebnis.vorhanden == ALLE
+    assert {pfad: (tmp_path / pfad).read_bytes() for pfad in ALLE} == davor
+    assert grundausstattung.veraltete_anweisungen(tmp_path) == []
+
+
+def test_neuere_anweisungen_bleiben(tmp_path):
+    (tmp_path / "AGENTS.md").write_bytes(ALTER_ABSCHNITT.replace("0.9.0", "99.0.0").encode("utf-8"))
+    lege_alten_skill_an(tmp_path, ALTER_SKILL.replace("0.9.0", "99.0.0"))
+    ergebnis = grundausstattung.lege_an(tmp_path)
+    assert ergebnis.aktualisiert == []
+    assert lies_text(tmp_path / "AGENTS.md") == ALTER_ABSCHNITT.replace("0.9.0", "99.0.0")
+    assert grundausstattung.veraltete_anweisungen(tmp_path) == []
+
+
+def test_abschnitt_ohne_endmarke_bleibt_unveraendert(tmp_path):
+    text = "<!-- nachweis:anfang 0.9.0 · alt -->\nvom Projekt geändert\n"
+    (tmp_path / "AGENTS.md").write_bytes(text.encode("utf-8"))
+    ergebnis = grundausstattung.lege_an(tmp_path)
+    assert lies_text(tmp_path / "AGENTS.md") == text and "AGENTS.md" in ergebnis.vorhanden
+    assert any("Endmarke" in h for h in ergebnis.hinweise)
+
+
+def test_skill_ohne_lesbare_version_bleibt_unveraendert(tmp_path):
+    lege_alten_skill_an(tmp_path, "Eigener Skill ohne Kopf\n")
+    ergebnis = grundausstattung.lege_an(tmp_path)
+    assert all(lies_text(tmp_path / ort) == "Eigener Skill ohne Kopf\n" for ort in SKILLS)
+    assert sum("nicht lesbar" in h for h in ergebnis.hinweise) == 2
+
+
+# [utest~test_angelegte_anweisungen_nennen_cc0~1->req~vorlagen-frei~1]
+def test_angelegte_anweisungen_nennen_cc0(tmp_path):
+    grundausstattung.lege_an(tmp_path)
+    for pfad in ("docs/konventionen.md", "AGENTS.md", *SKILLS):
+        assert "CC0-1.0" in lies_text(tmp_path / pfad), pfad
+
+
+# [utest~test_paket_enthaelt_den_lizenztext_cc0~1->req~vorlagen-frei~1]
+def test_paket_enthaelt_den_lizenztext_cc0():
+    text = (resources.files("nachweis") / "vorlagen" / "LICENSE").read_text(encoding="utf-8")
+    assert text.startswith("Creative Commons Legal Code\n\nCC0 1.0 Universal\n")
+    pyproject = tomllib.loads(lies_text(WURZEL / "pyproject.toml"))
+    assert pyproject["project"]["license"] == "Apache-2.0 AND CC0-1.0"
+    assert pyproject["project"]["license-files"] == ["LICENSE", "src/nachweis/vorlagen/LICENSE"]
+    assert "vorlagen/LICENSE" in pyproject["tool"]["setuptools"]["package-data"]["nachweis"]
+
+
+def test_bytes_ausserhalb_von_utf8_bleiben(tmp_path):
+    vorher = "# Règles\n".encode("cp1252")  # kein UTF-8
+    (tmp_path / "AGENTS.md").write_bytes(vorher + ALTER_ABSCHNITT.encode("utf-8") + b"\n")
+    assert grundausstattung.veraltete_anweisungen(tmp_path) != []
+    grundausstattung.lege_an(tmp_path)
+    neu = (tmp_path / "AGENTS.md").read_bytes()
+    assert neu.startswith(vorher) and f"nachweis:anfang {__version__}".encode() in neu

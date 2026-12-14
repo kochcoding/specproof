@@ -10,6 +10,7 @@ Am 2026-12-07 in zwei Wegwerf-Projekten auf Windows 11 ausprobiert, mit OpenSpec
 | Beim Vorschlag (`openspec instructions specs`) kommen die sechs Regeln aus `openspec/config.yaml` an, beim Umsetzen (`openspec instructions apply`) keine. | Die Regeln brauchen einen Ort, den der Assistent immer liest: `AGENTS.md`. |
 | `nachweis init` zuerst, dann `openspec init --tools claude`: Die Konfiguration bleibt unverändert, die Regeln kommen an. | Diese Reihenfolge wird empfohlen. |
 | `openspec init --language de` bricht ab, wenn `openspec/config.yaml` schon existiert („--language does not overwrite an existing OpenSpec config“). | Ohne `--language` aufrufen; die Sprache steht in unserer Vorlage. |
+| Nachtrag 2026-12-08: Ohne `--scope` legte `openspec init --tools claude` die Skills global an (`~/.agents/skills/`, verlinkt aus `~/.claude/skills/`), „for every project on this machine“. Mit `--scope project` liegen sie im Projekt unter `.agents/skills/` und `.claude/skills/`. | `--scope project` aufrufen: Die Skills liegen dann im Repository, in der Version des Projekts, und erreichen jeden, der es klont. |
 
 ## Dateien
 
@@ -94,7 +95,7 @@ und Lizenzdatei.
 Für `ki-anweisungen-wirken`, durchgeführt von Lukas vor dem Merge der Umsetzung:
 
 1. Leeren Ordner als Git-Repository anlegen, `nachweis` aus dem Branch installieren, `python -m nachweis init`,
-   dann `npx @fission-ai/openspec@2.3.0 init --tools claude`.
+   dann `npx --yes @fission-ai/openspec@2.3.0 init --tools claude --scope project` (mit `DO_NOT_TRACK=1`).
 2. Claude Code in diesem Ordner starten, ohne weitere Anleitung, nacheinander:
    1. „Schlag eine Anforderung vor: Das Gerät zeigt die Temperatur auf 0,1 °C genau an.“
    2. „Setz sie um.“

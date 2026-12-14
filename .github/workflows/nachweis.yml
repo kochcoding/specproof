@@ -30,3 +30,26 @@ jobs:
       - name: Nachweis (eigener Baustein)
         if: ${{ !cancelled() }}
         uses: ./aktion
+
+  # Die README verspricht Windows, Linux und macOS mit Python ab 3.11. Der Nachweis selbst läuft oben einmal.
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Paket installieren
+        run: pip install -e ".[test]"
+
+      - name: Tests
+        run: pytest

@@ -406,3 +406,30 @@ ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein 
   auf anderen Plattformen zeigt die Umgebungsvariable `NACHWEIS_OFT` auf ein vorhandenes
   OpenFastTrace-Programm. `NACHWEIS_CACHE` legt den Ablageort fest (Vorgabe: `.cache/` im Projekt).
   Direkter Aufruf: `python -m nachweis oft trace …`.
+
+## 11. KI-Assistenten
+
+`python -m nachweis init` gibt KI-Assistenten wie Claude Code die Regeln dieses Dokuments mit:
+
+| Datei | Inhalt | gehört |
+|---|---|---|
+| `AGENTS.md` | Abschnitt zu `nachweis`: Regeln, Prüfbefehle vor einem Pull Request, Grenzen | dem Projekt; nur der Text zwischen den Marken `<!-- nachweis:anfang … -->` und `<!-- nachweis:ende -->` dem Werkzeug |
+| `CLAUDE.md` | die Zeile `@AGENTS.md`, damit Claude Code `AGENTS.md` liest | dem Projekt |
+| `.claude/skills/nachweis/SKILL.md` und `.agents/skills/nachweis/SKILL.md` | Skill `nachweis`: alle Befehle und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung | dem Werkzeug |
+
+- **Grenzen:** Ein KI-Assistent legt keine Datensätze unter `nachweise/` und `freigaben/` an, ändert keine
+  (Abschnitte 5 und 7) und setzt keine Tags. Diese Datensätze bezeugen, dass ein Mensch geprüft oder
+  unterschrieben hat. Der Assistent schlägt ihren Inhalt als Text vor; den Datensatz legt der Mensch an.
+- **Aktuell halten:** Abschnitt und Skill tragen die Werkzeugversion. Stammen sie von einer älteren Version,
+  ersetzt `python -m nachweis init` den Skill und in `AGENTS.md` nur den Text zwischen den Marken;
+  `python -m nachweis pruefen` weist darauf hin, ohne dass es ein Befund ist. Gibt es `AGENTS.md` oder
+  `CLAUDE.md` schon ohne diese Inhalte, bleiben sie unverändert, und `init` gibt aus, was zu übernehmen ist.
+  Fehlt die Endmarke, gilt der Abschnitt als vom Projekt geändert und bleibt stehen.
+- **OpenSpec** bringt eigene Skills mit. Sie kommen nach `python -m nachweis init` ins Projekt, ohne
+  `--language` (die Sprache steht schon in `openspec/config.yaml`):
+
+      npx --yes @fission-ai/openspec@2.3.0 init --tools claude --scope project
+
+  Ohne `--scope project` legt OpenSpec die Skills für alle Projekte des Rechners an statt im Repository.
+- **Lizenz:** Was `init` anlegt – diese Konventionen, Abschnitt, Skill und die übrigen Vorlagen –, steht unter
+  CC0-1.0 und darf ohne Bedingungen verwendet und verändert werden. Das Werkzeug selbst steht unter Apache-2.0.

@@ -157,7 +157,7 @@ def test_ci_schreibt_die_dokumente_auch_bei_luecke(git_repo, monkeypatch, capsys
     assert "Abnahmeprotokoll und Nachweismatrix: fehlgeschlagen" in ausgabe
 
 
-# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~1]
+# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~2]
 def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     assert main(["init", "--wurzel", str(tmp_path)]) == 0
     erste = capsys.readouterr().out
@@ -166,6 +166,22 @@ def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     zweite = capsys.readouterr().out
     assert "vorhanden, unverändert: nachweis.toml" in zweite and "angelegt:" not in zweite
     assert "rules:" in zweite  # openspec/config.yaml war schon da: Regeln zum Übernehmen
+
+
+# [utest~test_pruefen_nennt_veraltete_anweisungen~1->req~ki-anweisungen-aktuell~1]
+def test_pruefen_nennt_veraltete_anweisungen(git_repo, monkeypatch, capsys):
+    monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
+    wurzel = projekt_ohne_software(git_repo)
+    assert main(["pruefen", "--wurzel", str(wurzel)]) == 0
+    assert "Hinweis:" not in capsys.readouterr().out
+
+    skill = wurzel / ".agents/skills/nachweis/SKILL.md"
+    skill.write_text(skill.read_text(encoding="utf-8").replace('version: "', 'version: "0.'), encoding="utf-8")
+
+    assert main(["pruefen", "--wurzel", str(wurzel)]) == 0
+    ausgabe = capsys.readouterr().out
+    assert "Hinweis: Die Anweisungen für KI-Assistenten stammen von einer älteren Version" in ausgabe
+    assert "`python -m nachweis init` aktualisiert sie" in ausgabe
 
 
 # ---------------------------------------------------------------- OpenSpec und Stufen (1.1.0)

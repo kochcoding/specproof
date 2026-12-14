@@ -3,6 +3,26 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.3.0 – 2026-12-14
+
+- **Anweisungen für KI-Assistenten:** `python -m nachweis init` legt eine `AGENTS.md` mit einem Abschnitt zu
+  `nachweis` an, eine `CLAUDE.md` mit `@AGENTS.md` und den Skill `nachweis` unter `.claude/skills/` und
+  `.agents/skills/`. Der Abschnitt nennt Regeln und Prüfbefehle und verbietet, Nachweis- und
+  Freigabedatensätze anzulegen oder Tags zu setzen. Der Skill erklärt jeden Befehl und sieben Abläufe, auch die
+  Übernahme einer bestehenden Planung; ein Test hält ihn mit der Kommandozeile gleich. Vorhandene `AGENTS.md`
+  und `CLAUDE.md` bleiben unverändert, die Ausgabe nennt, was zu übernehmen ist.
+- **Anweisungen bleiben aktuell:** Abschnitt und Skill tragen die Version. Stammen sie von einer älteren, ersetzt
+  `init` den Skill und in `AGENTS.md` nur den Text zwischen den Marken; `pruefen` gibt einen Hinweis aus, ohne
+  dass sich das Ergebnis ändert. Konventionen mit neuem Abschnitt 11.
+- **Reihenfolge:** erst `python -m nachweis init`, dann
+  `npx --yes @fission-ai/openspec@2.3.0 init --tools claude --scope project`, ohne `--language`. So steht es in
+  README, Konventionen und der Ausgabe von `init`. Ohne `--scope project` legt OpenSpec seine Skills global auf
+  dem Rechner an.
+- **Lizenz der Vorlagen:** Was `init` anlegt, steht unter CC0-1.0; das Paket enthält den Lizenztext und nennt
+  `Apache-2.0 AND CC0-1.0`. Das Werkzeug bleibt Apache-2.0.
+- **CI auf drei Systemen:** Tests unter Linux, Windows und macOS mit Python 3.11 und 3.13.
+- **Erprobte Größe:** 500 Anforderungen in rund 3 Sekunden, 2000 in rund 6 (README, Abschnitt Installation).
+
 ## 1.2.1 – 2026-12-07
 
 - **Spalte Mutation gekürzt:** je Anforderung höchstens fünf nicht erkannte Mutanten – zuerst die von keinem Test
