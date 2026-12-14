@@ -3,7 +3,7 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
-## 1.3.0 – 2026-12-08
+## 1.3.0 – 2026-12-14
 
 - **Anweisungen für KI-Assistenten:** `python -m nachweis init` legt eine `AGENTS.md` mit einem Abschnitt zu
   `nachweis` an, eine `CLAUDE.md` mit `@AGENTS.md` und den Skill `nachweis` unter `.claude/skills/` und
