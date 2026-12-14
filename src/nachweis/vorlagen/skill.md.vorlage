@@ -163,7 +163,8 @@ einem Zug.
 
 ## Befehle
 
-Jeder Befehl nimmt `--wurzel PFAD` (Vorgabe: aktueller Ordner); `--help` nennt alle Optionen.
+Jeder Befehl außer `sichte` und `oft` nimmt `--wurzel PFAD` (Vorgabe: aktueller Ordner); `--help` nennt alle
+Optionen.
 
 | Aufruf | Zweck |
 |---|---|
@@ -176,11 +177,12 @@ Jeder Befehl nimmt `--wurzel PFAD` (Vorgabe: aktueller Ordner); `--help` nennt a
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND [--bis STAND]` | Änderungsprotokoll zwischen zwei Git-Ständen |
 | `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs als Vermerk ablegen |
+| `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben in fester Reihenfolge ausgeben |
 | `python -m nachweis init [--ohne-code]` | Grundausstattung anlegen; aktualisiert diesen Skill und den Abschnitt in `AGENTS.md` |
 | `python -m nachweis oft …` | OpenFastTrace in der festgelegten Version direkt aufrufen |
 
-Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`), 2 Werkzeug- oder
-Eingabefehler. Die Prüfung braucht die volle Git-Historie mit Tags, `validiere` braucht Node.js. Die Ergebnisse
+Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`, bei `sichte`: Prüfsumme
+passt nicht), 2 Werkzeug- oder Eingabefehler. Die Prüfung braucht die volle Git-Historie mit Tags, `validiere` braucht Node.js. Die Ergebnisse
 landen in `ausgabe/` (nicht eingecheckt).
 
 ## Die Matrix lesen

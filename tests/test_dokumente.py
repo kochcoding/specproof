@@ -102,7 +102,7 @@ def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
         antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": ""}
         return subprocess.CompletedProcess(args, 0, antworten[args[0]], "")
 
-    m, gruende, (protokoll, html, csv) = generator.abnahme(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
+    m, gruende, (protokoll, html, csv, *_) = generator.abnahme(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
     assert m.anzahl()[matrix.ERFUELLT] == 1
     for datei in (protokoll, html):
         assert "abc123def456" in text(datei) and m.stand.zeitpunkt in text(datei)

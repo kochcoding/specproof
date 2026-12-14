@@ -270,8 +270,8 @@ aber vor der nächsten Freigabe bewusst ansehen. Zeilenumbrüche und Leerzeichen
 
     python -m nachweis abnahme [--baseline baseline/1.0] [--streng]
 
-Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix – beide nennen denselben
-Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene Anforderung als
+Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix und das Prüfzeugnis (unten) –
+alle nennen denselben Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene Anforderung als
 offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die Anzahl der
 nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich / unwesentlich,
 Frist), die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
@@ -300,6 +300,67 @@ Projektangaben für die Dokumente stehen in `nachweis.toml`:
     freigaben     = "freigaben"   # Ordner der Freigabedatensätze (Vorgabe)
 
 Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
+
+### Prüfzeugnis
+
+`python -m nachweis abnahme` schreibt im selben Lauf das **Prüfzeugnis** eines Stands in zwei Formen: einen
+maschinenlesbaren Bericht `ausgabe/pruefzeugnis.json` für Werkzeuge und KI-Assistenten und
+`ausgabe/pruefzeugnis.pdf` für Menschen. Beide nennen denselben Stand wie Abnahmeprotokoll und Matrix. Das
+Prüfzeugnis ist ein eigenes Dokument: Es bezeugt, was ein Release belegt hat – Stand, Ergebnis und je
+Anforderung die Belege –, ohne Szenarien und ohne Unterschriftsfelder. Es enthält alle Anforderungen, interne
+sind als intern gekennzeichnet; den Auszug für Kunden liefert weiterhin `export --ohne-intern`.
+
+    python -m nachweis sichte ausgabe/pruefzeugnis.json
+
+prüft einen Bericht und gibt seine Angaben in fester Reihenfolge aus: Projekt, Werkzeug- und Formatversion,
+Prüfsumme, Stand, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen, begründete
+Abweichungen und Hinweise. Rückgabewert 0: Prüfsumme passt; 1: passt nicht – die Angaben folgen trotzdem; 2: die
+Datei fehlt, ist kein JSON, ein Pflichtfeld fehlt oder die Formatversion ist neuer als die, die das Werkzeug
+kennt.
+
+**Bericht `pruefzeugnis.json`:** UTF-8, Schlüssel sortiert, zwei Leerzeichen Einzug. Jedes Feld ist Pflicht.
+
+| Feld | Inhalt |
+|---|---|
+| `format` | Formatversion, Zahl, heute 1. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. |
+| `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
+| `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
+| `stand.baseline` | Name der Baseline oder „keine Baseline“ |
+| `stand.commit` | Commit, 12 Zeichen |
+| `stand.zeitpunkt` | Zeitpunkt des Laufs, ISO 8601 mit Zeitzone |
+| `stand.entwurf` | `true`, wenn es einen Vorbehalt gibt – derselbe Fall wie der Vermerk „Entwurf – nicht abnahmefähig“ |
+| `stand.vorbehalte` | die Gründe als Sätze, wie im Abnahmeprotokoll; leer bei abnahmefähigem Stand |
+| `zusammenfassung.anzahl` | Zahl der Anforderungen |
+| `zusammenfassung.erfuellt`, `.nicht_erfuellt`, `.nicht_geprueft`, `.begruendet`, `.optional` | Zahl je Ergebnis |
+| `anforderungen` | Liste, sortiert nach Kennung |
+| `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~alarm` |
+| `anforderungen[].revision` | Revision, Zahl |
+| `anforderungen[].titel` | Überschrift der Anforderung |
+| `anforderungen[].stufe` | `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY` |
+| `anforderungen[].intern` | `true` bei `Sichtbarkeit: intern` |
+| `anforderungen[].ergebnis` | `erfüllt`, `nicht erfüllt`, `nicht geprüft`, `begründet nicht umgesetzt` oder `optional` |
+| `anforderungen[].belege` | Liste der Belege, wie in der Matrix; ohne Verlauf |
+| `….belege[].art` | `utest`, `itest`, `negtest`, `insp`, `meas`, `demo` oder `anal` |
+| `….belege[].name` | Testname oder Datei des Nachweisdatensatzes |
+| `….belege[].ergebnis` | `bestanden`, `nicht bestanden`, `kein Ergebnis`, `übersprungen`, `veraltet`, `mehrdeutig` oder `nicht umsetzbar` |
+| `….belege[].version`, `.datum` | geprüfte Version und Datum: aus dem Nachweisdatensatz; bei einem Test mit Ergebnis der Commit und das Datum des Testlaufs, wie in der Matrix |
+| `….belege[].pruefer`, `.begruendung` | aus dem Nachweisdatensatz; leer bei Tests |
+| `hinweise` | Hinweise der Matrix als Sätze |
+| `pruefsumme` | `sha256:` und 64 Hexadezimalzeichen |
+
+**Prüfsumme:** SHA-256 über den Bericht ohne das Feld `pruefsumme`, in kanonischer Form – Schlüssel sortiert,
+ohne Leerraum, UTF-8. Gerechnet wird über den Inhalt, nicht über die Datei: Ein anders eingerückter oder anders
+sortierter Bericht behält seine Prüfsumme, jeder geänderte Wert ändert sie. Nachrechnen ohne `nachweis`, im Ordner
+des Berichts:
+
+    import hashlib, json
+    bericht = json.load(open("pruefzeugnis.json", encoding="utf-8")); angegeben = bericht.pop("pruefsumme")
+    kanonisch = json.dumps(bericht, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    print("passt" if angegeben == "sha256:" + hashlib.sha256(kanonisch).hexdigest() else "passt nicht")
+
+Die Prüfsumme ist **keine Signatur**: Wer den Bericht ändert, kann sie neu rechnen. Gegen eine absichtliche
+Fälschung schützen das Release, das nur die Pflegenden ändern können, und der Wert, den ein Systemrepository in
+seine Stückliste übernimmt (Abschnitt 12).
 
 ## 9. Mutationstests
 

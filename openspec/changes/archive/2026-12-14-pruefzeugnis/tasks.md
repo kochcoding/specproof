@@ -16,10 +16,10 @@ abhaken.
 
 ## 1. Maschinenlesbarer Bericht (#29)
 
-- [ ] 1.1 Modul `src/nachweis/pruefzeugnis.py`: Bericht aus Matrix, Projekt, Vorbehalten und Werkzeugversion nach design.md, Prüfsumme, Schreiben; `generator.abnahme` schreibt `pruefzeugnis.json` – Tests für `req~pruefzeugnis-bericht~1` und das Szenario „Nur anders formatiert“ von `req~pruefzeugnis-pruefsumme~1`
-- [ ] 1.2 Tabelle der Felder und Verfahren der Prüfsumme in den Konventionen, Abschnitt 8, in `docs/konventionen.md` und `src/nachweis/vorlagen/konventionen.md.vorlage` (byte-gleich); Test, der die Feldnamen aus `docs/konventionen.md` liest und mit einem erzeugten Bericht vergleicht – Tests für `req~pruefzeugnis-format~1`
-- [ ] 1.3 Befehl `python -m nachweis sichte DATEI` in `__main__.py` mit der Ausgabe und den Rückgabewerten aus design.md – Tests für `req~pruefzeugnis-sichten~1` und die übrigen Szenarien von `req~pruefzeugnis-pruefsumme~1`
-- [ ] 1.4 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
+- [x] 1.1 Modul `src/nachweis/pruefzeugnis.py`: Bericht aus Matrix, Projekt, Vorbehalten und Werkzeugversion nach design.md, Prüfsumme, Schreiben; `generator.abnahme` schreibt `pruefzeugnis.json` – Tests für `req~pruefzeugnis-bericht~1` und das Szenario „Nur anders formatiert“ von `req~pruefzeugnis-pruefsumme~1`
+- [x] 1.2 Tabelle der Felder und Verfahren der Prüfsumme in den Konventionen, Abschnitt 8, in `docs/konventionen.md` und `src/nachweis/vorlagen/konventionen.md.vorlage` (byte-gleich); Test, der die Feldnamen aus `docs/konventionen.md` liest und mit einem erzeugten Bericht vergleicht – Tests für `req~pruefzeugnis-format~1`
+- [x] 1.3 Befehl `python -m nachweis sichte DATEI` in `__main__.py` mit der Ausgabe und den Rückgabewerten aus design.md – Tests für `req~pruefzeugnis-sichten~1` und die übrigen Szenarien von `req~pruefzeugnis-pruefsumme~1`
+- [x] 1.4 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
 
 ## 2. PDF (#28)
 
