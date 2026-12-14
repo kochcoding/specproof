@@ -6,8 +6,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import (
-    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, mutation, oft, pruefung,
-    pruefzeugnis, staende, stand,
+    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, mutation, oft, pdf,
+    pruefung, pruefzeugnis, staende, stand,
 )
 
 
@@ -129,6 +129,7 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
 
 # [impl->req~abnahmeprotokoll~1]
 # [impl->req~pruefzeugnis-bericht~1]
+# [impl->req~pruefzeugnis-pdf~1]
 def abnahme(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,
@@ -145,7 +146,8 @@ def abnahme(
     protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / "abnahmeprotokoll.html", html_datei.name)
     daten = pruefzeugnis.bericht(m, konfig.projekt, gruende, __version__)
     bericht_datei = pruefzeugnis.schreibe(daten, ordner / pruefzeugnis.DATEI)
-    return m, gruende, [protokoll, html_datei, csv_datei, bericht_datei]
+    pdf_datei = pdf.schreibe(daten, ordner / pdf.DATEI)
+    return m, gruende, [protokoll, html_datei, csv_datei, pdf_datei, bericht_datei]
 
 
 # [impl->req~export~1]

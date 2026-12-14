@@ -210,6 +210,9 @@ def _oft(rest: list[str]) -> int:
     return subprocess.run([str(programm), *rest]).returncode
 
 
+ABNAHME_SCHRITT = "Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis"
+
+
 def _ci(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     meldung = ablauf.pruefe_klon(stand.git_lauf(wurzel))
@@ -226,7 +229,7 @@ def _ci(argumente: argparse.Namespace) -> int:
         [
             ablauf.Schritt("OpenSpec validieren", lambda: ablauf.validiere_openspec(wurzel)),
             ablauf.Schritt("Nachweiskette prüfen", lambda: _pruefen(pruefen)),
-            ablauf.Schritt("Abnahmeprotokoll und Nachweismatrix", lambda: _abnahme(abnahme)),
+            ablauf.Schritt(ABNAHME_SCHRITT, lambda: _abnahme(abnahme)),
         ],
         FEHLER,
     )
@@ -344,7 +347,9 @@ def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m nachweis", description="Prüft die Nachweiskette eines Projekts.")
     parser.add_argument("--version", action="version", version=f"nachweis {__version__}")
     unter = parser.add_subparsers(dest="befehl", required=True)
-    c = unter.add_parser("ci", help="fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll")
+    c = unter.add_parser(
+        "ci", help="fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll, Matrix und Prüfzeugnis"
+    )
     c.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     c.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     c.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
@@ -372,7 +377,7 @@ def parser() -> argparse.ArgumentParser:
     m.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     m.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
-    a = unter.add_parser("abnahme", help="Abnahmeprotokoll und Nachweismatrix aus einem Lauf erzeugen")
+    a = unter.add_parser("abnahme", help="Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis (PDF und Bericht) aus einem Lauf")
     a.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     a.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     a.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")

@@ -318,6 +318,15 @@ Abweichungen und Hinweise. Rückgabewert 0: Prüfsumme passt; 1: passt nicht –
 Datei fehlt, ist kein JSON, ein Pflichtfeld fehlt oder die Formatversion ist neuer als die, die das Werkzeug
 kennt.
 
+**PDF `pruefzeugnis.pdf`:** A4, Schrift Vera eingebettet. Das Deckblatt nennt Projekt, Auftraggeber,
+Auftragnehmer, Baseline, Commit, Zeitpunkt, ob der Stand abnahmefähig ist, die Werkzeugversion und die Prüfsumme
+des Berichts aus demselben Lauf; so gehören PDF und Bericht erkennbar zusammen. Bei Vorbehalten steht darauf der
+Kasten „Entwurf – nicht abnahmefähig“ mit den Gründen, Wortlaut wie im Abnahmeprotokoll. Es folgen die
+Zusammenfassung, die offenen Punkte, die begründeten Abweichungen, je Anforderung Verbindlichkeit, Ergebnis und
+Belege (Art, Name, Ergebnis, Version, Datum, Prüfer) und die Hinweise. Die Fußzeile jeder Seite nennt Projekt,
+Commit und Seite, bei Vorbehalten davor „Entwurf“ – so geht keine einzelne Seite als abnahmefähig durch. Zeichen,
+die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
+
 **Bericht `pruefzeugnis.json`:** UTF-8, Schlüssel sortiert, zwei Leerzeichen Einzug. Jedes Feld ist Pflicht.
 
 | Feld | Inhalt |

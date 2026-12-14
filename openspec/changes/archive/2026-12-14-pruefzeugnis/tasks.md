@@ -23,12 +23,12 @@ abhaken.
 
 ## 2. PDF (#28)
 
-- [ ] 2.1 `pyproject.toml`: `dependencies = ["reportlab>=5.1,<6"]`, `pypdf` bei `[test]` (ADR 0003)
-- [ ] 2.2 Modul `src/nachweis/pdf.py` nach design.md; `generator.abnahme` schreibt `pruefzeugnis.pdf` aus derselben Matrix und mit der Prüfsumme des Berichts – Tests für `req~pruefzeugnis-pdf~1`, den Entwurfsvermerk mit Gegenprobe ohne Vorbehalt im selben Test, Text per pypdf
-- [ ] 2.3 Tabelle der Ersatzzeichen; Test, dass jedes Zeichen der Spezifikationen dieses Repositorys und des Beispiels nach der Ersetzung in Vera darstellbar ist (ADR 0003, Punkt 2)
-- [ ] 2.4 `ci`: dritter Schritt heißt „Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis“; Verweise `req~ci-ablauf~1` auf `~2` heben (`src/nachweis/ablauf.py`, `tests/test_ablauf.py`) – Tests für die Szenarien von `req~ci-ablauf~2`
+- [x] 2.1 `pyproject.toml`: `dependencies = ["reportlab>=5.1,<6"]`, `pypdf` bei `[test]` (ADR 0003)
+- [x] 2.2 Modul `src/nachweis/pdf.py` nach design.md; `generator.abnahme` schreibt `pruefzeugnis.pdf` aus derselben Matrix und mit der Prüfsumme des Berichts – Tests für `req~pruefzeugnis-pdf~1`, den Entwurfsvermerk mit Gegenprobe ohne Vorbehalt im selben Test, Text per pypdf
+- [x] 2.3 Tabelle der Ersatzzeichen; Test, dass jedes Zeichen der Spezifikationen dieses Repositorys und des Beispiels nach der Ersetzung in Vera darstellbar ist (ADR 0003, Punkt 2)
+- [x] 2.4 `ci`: dritter Schritt heißt „Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis“; Verweise `req~ci-ablauf~1` auf `~2` heben (`src/nachweis/ablauf.py`, `tests/test_ablauf.py`) – Tests für die Szenarien von `req~ci-ablauf~2`
 - [ ] 2.5 Im PR-Text unter „Nachweise durch einen Menschen“ die Prüfanweisung für `req~pruefzeugnis-lesbar~1` aus design.md und der Weg zur PDF: Artefakt `nachweis-berichte` des PR-Laufs, verlinkt
-- [ ] 2.6 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe außer `req~pruefzeugnis-lesbar~1` (Nachweis durch einen Menschen)
+- [x] 2.6 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe außer `req~pruefzeugnis-lesbar~1` (Nachweis durch einen Menschen)
 
 ## 3. Prüfzeugnis am Release (#30)
 
