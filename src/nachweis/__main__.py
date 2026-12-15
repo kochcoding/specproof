@@ -317,7 +317,7 @@ def _mutation(argumente: argparse.Namespace) -> int:
     return 0
 
 
-# [impl->req~pruefzeugnis-sichten~1]
+# [impl->req~pruefzeugnis-sichten~2]
 # [impl->req~pruefzeugnis-pruefsumme~1]
 def _sichte(argumente: argparse.Namespace) -> int:
     sichtung = pruefzeugnis.sichte(pruefzeugnis.lies(Path(argumente.datei)))

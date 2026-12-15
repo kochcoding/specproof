@@ -204,3 +204,29 @@ def test_keine_freie_nummer_mehr(tmp_path, capsys):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~SEC-9999~1", "A"))
     rueckgabe, _, fehler = kennung(wurzel, "SEC", capsys=capsys)
     assert rueckgabe == 2 and "9999 ist schon vergeben" in fehler
+
+
+# --- Bereich in der Matrix -----------------------------------------------------------------------------------------
+
+
+# [utest~test_bereich_aus_nachweis_toml_in_der_matrix~1->req~matrix-ausgabe~4]
+def test_bereich_aus_nachweis_toml_in_der_matrix(tmp_path):
+    from nachweis import generator, matrix
+    from nachweis.stand import Stand
+
+    def m() -> matrix.Matrix:
+        return matrix.Matrix(
+            Stand("keine Baseline", "abc123def456", "t", False),
+            [
+                matrix.Zeile("req~SEC-0001", "1", "A", ("Test",), (), matrix.NICHT_GEPRUEFT),
+                matrix.Zeile("req~alarm", "1", "B", ("Test",), (), matrix.NICHT_GEPRUEFT),
+            ],
+        )
+
+    (tmp_path / "nachweis.toml").write_text(LEGENDE, encoding="utf-8")
+    mit = generator._mit_bereich(m(), pruefung.lies_konfiguration(tmp_path))
+    assert mit.mit_bereich and [z.bereich for z in mit.zeilen] == ["Security", ""]
+
+    (tmp_path / "nachweis.toml").write_text('[projekt]\nname = "x"\n', encoding="utf-8")
+    ohne = generator._mit_bereich(m(), pruefung.lies_konfiguration(tmp_path))
+    assert not ohne.mit_bereich and [z.bereich for z in ohne.zeilen] == ["", ""]

@@ -206,7 +206,9 @@ def _abweichungen(daten: dict) -> list:
 def _anforderungen(daten: dict) -> list:
     teile: list = [_p("Anforderungen im Einzelnen", H2)]
     for a in daten["anforderungen"]:
-        angaben = [f"Verbindlichkeit: {a['stufe']}"] + (["intern"] if a["intern"] else []) + [f"Ergebnis: {a['ergebnis']}"]
+        # Bereich nur mit Legende; ein Bericht der Formatversion 1 hat das Feld nicht.
+        angaben = [f"Bereich: {a['bereich']}"] if a.get("bereich") else []
+        angaben += [f"Verbindlichkeit: {a['stufe']}"] + (["intern"] if a["intern"] else []) + [f"Ergebnis: {a['ergebnis']}"]
         block: list = [_p(f"{_kennung(a)} – {a['titel']}", H3), _p(" · ".join(angaben))]
         if a["belege"]:
             zeilen = [
@@ -259,7 +261,7 @@ def _leinwand(fusszeile: str, entwurf: bool) -> type[Canvas]:
     return Leinwand
 
 
-# [impl->req~pruefzeugnis-pdf~1]
+# [impl->req~pruefzeugnis-pdf~2]
 def schreibe(daten: dict, datei: Path) -> Path:
     """Schreibt die PDF aus einem Bericht (``pruefzeugnis.bericht``)."""
     _schriften()

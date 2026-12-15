@@ -29,7 +29,7 @@ def lies_csv(datei):
         return list(csv.reader(f, delimiter=";"))
 
 
-# [utest~test_html_und_csv_mit_denselben_zeilen~1->req~matrix-ausgabe~3]
+# [utest~test_html_und_csv_mit_denselben_zeilen~1->req~matrix-ausgabe~4]
 def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     m = beispiel()
     ausgabe.schreibe_html(m, tmp_path / "m.html")
@@ -39,7 +39,7 @@ def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     assert [z[0] for z in zeilen[1:]] == ["req~alarm", "req~messung", "req~export"]
     assert zeilen[1] == [
         "req~alarm", "2", "Alarm über 28 °C", "Test", "Test: test_alarm – bestanden", "abc123def456", "2026-12-04", "erfüllt",
-        "MUST", "", "",
+        "MUST", "", "", "",
     ]
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
     for kennung in ("req~alarm", "req~messung", "req~export"):
@@ -47,7 +47,7 @@ def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     assert "Messung: mp-01.toml – nicht bestanden (M. Muster)" in text
 
 
-# [utest~test_csv_oeffnet_in_excel~1->req~matrix-ausgabe~3]
+# [utest~test_csv_oeffnet_in_excel~1->req~matrix-ausgabe~4]
 def test_csv_oeffnet_in_excel(tmp_path):
     ausgabe.schreibe_csv(beispiel(), tmp_path / "m.csv")
     roh = (tmp_path / "m.csv").read_bytes()
@@ -55,7 +55,7 @@ def test_csv_oeffnet_in_excel(tmp_path):
     assert b";" in roh.splitlines()[0]
 
 
-# [utest~test_zusammenfassung_oben~1->req~matrix-ausgabe~3]
+# [utest~test_zusammenfassung_oben~1->req~matrix-ausgabe~4]
 def test_zusammenfassung_oben(tmp_path):
     ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -120,18 +120,18 @@ def mit_stufen() -> matrix.Matrix:
     return m
 
 
-# [utest~test_bisherige_spalten_bleiben_vorn~1->req~matrix-ausgabe~3]
+# [utest~test_bisherige_spalten_bleiben_vorn~1->req~matrix-ausgabe~4]
 def test_bisherige_spalten_bleiben_vorn(tmp_path):
     ausgabe.schreibe_csv(mit_stufen(), tmp_path / "m.csv")
     kopf, *zeilen = lies_csv(tmp_path / "m.csv")
-    assert kopf[:8] == SPALTEN_1_0 and kopf[8:10] == ["Verbindlichkeit", "Verlauf"] and kopf[10:] == ["Mutation"]
+    assert kopf[:8] == SPALTEN_1_0 and kopf[8:10] == ["Verbindlichkeit", "Verlauf"] and kopf[10:] == ["Mutation", "Bereich"]
     nach_kennung = {z[0]: z for z in zeilen}
     assert nach_kennung["req~iphone"][7:9] == ["begründet nicht umgesetzt", "SHOULD"]
     assert "Funktion X fehlt" in nach_kennung["req~iphone"][4]
     assert nach_kennung["req~genau"][9] == "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden"
 
 
-# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~matrix-ausgabe~3]
+# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~matrix-ausgabe~4]
 def test_zusammenfassung_mit_allen_fuenf_ergebnissen(tmp_path):
     ausgabe.schreibe_html(mit_stufen(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -139,3 +139,38 @@ def test_zusammenfassung_mit_allen_fuenf_ergebnissen(tmp_path):
     for teil in ("2 erfüllt", "1 nicht erfüllt", "1 nicht geprüft", "1 begründet nicht umgesetzt", "1 optional"):
         assert teil in summe
     assert "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden" in text
+
+
+# ---------------------------------------------------------------- Bereich (1.5.0)
+
+
+def mit_bereich() -> matrix.Matrix:
+    m = beispiel()
+    m.mit_bereich = True
+    m.zeilen = [
+        matrix.Zeile("req~SEC-0001", "1", "Anmeldung", ("Test",), (), matrix.NICHT_GEPRUEFT, bereich="Security"),
+        matrix.Zeile("req~SAF-0001", "2", "Alarm", ("Test",), (), matrix.NICHT_GEPRUEFT, bereich="Safety"),
+    ]
+    return m
+
+
+# [utest~test_bereich_aus_der_legende_in_html_und_csv~1->req~matrix-ausgabe~4]
+def test_bereich_aus_der_legende_in_html_und_csv(tmp_path):
+    ausgabe.schreibe_html(mit_bereich(), tmp_path / "m.html")
+    ausgabe.schreibe_csv(mit_bereich(), tmp_path / "m.csv")
+    kopf, *zeilen = lies_csv(tmp_path / "m.csv")
+    assert kopf[-1] == "Bereich" and [(z[0], z[-1]) for z in zeilen] == [("req~SEC-0001", "Security"), ("req~SAF-0001", "Safety")]
+    text = (tmp_path / "m.html").read_text(encoding="utf-8")
+    assert "<th>Bereich</th>" in text and "<td>Security</td>" in text and "<td>Safety</td>" in text
+
+
+# [utest~test_ohne_legende_keine_spalte_bereich_im_html~1->req~matrix-ausgabe~4]
+def test_ohne_legende_keine_spalte_bereich_im_html(tmp_path):
+    ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
+    ausgabe.schreibe_csv(beispiel(), tmp_path / "m.csv")
+    kopf, *zeilen = lies_csv(tmp_path / "m.csv")
+    assert kopf[-1] == "Bereich" and all(z[-1] == "" for z in zeilen)
+    text = (tmp_path / "m.html").read_text(encoding="utf-8")
+    assert "Bereich" not in text
+    zeile = text[text.index("<td class=\"k\">req~alarm"):]
+    assert zeile[:zeile.index("</tr>")].count("<td") == len(ausgabe.SPALTEN) - 1

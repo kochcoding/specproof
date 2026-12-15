@@ -331,7 +331,7 @@ die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
 
 | Feld | Inhalt |
 |---|---|
-| `format` | Formatversion, Zahl, heute 1. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. |
+| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich`; `sichte` liest beide. |
 | `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
 | `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
 | `stand.baseline` | Name der Baseline oder „keine Baseline“ |
@@ -345,6 +345,7 @@ die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
 | `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~alarm` |
 | `anforderungen[].revision` | Revision, Zahl |
 | `anforderungen[].titel` | Überschrift der Anforderung |
+| `anforderungen[].bereich` | Bereich aus der Legende der Bereichskürzel (Abschnitt 2), etwa „Security“; leer ohne Legende |
 | `anforderungen[].stufe` | `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY` |
 | `anforderungen[].intern` | `true` bei `Sichtbarkeit: intern` |
 | `anforderungen[].ergebnis` | `erfüllt`, `nicht erfüllt`, `nicht geprüft`, `begründet nicht umgesetzt` oder `optional` |

@@ -19,7 +19,8 @@ from pathlib import Path
 from . import matrix
 from .dokumente import Projekt
 
-FORMAT = 1
+FORMAT = 2  # 1: bis 1.4.0; 2: ab 1.5.0, je Anforderung der Bereich
+BEKANNTE_FORMATE = (1, 2)
 DATEI = "pruefzeugnis.json"
 VERFAHREN = "sha256:"
 
@@ -32,8 +33,8 @@ ZUSAMMENFASSUNG = {
     "optional": matrix.OPTIONAL,
 }
 
-# Jedes Feld des Formats 1 ist Pflicht. Namen wie in den Konventionen: verschachtelt mit Punkt, Listen mit [].
-FELDER = (
+# Jedes Feld ist Pflicht. Namen wie in den Konventionen: verschachtelt mit Punkt, Listen mit [].
+FELDER_1 = (
     "format",
     "erzeugt_mit",
     "projekt.name",
@@ -58,6 +59,10 @@ FELDER = (
     "hinweise",
     "pruefsumme",
 )
+# Format 2 hat dieselben Felder und dazu je Anforderung den Bereich aus der Legende der Bereichskürzel.
+FELDER = (*FELDER_1[: FELDER_1.index("anforderungen[].titel") + 1], "anforderungen[].bereich",
+          *FELDER_1[FELDER_1.index("anforderungen[].titel") + 1:])
+FELDER_JE_FORMAT = {1: FELDER_1, 2: FELDER}
 LISTEN = {"stand.vorbehalte", "anforderungen", "anforderungen[].belege", "hinweise"}
 
 
@@ -77,7 +82,7 @@ def _beleg(b: matrix.Beleg) -> dict:
     }
 
 
-# [impl->req~pruefzeugnis-bericht~1]
+# [impl->req~pruefzeugnis-bericht~2]
 # [impl->req~pruefzeugnis-format~1]
 def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: str) -> dict:
     """Der Bericht mit Prüfsumme. ``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` – derselbe Wortlaut
@@ -100,6 +105,7 @@ def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: 
                 "kennung": z.kennung,
                 "revision": int(z.revision),
                 "titel": z.titel,
+                "bereich": z.bereich,
                 "stufe": z.stufe,
                 "intern": z.intern,
                 "ergebnis": z.ergebnis,
@@ -126,9 +132,9 @@ def schreibe(daten: dict, datei: Path) -> Path:
     return datei
 
 
-def _mangel(daten: dict) -> str | None:
+def _mangel(daten: dict, felder: tuple[str, ...]) -> str | None:
     """Erstes Pflichtfeld, das fehlt oder keine Liste ist, wo eine verlangt ist, als Satz; sonst None."""
-    for pfad in FELDER:
+    for pfad in felder:
         knoten: list = [daten]
         for teil in pfad.split("."):
             liste = teil.endswith("[]")
@@ -144,9 +150,10 @@ def _mangel(daten: dict) -> str | None:
     return None
 
 
-# [impl->req~pruefzeugnis-sichten~1]
+# [impl->req~pruefzeugnis-sichten~2]
 def lies(datei: Path) -> dict:
-    """Liest einen Bericht; ``PruefzeugnisFehler`` mit Datei und Grund, wenn es keiner in bekannter Formatversion ist."""
+    """Liest einen Bericht der Formatversion 1 oder 2 und prüft die Pflichtfelder seiner Version;
+    ``PruefzeugnisFehler`` mit Datei und Grund, wenn es keiner in bekannter Formatversion ist."""
     try:
         text = datei.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -165,9 +172,10 @@ def lies(datei: Path) -> dict:
             f"{datei}: Formatversion {version} ist neuer als die bekannte Formatversion {FORMAT} – "
             "eine neuere Version von nachweis verwenden"
         )
-    if isinstance(version, bool) or version != FORMAT:
-        raise PruefzeugnisFehler(f"{datei}: kein Prüfzeugnis im Format {FORMAT} – „format“ ist {version!r}")
-    mangel = _mangel(daten)
+    if isinstance(version, bool) or version not in BEKANNTE_FORMATE:
+        formate = " oder ".join(str(f) for f in BEKANNTE_FORMATE)
+        raise PruefzeugnisFehler(f"{datei}: kein Prüfzeugnis im Format {formate} – „format“ ist {version!r}")
+    mangel = _mangel(daten, FELDER_JE_FORMAT[version])
     if mangel:
         raise PruefzeugnisFehler(f"{datei}: kein vollständiges Prüfzeugnis – {mangel}")
     return daten
@@ -183,7 +191,7 @@ def _methode(art: str) -> str:
     return matrix.METHODEN.get(art, art)
 
 
-# [impl->req~pruefzeugnis-sichten~1]
+# [impl->req~pruefzeugnis-sichten~2]
 # [impl->req~pruefzeugnis-pruefsumme~1]
 def sichte(daten: dict) -> Sichtung:
     """Die Angaben eines gelesenen Berichts in fester Reihenfolge. Passt die Prüfsumme nicht, folgen sie trotzdem,

@@ -6,8 +6,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import (
-    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, mutation, oft, pdf,
-    pruefung, pruefzeugnis, staende, stand,
+    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, kuerzel, manuell, matrix, mutation, oft,
+    pdf, pruefung, pruefzeugnis, staende, stand,
 )
 
 
@@ -37,7 +37,19 @@ def erzeuge(
             f"{ergebnisse.uebergangen} Testergebnis(se) aus Arbeitskopien von Mutationswerkzeugen "
             f"({', '.join(junit.ARBEITSKOPIEN)}) übergangen"
         )
-    return _mit_mutation(m, wurzel, konfig, elemente)
+    return _mit_mutation(_mit_bereich(m, konfig), wurzel, konfig, elemente)
+
+
+# [impl->req~matrix-ausgabe~4]
+# [impl->req~pruefzeugnis-bericht~2]
+def _mit_bereich(m: matrix.Matrix, konfig: pruefung.Konfiguration) -> matrix.Matrix:
+    """Bereich je Anforderung aus der Legende der Bereichskürzel; ohne Legende bleibt er leer."""
+    if konfig.legende is None:
+        return m
+    bereiche = konfig.legende.bereiche
+    m.mit_bereich = True
+    m.zeilen = [replace(z, bereich=kuerzel.bereich(z.kennung, bereiche)) for z in m.zeilen]
+    return m
 
 
 # [impl->req~mutation-in-matrix~2]
@@ -128,8 +140,8 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
 
 
 # [impl->req~abnahmeprotokoll~1]
-# [impl->req~pruefzeugnis-bericht~1]
-# [impl->req~pruefzeugnis-pdf~1]
+# [impl->req~pruefzeugnis-bericht~2]
+# [impl->req~pruefzeugnis-pdf~2]
 def abnahme(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,

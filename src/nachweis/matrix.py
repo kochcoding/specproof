@@ -86,6 +86,7 @@ class Zeile:
     verlauf: tuple[Beleg, ...] = ()  # ältere Datensätze derselben Methode; zählen nicht
     intern: bool = False
     mutation: str = ""  # Hinweis aus dem Mutationsvermerk; ändert das Ergebnis nicht
+    bereich: str = ""  # aus der Legende der Bereichskürzel; leer ohne Legende
 
     @property
     def offen(self) -> bool:
@@ -101,6 +102,7 @@ class Matrix:
     stand: Stand
     zeilen: list[Zeile] = field(default_factory=list)
     hinweise: list[str] = field(default_factory=list)
+    mit_bereich: bool = False  # das Projekt hat eine Legende der Bereichskürzel
 
     def anzahl(self) -> dict[str, int]:
         return {e: sum(1 for z in self.zeilen if z.ergebnis == e) for e in ERGEBNISSE}
