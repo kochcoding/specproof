@@ -1,8 +1,8 @@
 {
   "format": 1,
   "erzeugt_mit": "nachweis 1.4.0",
-  "zeitpunkt": "2026-12-14T21:25:38+01:00",
-  "commit": "2fe8a3937374",
+  "zeitpunkt": "2026-12-15T10:33:01+01:00",
+  "commit": "6d3bc5a26ba2",
   "werkzeuge": [
     "mutmut"
   ],
@@ -11598,133 +11598,133 @@
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 258,
+          "zeile": 266,
           "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(exist_ok=True)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 258,
+          "zeile": 266,
           "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(parents=False, exist_ok=True)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 258,
+          "zeile": 266,
           "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(parents=None, exist_ok=True)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "author=\"nachweis\", → (entfernt)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "author=\"nachweis\", → author=None,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "bottomMargin=RAND + 4 * mm, → (entfernt)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "creator=daten[\"erzeugt_mit\"], → (entfernt)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "creator=daten[\"erzeugt_mit\"], → creator=None,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "invariant=1, → )",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "invariant=1, → invariant=None,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "pagesize=A4, → (entfernt)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "subject=f\"Commit {s['commit']}\", → (entfernt)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "subject=f\"Commit {s['commit']}\", → subject=None,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "title=ersetze(f\"Prüfzeugnis {projekt['name']}\".strip()), → (entfernt)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "title=ersetze(f\"Prüfzeugnis {projekt['name']}\".strip()), → title=None,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 261,
+          "zeile": 269,
           "beschreibung": "topMargin=RAND, → (entfernt)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 267,
+          "zeile": 275,
           "beschreibung": "bottomMargin=RAND + 4 * mm, → bottomMargin=RAND + 4 / mm,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 267,
+          "zeile": 275,
           "beschreibung": "bottomMargin=RAND + 4 * mm, → bottomMargin=RAND + 5 * mm,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 267,
+          "zeile": 275,
           "beschreibung": "bottomMargin=RAND + 4 * mm, → bottomMargin=RAND - 4 * mm,",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 269,
+          "zeile": 277,
           "beschreibung": "author=\"nachweis\", → author=\"NACHWEIS\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 269,
+          "zeile": 277,
           "beschreibung": "author=\"nachweis\", → author=\"XXnachweisXX\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/pdf.py",
-          "zeile": 272,
+          "zeile": 280,
           "beschreibung": "invariant=1, → invariant=2,",
           "grund": "überlebt"
         }
@@ -11751,7 +11751,7 @@
         [
           "utest",
           "tests/test_pdf.py",
-          "30542205c3eb283db6a02028d1989bf28f5625939687a9e9c8ccdce3b5312509"
+          "0f5070911a6d1faaf532fd8f42dbad6d39154a3d71a0dd12907b6dbbf5e4348f"
         ],
         [
           "utest",
