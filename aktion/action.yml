@@ -6,7 +6,7 @@
 #     with:
 #       fetch-depth: 0            # Historie und Tags: ohne sie sieht die Prüfung keine Baselines
 #   - …Tests des Projekts…
-#   - uses: kochcoding/requirementManagement/aktion@v1.5.0
+#   - uses: kochcoding/specproof/aktion@v1.5.0
 #     if: ${{ !cancelled() }}     # auch nach roten Tests: die Dokumente zeigen, was fehlt
 #
 # Der Baustein installiert das Werkzeug aus seinem eigenen Ordner – also genau in der eingebundenen Version.
@@ -18,7 +18,7 @@
 # [impl->req~EIN-0004~1]
 # [impl->req~EIN-0014~3]
 name: Nachweis
-description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt sie an ein Release (requirementManagement).
+description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt sie an ein Release (specproof).
 
 inputs:
   wurzel:

@@ -31,7 +31,7 @@ jobs:
       - name: Tests
         run: pytest --junitxml=ausgabe/junit.xml
 
-      # Derselbe Baustein, den andere Projekte mit kochcoding/requirementManagement/aktion@<version> einbinden.
+      # Derselbe Baustein, den andere Projekte mit kochcoding/specproof/aktion@<version> einbinden.
       - name: Nachweis (eigener Baustein)
         if: ${{ !cancelled() }}
         uses: ./aktion

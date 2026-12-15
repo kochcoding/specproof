@@ -4,11 +4,11 @@ Gelesen von den persönlichen Skills `/stapel` und `/ticket-pflege`. Was hier st
 für dieses Projekt. Regeln, die schon in [AGENTS.md](../AGENTS.md) stehen, werden verlinkt, nicht wiederholt.
 
 ## Repository
-kochcoding/requirementManagement (privat; öffentlich erst mit 1.5.0)
+kochcoding/specproof (öffentlich ab 1.5.0)
 
 ## Metadaten je Ticket und PR
 - Milestone: ja. Je Version einer (`1.5.0 Kurze Kennungen und lesbares Prüfzeugnis`), dazu `später` für Ideen mit Anlass.
-  Quelle: `gh api repos/kochcoding/requirementManagement/milestones`
+  Quelle: `gh api repos/kochcoding/specproof/milestones`
 - Labels: mindestens eines der Standard-Labels, meist `enhancement` oder `bug`. Quelle: `gh label list`
 - Bearbeiter: keine Pflicht.
 

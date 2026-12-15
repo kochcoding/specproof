@@ -1,9 +1,12 @@
-# nachweis – Anforderungen nachweisen
+# specproof
 
-[![Nachweis](https://github.com/kochcoding/requirementManagement/actions/workflows/nachweis.yml/badge.svg)](https://github.com/kochcoding/requirementManagement/actions/workflows/nachweis.yml)
+**Proof of Spec** – Anforderungen festhalten, freigeben und nachweisen.
 
-`nachweis` ist ein Python-Werkzeug, um Anforderungen zu vereinbaren, Änderungen zu kontrollieren und ihre
-Erfüllung nachzuweisen – für Kunden- und Entwicklungsprojekte mit und ohne Software.
+[![Nachweis](https://github.com/kochcoding/specproof/actions/workflows/nachweis.yml/badge.svg)](https://github.com/kochcoding/specproof/actions/workflows/nachweis.yml)
+
+`specproof` ist ein Python-Werkzeug, um Anforderungen zu vereinbaren, Änderungen zu kontrollieren und ihre
+Erfüllung nachzuweisen – für Kunden- und Entwicklungsprojekte mit und ohne Software. Paket und Befehl heißen
+`nachweis` (`python -m nachweis`).
 
 Am Ende eines Projekts belegt es für jede vereinbarte Anforderung, **womit, wann und mit welchem
 Ergebnis** sie geprüft wurde. Alle Unterlagen entstehen aus dem Repository, deshalb passen Kennungen,
@@ -89,7 +92,7 @@ ein vorhandenes OpenFastTrace-Programm. Alle PDF setzt [ReportLab](https://www.r
 (BSD), das `pip` mit installiert – ohne Browser und ohne Systembibliotheken ([ADR 0003](docs/adr/0003-pdf-technik.md)).
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.5.0"
+pip install "git+https://github.com/kochcoding/specproof@v1.5.0"
 ```
 
 **Erprobte Größe:** Ein künstliches Projekt mit 500 Anforderungen, jede mit Umsetzung und Test, durchläuft
@@ -145,7 +148,7 @@ Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistente
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/requirementManagement/aktion@v1.5.0
+- uses: kochcoding/specproof/aktion@v1.5.0
   if: ${{ !cancelled() }}
 ```
 
@@ -171,7 +174,7 @@ jobs:
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.5.0"
+pip install "git+https://github.com/kochcoding/specproof@v1.5.0"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
 python -m nachweis ci --release-anhang anhang.txt   # bei einem Release: die anzuhängenden Dateien, leer heißt keine
 ```

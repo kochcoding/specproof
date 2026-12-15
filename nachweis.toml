@@ -17,7 +17,7 @@ titel = "Nachweismatrix nachweis"
 # Angaben für alle Dokumente (siehe docs/konventionen.md Abschnitt 8): Produkt und Autor wie in pyproject.toml.
 # Ein internes Projekt: Auftraggeber und Auftragnehmer sind dieselben.
 [projekt]
-name = "nachweis"
+name = "specproof"
 auftraggeber = "kochcoding"
 auftragnehmer = "kochcoding"
 freigaben = "freigaben"

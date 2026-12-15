@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nachweis"
 dynamic = ["version"]
-description = "Anforderungen nachweisen: Nachweiskette mit OpenSpec und OpenFastTrace, Nachweismatrix, Freigabedokument, Änderungs- und Abnahmeprotokoll"
+description = "specproof – Proof of Spec: Anforderungen festhalten, freigeben und nachweisen; Nachweiskette mit OpenSpec und OpenFastTrace, Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis als PDF"
 readme = "README.md"
 license = "Apache-2.0 AND CC0-1.0"
 license-files = ["LICENSE", "src/nachweis/vorlagen/LICENSE"]  # CC0-1.0: was init in Projekte schreibt
@@ -24,8 +24,8 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/kochcoding/requirementManagement"
-Changelog = "https://github.com/kochcoding/requirementManagement/blob/main/CHANGELOG.md"
+Repository = "https://github.com/kochcoding/specproof"
+Changelog = "https://github.com/kochcoding/specproof/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # mutmut: für den Mutationslauf im Integrationstest des Beispiels (fest, der Leser kennt das Format von 3.10)

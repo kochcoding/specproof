@@ -1,6 +1,6 @@
 # Mitwirken
 
-Danke für dein Interesse an `nachweis`.
+Danke für dein Interesse an `specproof`.
 
 ## Issues: willkommen
 
