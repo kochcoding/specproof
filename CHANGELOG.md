@@ -39,7 +39,9 @@ Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX
 - **Laufzeit:** 500 Anforderungen in rund 5 Sekunden, 2000 in rund 17 – das Prüfzeugnis hat dann knapp 500
   Seiten (README, Abschnitt Installation).
 - **Veröffentlichung vorbereitet:** `SECURITY.md`, `CONTRIBUTING.md` und eine Prüfung der Lizenzen aller
-  Abhängigkeiten (#49). Die CI läuft bis zur Veröffentlichung nur unter Linux und Windows.
+  Abhängigkeiten (#49). Issues sind willkommen, Pull Requests machen nur die Pflegenden. Dependabot hält
+  Python-Pakete und GitHub Actions aktuell; an jedem Release hängt eine SBOM (`sbom.cdx.json`, CycloneDX) (PR #55).
+  Die CI läuft bis zur Veröffentlichung nur unter Linux und Windows.
 
 ## 1.4.0 – 2026-12-15
 
