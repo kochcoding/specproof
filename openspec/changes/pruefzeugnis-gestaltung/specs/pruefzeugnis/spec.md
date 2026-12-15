@@ -1,0 +1,226 @@
+## MODIFIED Requirements
+
+### Requirement: Maschinenlesbarer Bericht
+`req~PRZ-0001~3`
+
+Verbindlichkeit: MUST
+
+Der Befehl `python -m nachweis abnahme` schreibt im selben Lauf wie Nachweismatrix und Abnahmeprotokoll den Bericht `pruefzeugnis.json` in der Formatversion 2 mit Werkzeugversion, Projektangaben, Stand mit den Tags des geprüften Commits und Vorbehalten, Zusammenfassung und je Anforderung Kennung, Revision, Titel, Bereich, Stufe, Sichtbarkeit, Ergebnis und Belegen mit Art, Name, Ergebnis und geprüfter Version.
+
+Needs: impl, utest
+
+#### Scenario: Derselbe Stand wie die Matrix
+- **WHEN** `python -m nachweis abnahme` läuft
+- **THEN** nennen Bericht und Matrix denselben Commit, dieselben Tags und denselben Zeitpunkt, und der Bericht enthält jede Anforderung der Matrix mit demselben Ergebnis und demselben Bereich
+
+#### Scenario: Tag am Commit
+- **WHEN** der geprüfte Commit die Tags `v1.0.0` und `baseline/1.0` trägt
+- **THEN** nennt der Bericht unter `stand.tags` nur `v1.0.0`, und ohne Tag ist die Liste leer
+
+#### Scenario: Bereich
+- **WHEN** die Legende `SEC = "Security"` enthält und eine Anforderung den Kurznamen `SEC-0001` trägt
+- **THEN** nennt der Bericht bei ihr den Bereich „Security“, und ohne Legende ist der Bereich jeder Anforderung leer
+
+#### Scenario: Interne Anforderung
+- **WHEN** eine Anforderung die Zeile `Sichtbarkeit: intern` trägt
+- **THEN** steht sie im Bericht und ist dort als intern gekennzeichnet
+
+#### Scenario: Stand mit Vorbehalt
+- **WHEN** es keine Baseline gibt, die Baseline keinen gültigen Freigabedatensatz hat oder nicht committete Änderungen bestehen
+- **THEN** kennzeichnet der Bericht den Stand als Entwurf und nennt die Gründe mit demselben Wortlaut wie das Abnahmeprotokoll
+
+### Requirement: Bericht sichten
+`req~PRZ-0004~3`
+
+Verbindlichkeit: MUST
+
+Der Befehl `python -m nachweis sichte <datei>` gibt Projekt, Werkzeugversion, Formatversion, Prüfsumme, Stand mit Tags, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen, begründete Abweichungen und Hinweise eines Berichts der Formatversion 1 oder 2 in fester Reihenfolge aus und endet mit 2, wenn die Datei kein Bericht in einer dieser Formatversionen ist.
+
+Needs: impl, utest
+
+#### Scenario: Tag
+- **WHEN** ein Bericht unter `stand.tags` den Tag `v1.0.0` nennt
+- **THEN** nennt die Zeile Stand ihn in Klammern neben dem Commit, und bei leerer Liste steht dort „kein Tag“
+
+#### Scenario: Offene Anforderung
+- **WHEN** ein Bericht eine nicht erfüllte Anforderung enthält
+- **THEN** nennt die Ausgabe sie unter „Offen“ mit Kennung, Revision, Titel und Ergebnis
+
+#### Scenario: Begründete Abweichung
+- **WHEN** ein Bericht eine Anforderung mit dem Ergebnis „begründet nicht umgesetzt“ enthält
+- **THEN** nennt die Ausgabe sie unter „Begründete Abweichungen“ mit Begründung, Methode, Prüfer und Datum
+
+#### Scenario: Bericht der Formatversion 1
+- **WHEN** der Befehl einen unveränderten Bericht der Formatversion 1 liest, der kein Feld `bereich` und kein Feld `tags` hat
+- **THEN** prüft er ihn nach den Feldern der Formatversion 1, meldet „Prüfsumme: passt“, sagt in der Zeile Stand, dass der Bericht keinen Tag enthält, und endet mit 0
+
+#### Scenario: Feld der Formatversion 2 fehlt
+- **WHEN** ein Bericht die Formatversion 2 nennt und einer Anforderung das Feld `bereich` oder dem Stand das Feld `tags` fehlt
+- **THEN** endet der Befehl mit 2 und nennt das fehlende Feld
+
+#### Scenario: Unbekannte Formatversion
+- **WHEN** die Formatversion des Berichts größer ist als die höchste, die das Werkzeug kennt
+- **THEN** endet der Befehl mit 2, und die Meldung nennt beide Versionen
+
+#### Scenario: Kein Bericht
+- **WHEN** die Datei fehlt, kein JSON enthält oder ein Pflichtfeld fehlt
+- **THEN** endet der Befehl mit 2 und nennt Datei und Grund
+
+### Requirement: Prüfzeugnis als PDF
+`req~PRZ-0005~3`
+
+Verbindlichkeit: MUST
+
+Der Befehl `python -m nachweis abnahme` schreibt im selben Lauf die PDF `pruefzeugnis.pdf`: ein Deckblatt mit Projekt, Parteien, Urteil, Soll und Ist, Zählung je Ergebnis, offenen Punkten und der Prüfsumme des Berichts, dann eine Übersicht mit einer Zeile je Anforderung, die begründeten Abweichungen und die Einzelheiten je Anforderung; Kopf- und Fußzeile jeder Seite nennen Stand, Dokument-ID und Seite.
+
+Needs: impl, utest
+
+#### Scenario: Urteil in zwei Aussagen
+- **WHEN** von sechs Anforderungen eine nicht erfüllt ist und der Stand keinen Vorbehalt hat
+- **THEN** nennt das Deckblatt „1 von 6 Anforderungen offen“ und getrennt davon „Abnahmefähiger Stand“
+
+#### Scenario: Entwurf
+- **WHEN** der Stand einen Vorbehalt hat
+- **THEN** steht auf dem Deckblatt „Entwurf – nicht abnahmefähig“ mit den Gründen und in der Fußzeile jeder Seite der Vermerk „ENTWURF“, und bei einem Stand ohne Vorbehalt steht keiner der beiden Vermerke in der PDF
+
+#### Scenario: Soll und Ist
+- **WHEN** der Bericht die Baseline `baseline/1.0`, den Tag `v1.0.0` und einen Commit nennt
+- **THEN** nennt das Deckblatt alle drei und die Fußzeile jeder Seite Tag und Commit, und ohne Tag steht beim Ist „ohne Tag“
+
+#### Scenario: Lesbarer Zeitpunkt
+- **WHEN** der Bericht den Zeitpunkt `2026-12-15T14:43:10+01:00` nennt
+- **THEN** steht auf dem Deckblatt „15.12.2026, 14:43 Uhr“ und die Zeitzone „UTC+1“
+
+#### Scenario: Offenes zuerst
+- **WHEN** eine Anforderung offen ist
+- **THEN** steht sie auf dem Deckblatt unter den offenen Punkten, und bei mehr als acht offenen nennt das Deckblatt acht und die Zahl der übrigen
+
+#### Scenario: Übersicht nach Bereich
+- **WHEN** die Anforderungen Bereiche haben und die Gruppierung nicht abgeschaltet ist
+- **THEN** steht die Übersicht vor den Einzelheiten, gruppiert unter Überschriften mit Kürzel und Bereich wie „FNC Funktion“ und der Zahl der abgeschlossenen Anforderungen der Gruppe
+
+#### Scenario: Bereich je Anforderung
+- **WHEN** der Bericht bei einer Anforderung den Bereich „Security“ nennt
+- **THEN** steht „Security“ in den Einzelheiten dieser Anforderung, und bei leerem Bereich steht dort keine Angabe zum Bereich
+
+#### Scenario: Belege aus Tests
+- **WHEN** eine Anforderung mit automatischen Tests belegt ist
+- **THEN** nennen die Einzelheiten je Test nur Name und Ergebnis, und Commit und Datum des Testlaufs stehen einmal über der Übersicht
+
+#### Scenario: Eine Schreibweise der Kennung
+- **WHEN** die PDF eine Anforderung nennt
+- **THEN** in der Form „SAF-0001 Rev. 1“, und die Form mit `req~` und Tilde kommt in der PDF nicht vor
+
+#### Scenario: Prüfsumme auf dem Deckblatt
+- **WHEN** Bericht und PDF im selben Lauf entstehen
+- **THEN** enthält das Deckblatt die Prüfsumme des Berichts in einer Zeile, und die Fußzeile jeder Seite nennt ihre ersten zwölf Zeichen nach `sha256:` als Dokument-ID
+
+#### Scenario: Deutsche Zeichen
+- **WHEN** eine Anforderung Umlaute, „Anführungszeichen“ oder das Zeichen → enthält
+- **THEN** gibt der Text der PDF Umlaute und Anführungszeichen unverändert wieder und → als „->“
+
+#### Scenario: Bericht der Formatversion 1
+- **WHEN** die PDF aus einem Bericht der Formatversion 1 entsteht
+- **THEN** entsteht sie ohne Fehler und ohne Angaben zum Bereich, und beim Ist steht „Tag nicht im Bericht“
+
+### Requirement: Prüfzeugnis für Menschen lesbar
+`req~PRZ-0006~2`
+
+Verbindlichkeit: MUST
+
+Ein Mensch ohne Kenntnis des Werkzeugs entnimmt der PDF, für welchen Stand und welches Release sie gilt, ob die Anforderungen abgeschlossen sind, ob der Stand abnahmefähig ist und warum nicht, was offen ist und womit jede Anforderung belegt ist.
+
+Needs: insp
+
+#### Scenario: Sichtung durch einen Menschen
+- **WHEN** ein Mensch die PDF dieses Repositorys aus der CI, die des Beispielprojekts und eine mit beiden Logos und eigener Kopf- und Fußzeile sichtet
+- **THEN** findet er diese Angaben ohne Erklärung, kein Text ist abgeschnitten oder überdeckt, und Umlaute stehen richtig
+
+## ADDED Requirements
+
+### Requirement: Ergebnis ohne Farbe erkennbar
+`req~PRZ-0007~1`
+
+Verbindlichkeit: MUST
+
+Die PDF zeigt das Ergebnis jeder Anforderung und jedes Belegs als Wort und mit einem Symbol, dessen Form das Ergebnis unterscheidet, sodass es auch in Graustufen gedruckt und ohne Farbsehen lesbar ist.
+
+Needs: impl, utest
+
+#### Scenario: Fünf Ergebnisse, fünf Formen
+- **WHEN** Anforderungen mit den Ergebnissen erfüllt, nicht erfüllt, nicht geprüft, begründet nicht umgesetzt und optional dargestellt werden
+- **THEN** hat jedes der fünf Ergebnisse eine andere Form, und sein Wort steht daneben
+
+#### Scenario: Unbekanntes Ergebnis
+- **WHEN** ein Beleg ein Ergebnis nennt, für das die PDF keine Form kennt
+- **THEN** steht sein Wort mit der Form für „nicht erfüllt“
+
+### Requirement: Gestaltung einstellbar
+`req~PRZ-0008~1`
+
+Verbindlichkeit: MUST
+
+Ein Projekt legt in `nachweis.toml` für die PDF die Logos von Auftraggeber und Auftragnehmer, je eine eigene Kopf- und Fußzeile, die Gruppierung der Übersicht nach Bereich und den Teil mit den Einzelheiten fest; die festen Angaben von Kopf- und Fußzeile bleiben, und keine dieser Einstellungen ändert den Bericht.
+
+Needs: impl, utest
+
+#### Scenario: Ohne Einstellungen
+- **WHEN** `nachweis.toml` keine dieser Einstellungen enthält
+- **THEN** entsteht die PDF ohne Logos und ohne eigene Zeilen, mit gruppierter Übersicht und mit Einzelheiten
+
+#### Scenario: Zwei Logos
+- **WHEN** `logo_auftraggeber` und `logo_auftragnehmer` im Abschnitt `[projekt]` auf zwei verschiedene Bilder zeigen
+- **THEN** zeigt das Deckblatt beide, das des Auftraggebers links und das des Auftragnehmers rechts, je mit der Rolle darunter, und keine andere Seite zeigt ein Logo
+
+#### Scenario: Dasselbe Logo
+- **WHEN** beide Einstellungen auf Bilder mit gleichem Inhalt zeigen, auch unter verschiedenen Pfaden
+- **THEN** zeigt das Deckblatt das Bild einmal und ohne Rolle
+
+#### Scenario: Gleicher Name
+- **WHEN** Auftraggeber und Auftragnehmer denselben Namen haben
+- **THEN** nennt das Deckblatt „Auftraggeber und Auftragnehmer:“ mit diesem Namen
+
+#### Scenario: Eigene Kopf- und Fußzeile
+- **WHEN** `kopfzeile` und `fusszeile` im Abschnitt `[pruefzeugnis]` gesetzt sind
+- **THEN** stehen beide auf jeder Seite, und Stand, Dokument-ID, Seitenzahl und bei einem Entwurf der Vermerk stehen weiter in Kopf- und Fußzeile
+
+#### Scenario: Ohne Einzelheiten
+- **WHEN** `einzelheiten = false` gesetzt ist
+- **THEN** fehlt der Teil „Anforderungen im Einzelnen“, und Deckblatt, Übersicht und begründete Abweichungen bleiben
+
+#### Scenario: Ohne Gruppierung
+- **WHEN** `nach_bereich = false` gesetzt ist und die Anforderungen Bereiche haben
+- **THEN** steht die Übersicht als eine Tabelle ohne Gruppenüberschriften
+
+#### Scenario: Bericht unverändert
+- **WHEN** derselbe Stand einmal mit und einmal ohne diese Einstellungen erzeugt wird
+- **THEN** haben beide Berichte dieselbe Prüfsumme
+
+### Requirement: Einstellungen der PDF geprüft
+`req~PRZ-0009~1`
+
+Verbindlichkeit: MUST
+
+Der Befehl `python -m nachweis pruefen` meldet mit Datei und Zeile eine Logodatei, die fehlt oder kein PNG oder JPG ist, eine eigene Kopf- oder Fußzeile, die kein Text ist, mehr als 100 Zeichen oder einen Zeilenumbruch hat, und einen Schalter der PDF, der kein Wahrheitswert ist; `abnahme` setzt die PDF dann ohne die fehlerhafte Angabe und nennt den Grund.
+
+Needs: impl, utest
+
+#### Scenario: Logo fehlt
+- **WHEN** `logo_auftraggeber` auf eine Datei zeigt, die es nicht gibt
+- **THEN** meldet die Prüfung einen Befund mit dem Pfad
+
+#### Scenario: Kein Bild
+- **WHEN** ein Logo auf eine Datei zeigt, die weder mit der Kennung von PNG noch mit der von JPG beginnt
+- **THEN** meldet die Prüfung einen Befund „ist kein PNG oder JPG“
+
+#### Scenario: Zu lange Zeile
+- **WHEN** `fusszeile` 101 Zeichen hat oder einen Zeilenumbruch enthält
+- **THEN** meldet die Prüfung einen Befund, und mit 100 Zeichen ohne Umbruch keinen
+
+#### Scenario: Schalter kein Wahrheitswert
+- **WHEN** `einzelheiten = "nein"` gesetzt ist
+- **THEN** meldet die Prüfung einen Befund, der `true` oder `false` verlangt
+
+#### Scenario: Abnahme trotz fehlerhafter Einstellung
+- **WHEN** ein Logo fehlt und `python -m nachweis abnahme` läuft
+- **THEN** entsteht die PDF ohne dieses Logo, und die Ausgabe nennt den Grund
