@@ -130,20 +130,20 @@ Needs: impl, utest
 - **THEN** nennt die Ausgabe `openspec init --tools` mit fester Version als nächsten Schritt, ohne `--language`, und begründet das mit der Sprache in `openspec/config.yaml`
 
 ### Requirement: Dokumente nennen die Werkzeugversion
-`req~EIN-0006~1`
+`req~EIN-0006~2`
 
 Verbindlichkeit: MUST
 
-Nachweismatrix, Freigabedokument, Änderungsprotokoll und Abnahmeprotokoll nennen die Version des Werkzeugs, mit der sie erzeugt wurden.
+Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis nennen die Version des Werkzeugs, mit der sie erzeugt wurden.
 
 Needs: impl, utest
 
 #### Scenario: Version im Kopf
 - **WHEN** eines der vier Dokumente erzeugt wird
-- **THEN** steht im Kopf „erzeugt mit nachweis“ und die Version aus dem Paket
+- **THEN** steht auf seiner ersten Seite „erzeugt mit nachweis“ und die Version aus dem Paket
 
 ### Requirement: Beispielprojekt belegt die Anleitung
-`req~EIN-0007~5`
+`req~EIN-0007~6`
 
 Verbindlichkeit: MUST
 
@@ -164,7 +164,7 @@ Needs: itest
 - **THEN** enthält es eine Stückliste mit dem Bestandteil und einen Inspektionsdatensatz zur Anforderung des Bestandteils, der Bericht und PDF des Prüfzeugnisses als Anhang nennt, der Bericht des Bestandteils hat die Formatversion 1, und `python -m nachweis sichte` endet für ihn mit 0
 
 #### Scenario: Ablauf bis zur Abnahme
-- **WHEN** der Integrationstest das Beispiel mit Tests, `python -m nachweis ci`, Freigabedokument, Freigabedatensatz und Tag `baseline/1.0` durchspielt
+- **WHEN** der Integrationstest das Beispiel mit Tests, `python -m nachweis ci`, Freigabedokument als PDF, Freigabedatensatz und Tag `baseline/1.0` durchspielt
 - **THEN** endet `python -m nachweis ci` mit 0, das Abnahmeprotokoll zur Baseline `baseline/1.0` trägt keinen Entwurfsvermerk und nennt vier erfüllte Anforderungen, eine begründete Abweichung und eine optionale Anforderung, und `python -m nachweis sichte` meldet für den Bericht dieses Laufs „Abnahmefähig: ja“
 
 #### Scenario: Mutationslauf
@@ -172,8 +172,8 @@ Needs: itest
 - **THEN** endet der Befehl mit 0, und die Matrix des nächsten Laufs von `python -m nachweis ci` nennt bei der Anforderung mit automatischem Test einen gültigen Vermerk mit der Zuordnung „gesamte Testsuite“
 
 #### Scenario: Export
-- **WHEN** der Integrationstest nach der Abnahme `python -m nachweis export` aufruft
-- **THEN** endet der Befehl mit 0, und das Exportdokument enthält alle sechs Anforderungen
+- **WHEN** der Integrationstest nach der Abnahme die Dokumente im Ausgabeordner liest
+- **THEN** liegen dort Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis als PDF und keine Datei auf `.html`, und das Prüfzeugnis enthält die Aussage jeder der sechs Anforderungen
 
 #### Scenario: Beispiel bleibt außerhalb der eigenen Nachweiskette
 - **WHEN** die Nachweiskette dieses Repositorys geprüft wird
@@ -298,7 +298,7 @@ Needs: impl, utest
 - **THEN** liegt neben den Vorlagen der Lizenztext CC0-1.0, und die Paketangaben nennen `Apache-2.0 AND CC0-1.0`
 
 ### Requirement: Prüfzeugnis am Release
-`req~EIN-0014~2`
+`req~EIN-0014~3`
 
 Verbindlichkeit: MUST
 
@@ -308,11 +308,11 @@ Needs: impl, utest
 
 #### Scenario: Abnahmefähiger Stand
 - **WHEN** jeder Schritt bestanden ist, die Baseline einen gültigen Freigabedatensatz hat, das Arbeitsverzeichnis keine Änderungen enthält und keine Anforderung offen ist
-- **THEN** nennt die Datei `pruefzeugnis.pdf`, `pruefzeugnis.json`, `abnahmeprotokoll.html`, `nachweismatrix.html` und `nachweismatrix.csv` in dieser Reihenfolge
+- **THEN** nennt die Datei `pruefzeugnis.pdf`, `pruefzeugnis.json`, `abnahmeprotokoll.pdf`, `nachweismatrix.pdf` und `nachweismatrix.csv` in dieser Reihenfolge
 
 #### Scenario: Ein Lauf, ein Stand
 - **WHEN** die Datei Dokumente nennt und der geprüfte Commit den Tag `v1.0.0` trägt
-- **THEN** stammen alle aus demselben Lauf, und Bericht, PDF, Abnahmeprotokoll und Matrix als HTML nennen denselben Commit und den Tag `v1.0.0`
+- **THEN** stammen alle aus demselben Lauf, und Bericht, Prüfzeugnis, Abnahmeprotokoll und Matrix nennen denselben Commit und den Tag `v1.0.0`
 
 #### Scenario: Keine Baseline
 - **WHEN** es keine Baseline gibt

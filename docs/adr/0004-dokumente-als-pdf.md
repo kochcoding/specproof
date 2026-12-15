@@ -1,6 +1,6 @@
 # ADR 0004 – Alle Dokumente als PDF, verdichtet auf vier
 
-- **Status:** vorgeschlagen (angenommen mit dem Merge des Vorschlags `dokumente-als-pdf`)
+- **Status:** angenommen (Vorschlag `dokumente-als-pdf`, PR #53, gemergt am 15.12.2026)
 - **Datum:** 15.12.2026
 
 ## Kontext

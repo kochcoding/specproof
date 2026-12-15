@@ -9,21 +9,21 @@ Kennungen, Texte, Commit und Ergebnisse im Dokument immer zum Repository passen.
 ## Requirements
 
 ### Requirement: Freigabedokument mit vollständigem Anforderungsstand
-`req~ABN-0001~1`
+`req~ABN-0001~2`
 
 Verbindlichkeit: MUST
 
-Der Generator erzeugt ein Freigabedokument, das jede gültige Anforderung mit Kennung, Revision, Titel, Text und Szenarien aufführt und Projekt, Baseline-Bezeichnung, Commit, Erstellungszeitpunkt sowie ein Unterschriftsfeld für den Auftraggeber enthält.
+Der Generator erzeugt ein Freigabedokument als PDF, das jede gültige Anforderung mit Kennung, Revision, Titel, Text und Szenarien aufführt und Projekt, Baseline-Bezeichnung, Commit, Erstellungszeitpunkt sowie ein Unterschriftsfeld für den Auftraggeber enthält.
 
 Needs: impl, utest
 
 #### Scenario: Vollständiger Stand
 - **WHEN** das Freigabedokument für einen Stand mit drei gültigen Anforderungen erzeugt wird
-- **THEN** enthält es alle drei mit Kennung, Revision, Titel, Text und Szenarien sowie Baseline-Bezeichnung, Commit und Unterschriftsfeld
+- **THEN** enthält die PDF alle drei mit Kennung, Revision, Titel, Text und Szenarien sowie Baseline-Bezeichnung, Commit und Unterschriftsfeld
 
 #### Scenario: Änderungen gegenüber der vorigen Baseline
 - **WHEN** es eine frühere Baseline mit gültigem Freigabedatensatz gibt
-- **THEN** enthält das Dokument zusätzlich die Änderungen gegenüber dieser Baseline
+- **THEN** führt das Dokument vor den Anforderungen die Änderungen gegenüber dieser Baseline auf
 
 #### Scenario: Nicht committete Änderungen
 - **WHEN** das Arbeitsverzeichnis nicht committete Änderungen hat
@@ -54,46 +54,50 @@ Needs: impl, utest, itest
 - **WHEN** Tag, Freigabedatensatz und Dokument zusammenpassen
 - **THEN** meldet die Prüfung zu dieser Baseline keinen Befund
 
-### Requirement: Änderungsprotokoll zwischen zwei Ständen
-`req~ABN-0003~1`
+### Requirement: Änderungen gegenüber der vorigen Baseline
+`req~ABN-0003~2`
 
 Verbindlichkeit: MUST
 
-Der Generator erzeugt für zwei Git-Stände ein Änderungsprotokoll als HTML und CSV, das jede Anforderung als neu, geändert (mit alter und neuer Revision) oder entfallen ausweist und unveränderte Anforderungen nur zählt.
+Das Freigabedokument weist gegenüber der jüngsten früheren Baseline mit gültigem Freigabedatensatz jede Anforderung als neu, geändert (mit alter und neuer Revision) oder entfallen aus und zählt unveränderte Anforderungen nur; gibt es keine frühere Baseline, fehlt der Teil.
 
 Needs: impl, utest, itest
 
 #### Scenario: Neue, geänderte und entfallene Anforderung
 - **WHEN** zwischen `baseline/1.0` und dem aktuellen Stand eine Anforderung hinzukam, eine von Revision 1 auf 2 stieg und eine entfiel
-- **THEN** führt das Protokoll sie als neu, geändert (1 → 2) und entfallen auf und zählt die übrigen als unverändert
+- **THEN** führt das Freigabedokument für `baseline/1.1` sie als neu, geändert (Rev. 1 → Rev. 2) und entfallen auf und zählt die übrigen als unverändert
 
 #### Scenario: Arbeitsverzeichnis bleibt unberührt
-- **WHEN** das Protokoll gegen einen älteren Stand erzeugt wird
+- **WHEN** das Freigabedokument mit dem Vergleich gegen eine frühere Baseline erzeugt wird
 - **THEN** sind danach im Arbeitsverzeichnis keine Dateien verändert
 
+#### Scenario: Erste Baseline
+- **WHEN** es keine frühere Baseline mit gültigem Freigabedatensatz gibt
+- **THEN** enthält das Freigabedokument keinen Teil mit Änderungen
+
 ### Requirement: Textänderung ohne Revisionssprung wird sichtbar
-`req~ABN-0004~1`
+`req~ABN-0004~2`
 
 Verbindlichkeit: MUST
 
-Der Generator weist eine Anforderung, deren Titel, Text, Needs-Zeile oder Szenarien sich zwischen zwei Ständen geändert haben, deren Revision aber gleich geblieben ist, im Änderungsprotokoll gesondert als „Text geändert, Revision gleich“ aus.
+Der Generator weist eine Anforderung, deren Titel, Text, Needs-Zeile oder Szenarien sich gegenüber der vorigen Baseline geändert haben, deren Revision aber gleich geblieben ist, im Freigabedokument gesondert als „Text geändert, Revision gleich“ aus.
 
 Needs: impl, utest
 
 #### Scenario: Umformulierung
 - **WHEN** der Text einer Anforderung geändert wurde und die Revision gleich blieb
-- **THEN** steht die Anforderung im Protokoll unter „Text geändert, Revision gleich“
+- **THEN** steht die Anforderung im Freigabedokument unter „Text geändert, Revision gleich“
 
 #### Scenario: Nur Leerraum geändert
 - **WHEN** sich nur Zeilenumbrüche oder Leerzeichen geändert haben
 - **THEN** gilt die Anforderung als unverändert
 
 ### Requirement: Abnahmeprotokoll aus demselben Lauf wie die Matrix
-`req~ABN-0005~2`
+`req~ABN-0005~3`
 
 Verbindlichkeit: MUST
 
-Der Generator erzeugt ein Abnahmeprotokoll, das Projekt, Baseline, Commit mit seinen Tags und die Zusammenfassung der im selben Lauf erzeugten Nachweismatrix nennt, jede nicht erfüllte oder nicht geprüfte Anforderung als offenen Punkt aufführt und Felder für weitere Mängel, die Abnahmeerklärung und die Unterschriften beider Seiten enthält.
+Der Generator erzeugt ein Abnahmeprotokoll als PDF, das Projekt, Baseline, Commit mit seinen Tags und die Zusammenfassung der im selben Lauf erzeugten Nachweismatrix nennt, jede nicht erfüllte oder nicht geprüfte Anforderung als offenen Punkt aufführt und Felder für weitere Mängel, die Abnahmeerklärung und die Unterschriften beider Seiten enthält.
 
 Needs: impl, utest
 
@@ -104,6 +108,10 @@ Needs: impl, utest
 #### Scenario: Gleicher Stand wie die Matrix
 - **WHEN** das Abnahmeprotokoll erzeugt wird
 - **THEN** wird im selben Lauf die Nachweismatrix geschrieben, und beide nennen denselben Commit, dieselben Tags und denselben Zeitpunkt
+
+#### Scenario: Felder zum Ausfüllen
+- **WHEN** das Abnahmeprotokoll erzeugt ist
+- **THEN** enthält es eine Tabelle für weitere Mängel mit Einstufung und Frist, die drei Abnahmeerklärungen zum Ankreuzen und für Auftraggeber und Auftragnehmer je Ort und Datum, Name und Unterschrift
 
 ### Requirement: Kein abnahmefähiges Protokoll ohne sauberen, freigegebenen Stand
 `req~ABN-0006~1`
@@ -161,11 +169,11 @@ Needs: impl, utest
 - **THEN** nennt das Protokoll „2 optionale Anforderungen nicht umgesetzt“ und führt sie nicht einzeln auf
 
 ### Requirement: Anforderungen erscheinen ohne Markdown
-`req~ABN-0009~1`
+`req~ABN-0009~2`
 
 Verbindlichkeit: MUST
 
-Freigabedokument und Export zeigen jede Anforderung ohne Markdown-Zeichen, mit Verbindlichkeit, Aussage und verlangten Nachweisarten als eigene Angaben, die Nachweisarten in Worten und die Szenarien als Schritte mit Schlüsselwort und Text.
+Freigabedokument und Prüfzeugnis zeigen jede Anforderung ohne Markdown-Zeichen, mit Verbindlichkeit, Aussage und verlangten Nachweisarten als eigene Angaben, die Nachweisarten in Worten und die Szenarien als Schritte mit Schlüsselwort und Text.
 
 Needs: impl, utest
 
@@ -177,48 +185,27 @@ Needs: impl, utest
 - **WHEN** eine Anforderung ohne Zeile `Verbindlichkeit:` mit `SHALL` im Satz erscheint
 - **THEN** zeigt das Dokument die Stufe „MUST“ und den Satz unverändert
 
-### Requirement: Export als zusammenhängendes Dokument
-`req~ABN-0010~1`
+### Requirement: Alle Dokumente als PDF
+`req~ABN-0012~1`
 
 Verbindlichkeit: MUST
 
-Der Befehl `python -m nachweis export` schreibt im selben Lauf die Nachweismatrix und ein druckfertiges HTML-Dokument aus Deckblatt, Übersicht je Fähigkeit, Tabelle aller Anforderungen und Anhang je Anforderung.
+Das Werkzeug schreibt jedes Dokument für Menschen – Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis – als PDF und keines als HTML; die erste Seite nennt Art des Dokuments, Projekt, Auftraggeber, Auftragnehmer, Stand und Zeitpunkt, die Fußzeile jeder Seite Stand und Seite, und Kennungen und Ergebnisse stehen in der Schreibweise und mit den Symbolen des Prüfzeugnisses.
 
 Needs: impl, utest
 
-#### Scenario: Aufbau
-- **WHEN** der Export für ein Projekt mit zwei Fähigkeiten und fünf Anforderungen erzeugt wird
-- **THEN** enthält das Dokument Deckblatt, eine Übersicht mit zwei Zeilen, eine Tabelle mit fünf Zeilen und einen Anhang mit fünf Einträgen in dieser Reihenfolge
+#### Scenario: Kein HTML
+- **WHEN** `python -m nachweis ci` und `python -m nachweis freigabe` gelaufen sind
+- **THEN** liegen im Ausgabeordner Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis als PDF, und keine Datei endet auf `.html`
 
-#### Scenario: Inhalt der Teile
-- **WHEN** der Export erzeugt ist
-- **THEN** nennt das Deckblatt Projekt, Auftraggeber, Auftragnehmer, Baseline, Commit, Zeitpunkt und Werkzeugversion, die Übersicht je Fähigkeit die Anzahl je Ergebnis, die Tabelle Kennung, Titel, Verbindlichkeit, Aussage, Nachweis und Ergebnis und der Anhang Szenarien, Belege, Verlauf und Begründung
+#### Scenario: Was das Dokument ist
+- **WHEN** eines der vier Dokumente erzeugt wird
+- **THEN** nennt seine erste Seite die Art des Dokuments, Projekt, Auftraggeber, Auftragnehmer, Baseline, Commit mit seinen Tags und den Zeitpunkt
 
-#### Scenario: Gleicher Stand wie die Matrix
-- **WHEN** der Export erzeugt wird
-- **THEN** nennen Export und Nachweismatrix denselben Commit und Zeitpunkt
+#### Scenario: Entwurf auf jeder Seite
+- **WHEN** der Stand einen Vorbehalt hat
+- **THEN** steht in der Fußzeile jeder Seite jedes der vier Dokumente „ENTWURF“
 
-#### Scenario: Entwurf
-- **WHEN** das Arbeitsverzeichnis nicht committete Änderungen hat
-- **THEN** trägt das Deckblatt den Vermerk „Entwurf – nicht abnahmefähig“ mit seiner Ursache
-
-### Requirement: Export ohne interne Anforderungen
-`req~ABN-0011~1`
-
-Verbindlichkeit: MUST
-
-Mit der Option `--ohne-intern` lässt der Export jede Anforderung mit der Zeile `Sichtbarkeit: intern` aus Übersicht, Tabelle und Anhang weg und vermerkt auf dem Deckblatt „Auszug ohne interne Anforderungen“, ohne deren Anzahl zu nennen; Nachweismatrix, Freigabedokument und Abnahmeprotokoll bleiben vollständig.
-
-Needs: impl, utest
-
-#### Scenario: Auszug für den Kunden
-- **WHEN** von fünf Anforderungen eine die Zeile `Sichtbarkeit: intern` trägt und der Export mit `--ohne-intern` läuft
-- **THEN** enthalten Übersicht, Tabelle und Anhang vier Anforderungen, und das Deckblatt trägt den Vermerk ohne Anzahl
-
-#### Scenario: Ohne Option
-- **WHEN** der Export ohne `--ohne-intern` läuft
-- **THEN** enthält er alle fünf Anforderungen und keinen Vermerk
-
-#### Scenario: Matrix bleibt vollständig
-- **WHEN** der Export mit `--ohne-intern` läuft
-- **THEN** enthält die im selben Lauf geschriebene Nachweismatrix alle fünf Anforderungen
+#### Scenario: Eine Schreibweise
+- **WHEN** Abnahmeprotokoll oder Nachweismatrix eine Anforderung nennen
+- **THEN** in der Form „SAF-0001 Rev. 1“ und ihr Ergebnis als Wort mit Symbol
