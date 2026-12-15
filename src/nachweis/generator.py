@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Callable
 
 from . import (
-    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, kuerzel, manuell, matrix, mutation, oft,
-    pdf, pruefung, pruefzeugnis, staende, stand,
+    __version__, aenderungen, ausgabe, dokumente, freigaben, gestaltung, junit, kennungen, kuerzel, manuell, matrix,
+    mutation, oft, pdf, pruefung, pruefzeugnis, staende, stand,
 )
 
 
@@ -149,8 +150,12 @@ def abnahme(
     ordner: Path,
     junit_dateien: list[Path] | None = None,
     baseline: str | None = None,
+    melde: Callable[[str], None] = lambda _: None,
 ) -> tuple[matrix.Matrix, list[str], list[Path]]:
-    """Schreibt Nachweismatrix, Abnahmeprotokoll und Prüfzeugnis aus EINEM Lauf, also mit demselben Stand."""
+    """Schreibt Nachweismatrix, Abnahmeprotokoll und Prüfzeugnis aus EINEM Lauf, also mit demselben Stand.
+
+    Die Gestaltung der PDF aus ``nachweis.toml`` ändert den Bericht nicht; eine fehlerhafte Angabe fällt weg, und
+    ``melde`` bekommt den Grund."""
     konfig = pruefung.lies_konfiguration(wurzel)
     m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline)
     gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git))
@@ -158,7 +163,10 @@ def abnahme(
     protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / "abnahmeprotokoll.html", html_datei.name)
     daten = pruefzeugnis.bericht(m, konfig.projekt, gruende, __version__)
     bericht_datei = pruefzeugnis.schreibe(daten, ordner / pruefzeugnis.DATEI)
-    pdf_datei = pdf.schreibe(daten, ordner / pdf.DATEI)
+    form, fehler = gestaltung.anwenden(konfig.gestaltung, wurzel)
+    for grund in fehler:
+        melde(grund)
+    pdf_datei = pdf.schreibe(daten, ordner / pdf.DATEI, form)
     return m, gruende, [protokoll, html_datei, csv_datei, pdf_datei, bericht_datei]
 
 

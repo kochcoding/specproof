@@ -136,8 +136,10 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
     """Rückgabewert, Matrix und Vorbehalte; ``ci`` braucht die beiden letzten für den Release-Anhang."""
     wurzel = Path(argumente.wurzel).resolve()
     junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
+    gestaltung: list[str] = []
     m, gruende, dateien = generator.abnahme(
-        wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien, argumente.baseline
+        wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien, argumente.baseline,
+        gestaltung.append,
     )
     anzahl = m.anzahl()
     print(f"Abnahmeprotokoll · Baseline {m.stand.baseline} · Commit {m.stand.commit}")
@@ -148,6 +150,9 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
             print(f"  - {g}")
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
+    # [impl->req~PRZ-0009~1]
+    for g in gestaltung:
+        print(f"  Gestaltung der PDF: {g}")
     print()
     for d in dateien:
         print(d)

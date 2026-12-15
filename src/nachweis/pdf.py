@@ -24,6 +24,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import matrix
+from .gestaltung import Gestaltung
 from .dokumente import ENTWURF_ABNAHME, optionale_text
 from .pruefzeugnis import ZUSAMMENFASSUNG
 
@@ -262,7 +263,7 @@ def _leinwand(fusszeile: str, entwurf: bool) -> type[Canvas]:
 
 
 # [impl->req~PRZ-0005~2]
-def schreibe(daten: dict, datei: Path) -> Path:
+def schreibe(daten: dict, datei: Path, gestaltung: Gestaltung = Gestaltung()) -> Path:
     """Schreibt die PDF aus einem Bericht (``pruefzeugnis.bericht``)."""
     _schriften()
     datei.parent.mkdir(parents=True, exist_ok=True)

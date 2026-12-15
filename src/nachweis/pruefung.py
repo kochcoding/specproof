@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
-from . import freigaben, grundausstattung, kennungen, kuerzel, manuell, matrix, oft, stand
+from . import freigaben, gestaltung, grundausstattung, kennungen, kuerzel, manuell, matrix, oft, stand
 from .dokumente import Projekt
 
 KONFIGDATEI = "nachweis.toml"
@@ -57,6 +57,7 @@ class Konfiguration:
     mutation_mutmut: tuple[str, ...] = ()
     mutation_vermerk: str = MUTATION_VORGABEN["vermerk"]
     legende: kuerzel.Legende | None = None  # Abschnitt [kuerzel]; None ohne Abschnitt
+    gestaltung: gestaltung.Einstellungen = gestaltung.Einstellungen()  # Logos und [pruefzeugnis]
 
 
 def lies_konfiguration(wurzel: Path) -> Konfiguration:
@@ -65,6 +66,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
     projekt = dict(PROJEKT_VORGABEN)
     mutation = dict(MUTATION_VORGABEN)
     legende = None
+    einstellungen = gestaltung.Einstellungen()
     datei = wurzel / KONFIGDATEI
     if datei.is_file():
         with datei.open("rb") as f:
@@ -74,6 +76,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         projekt.update(inhalt.get("projekt", {}))
         mutation.update(inhalt.get("mutation", {}))
         legende = kuerzel.aus_toml(inhalt)
+        einstellungen = gestaltung.aus_toml(inhalt)
     return Konfiguration(
         spezifikationen=werte["spezifikationen"],
         quellen=tuple(werte["quellen"]),
@@ -90,6 +93,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         mutation_mutmut=tuple(str(m) for m in mutation["mutmut"]),
         mutation_vermerk=str(mutation["vermerk"]),
         legende=legende,
+        gestaltung=einstellungen,
     )
 
 
@@ -239,6 +243,9 @@ def pruefe_projekt(
     if konfig.legende is not None:  # Kürzel sind freiwillig: ohne Legende keine Prüfung des Formats
         ergebnis.befunde += [str(b) for b in kuerzel.pruefe_legende(konfig.legende, wurzel / KONFIGDATEI)]
         ergebnis.befunde += [str(b) for b in kuerzel.pruefe_kurznamen(anforderungen, konfig.legende)]
+    # [impl->req~PRZ-0009~1]
+    ergebnis.befunde += [str(b) for b in gestaltung.pruefe(konfig.gestaltung, wurzel, wurzel / KONFIGDATEI)]
+    ergebnis.hinweise += gestaltung.hinweise(konfig.gestaltung)
     nachweise = manuell.lies(wurzel / konfig.nachweise)
 
     with trace_quellen(wurzel, konfig, anforderungen, nachweise) as quellen:
