@@ -38,9 +38,10 @@
 
 - [ ] 5.1 Bericht mit `aussage`, `nachweisarten`, `szenarien`; PDF zeigt sie in den Einzelheiten; Formatversion 1
   mit Vermerk (PRZ-0010).
-- [ ] 5.2 Auszug mit `interne = false` in Bericht, PDF und `sichte` (PRZ-0011).
-- [ ] 5.3 Befehl `export` und das Exportdokument entfernen.
-- [ ] 5.4 Tests: Szenarien von PRZ-0010 und PRZ-0011, die Tests des Exports zum Auszug auf das Prüfzeugnis
+- [ ] 5.2 Übersicht mit den Spalten Nachweis und Seite, die Seite als Verweis in der PDF (PRZ-0005).
+- [ ] 5.3 Auszug mit `interne = false` in Bericht, PDF und `sichte` (PRZ-0011).
+- [ ] 5.4 Befehl `export` und das Exportdokument entfernen.
+- [ ] 5.5 Tests: Szenarien von PRZ-0005 Revision 4, PRZ-0010 und PRZ-0011, die Tests des Exports zum Auszug auf das Prüfzeugnis
   umstellen; danach `pruefen` und `validiere` grün.
 
 ## 6. Einbindung

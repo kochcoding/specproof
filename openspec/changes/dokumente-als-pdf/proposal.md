@@ -31,7 +31,7 @@ Prüfzeugnis (ADR 0003).
   | Freigabedokument | `freigabe-<baseline>.pdf` | Wortlaut aller Anforderungen, die Änderungen gegenüber der vorigen Baseline, Freigabe mit Unterschrift des Auftraggebers |
   | Abnahmeprotokoll | `abnahmeprotokoll.pdf` | wie heute: Zusammenfassung, offene Punkte, begründete Abweichungen, weitere Mängel, Abnahmeerklärung, Unterschriften beider Seiten |
   | Nachweismatrix | `nachweismatrix.pdf` (A4 quer) und `nachweismatrix.csv` | wie heute, eine Zeile je Anforderung |
-  | Prüfzeugnis | `pruefzeugnis.pdf` und `pruefzeugnis.json` | wie heute, dazu je Anforderung der Wortlaut: Aussage, verlangte Nachweisarten, Szenarien |
+  | Prüfzeugnis | `pruefzeugnis.pdf` und `pruefzeugnis.json` | wie heute, dazu je Anforderung der Wortlaut: Aussage, verlangte Nachweisarten, Szenarien; die Übersicht nennt je Anforderung die Art des Nachweises und die Seite der Einzelheiten |
 
 - **Gemeinsame Gestaltung:** Alle vier sehen aus wie das Prüfzeugnis aus 1.5.0.
   - Gleich sind Schrift, Farben, die Schreibweise der Kennung („SAF-0001 Rev. 1“) und die Symbole der
@@ -86,6 +86,7 @@ Keine.
 - `einbindung`: Revision 2 von EIN-0006 (vier Dokumente), Revision 6 von EIN-0007 (Beispiel ohne Export) und
   Revision 3 von EIN-0014 (Dateien am Release).
 - `pruefzeugnis`:
+  - Revision 4 von PRZ-0005 (Übersicht mit Nachweis und Seite).
   - Revision 3 von PRZ-0006 (Inspektion aller vier Dokumente).
   - Revision 2 von PRZ-0008 (Gestaltung für alle Dokumente) und PRZ-0009 (Prüfung der Einstellungen).
   - Neu: PRZ-0010 (Wortlaut im Prüfzeugnis) und PRZ-0011 (Auszug ohne interne Anforderungen).

@@ -86,6 +86,20 @@ Die Kästchen zum Ankreuzen zeichnet die PDF als Rahmen. Vera hat kein Zeichen d
 
 ## Prüfzeugnis
 
+- **Übersicht** – jede Zeile sagt, wie die Anforderung belegt ist und wo sie im Einzelnen steht:
+
+  | Kennung | Anforderung | Stufe | Nachweis | Seite | Ergebnis |
+  |---|---|---|---|---|---|
+  | SAF-0001 Rev. 1 | Alarm bei Übertemperatur | MUST | 2 Tests | 3 | erfüllt |
+  | FNC-0001 Rev. 1 | Messgenauigkeit | MUST | Messung | 3 | erfüllt |
+
+  - **Nachweis:** die Arten der Belege in Worten mit Anzahl, in der Reihenfolge Test, Messung, Inspektion,
+    Demonstration, Analyse, etwa „2 Tests, Messung“. Ohne Beleg „–“. Die Spalte ersetzt die bisherige Zahl der
+    Belege.
+  - **Seite:** die Seite, auf der die Einzelheiten der Anforderung beginnen, als Verweis innerhalb der PDF.
+    ReportLab ermittelt sie beim Satz in einem zweiten Durchlauf.
+  - Mit `einzelheiten = false` fehlt die Spalte Seite. Über der Übersicht steht dann „Wortlaut im
+    Freigabedokument der Baseline“.
 - **Wortlaut in den Einzelheiten** jeder Anforderung, vor den Belegen: Aussage, „Nachweis: …“ und Szenarien,
   wie im Freigabedokument.
 - **Neue Felder im Bericht**, Formatversion bleibt 2 (erscheint erst mit 1.5.0):
