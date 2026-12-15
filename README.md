@@ -231,7 +231,7 @@ offen; bei `sichte`: Prüfsumme passt nicht), 2 Werkzeug- oder Eingabefehler. `-
 Repositorys nutzt denselben Baustein wie jedes andere Projekt und scheitert, sobald eine Anforderung nicht
 erfüllt ist; Nachweismatrix, Abnahmeprotokoll und Prüfzeugnis hängen an jedem Lauf als Artefakt. Dieses
 Repository hat keine Baseline, sein Prüfzeugnis ist daher ein Entwurf und kommt an kein Release. Die Tests
-laufen unter Linux und Windows mit Python 3.11 und 3.13; macOS ist in der CI zurzeit ausgesetzt.
+laufen unter Linux, Windows und macOS mit Python 3.11 und 3.13.
 
 ## Entwicklung
 

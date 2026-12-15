@@ -24,8 +24,6 @@ OpenSpec immer mit fester Version und `DO_NOT_TRACK=1`.
 
 ## CI
 - `.github/workflows/nachweis.yml` läuft bei jedem PR und jedem Push auf `main`; es gibt kein `paths-ignore`.
-- macOS ist aus der Matrix gestrichen, solange das Repository privat ist (Entscheidung 15.12.2026); es kommt
-  kurz vor der Veröffentlichung mit 1.5.0 zurück (#43).
 - Bricht ein macOS-Job ohne einen einzigen Schritt ab („The job was not acquired by Runner of type hosted“),
   fehlte GitHub ein Mac. Kein Befund über den Code: im PR vermerken; der Push des Merge auf `main` versucht
   es erneut.
