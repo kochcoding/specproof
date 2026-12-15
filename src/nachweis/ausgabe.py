@@ -1,14 +1,22 @@
-"""Schreibt die Nachweismatrix als druckfertiges HTML und als CSV (Excel-tauglich)."""
+"""Schreibt die Nachweismatrix als PDF im Querformat und als CSV (Excel-tauglich)."""
 
 from __future__ import annotations
 
 import csv
-import html
 from pathlib import Path
 
+from reportlab.lib.units import mm
+from reportlab.platypus import CondPageBreak, Paragraph, Spacer
+from xml.sax.saxutils import escape
+
 from . import __version__, kennungen
-from .stand import commit_mit_tags, entwurfsgrund
-from .matrix import BEGRUENDET, ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, OPTIONAL, Beleg, Matrix, METHODEN, Zeile
+from .dokumente import ENTWURF_ABNAHME, Projekt
+from .gestaltung import Gestaltung
+from .matrix import NICHT_ERFUELLT, Beleg, Matrix, METHODEN, Zeile
+from .satz import (
+    BREITE_QUER, FETT, GRAU, H2, KLEIN, PUNKT, QUER, Kopf, aussagen, erste_seite, kacheln, kennung_text, lesbar, logos, mit_symbol,
+    p, setze, soll_ist, stil, tabelle,
+)
 
 # Neue Spalten nur hinten anfügen: Programme lesen die CSV früherer Versionen nach Spaltenposition.
 SPALTEN = [
@@ -16,7 +24,6 @@ SPALTEN = [
     "Mutation", "Bereich",
 ]
 BEREICH = SPALTEN.index("Bereich")
-ENTWURF = "Entwurf – nicht abnahmefähig"
 
 
 def _beleg_text(b: Beleg) -> str:
@@ -63,7 +70,7 @@ def zeilen_als_text(matrix: Matrix) -> list[list[str]]:
     ]
 
 
-# [impl->req~MAT-0006~4]
+# [impl->req~MAT-0006~5]
 # [impl->req~MUT-0012~2]
 def schreibe_csv(matrix: Matrix, datei: Path) -> None:
     datei.parent.mkdir(parents=True, exist_ok=True)
@@ -74,88 +81,95 @@ def schreibe_csv(matrix: Matrix, datei: Path) -> None:
         schreiber.writerows(zeilen_als_text(matrix))
 
 
-_CSS = """
-@page { size: A4 landscape; margin: 14mm; }
-body { font: 10pt/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1f24; margin: 0 auto; max-width: 1200px; padding: 16px; }
-h1 { font-size: 16pt; margin: 0 0 4px; }
-.kopf { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 8px 0 12px; }
-.kopf dt { color: #57606a; } .kopf dd { margin: 0; font-family: ui-monospace, Consolas, monospace; }
-.entwurf { border: 2px solid #b42318; color: #b42318; font-weight: 700; padding: 6px 10px; margin: 8px 0; }
-.summe { margin: 8px 0 12px; } .summe span { margin-right: 16px; }
-table { border-collapse: collapse; width: 100%; }
-th, td { border: 1px solid #d0d7de; padding: 4px 6px; text-align: left; vertical-align: top; }
-th { background: #f6f8fa; } tr { break-inside: avoid; }
-td.k { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
-.e-erfuellt { color: #1a7f37; font-weight: 600; } .e-nicht-erfuellt { color: #b42318; font-weight: 700; }
-.e-nicht-geprueft { color: #9a6700; font-weight: 600; }
-.e-begruendet { color: #57606a; font-weight: 600; } .e-optional { color: #57606a; }
-.verlauf, .mutation { color: #57606a; } .mutation li { white-space: normal; }
-ul { margin: 0; padding-left: 16px; } .hinweise { margin-top: 12px; color: #57606a; }
-"""
+ENTWURF = ENTWURF_ABNAHME
+MATRIX_ZELLE = stil("matrix_zelle", fontSize=6.5, leading=8)
+MATRIX_FETT = stil("matrix_fett", fontName=FETT, fontSize=6.5, leading=8)
+MATRIX_GRAU = stil("matrix_grau", fontSize=6.5, leading=8, textColor=GRAU)
+MATRIX_KOPF = stil("matrix_kopf", fontName=FETT, fontSize=6, leading=7.5, textColor=GRAU)
+# Breiten in mm, gemessen an den längsten üblichen Werten („ABN-0001 Rev. 2“, „Integrationstest“, „2026-12-15“,
+# „SHOULD NOT“, „Abnahmeunterlagen“) in 6,5 pt; None nimmt den Rest – die Spalte Beleg ist die längste.
+BREITEN = {
+    "Kennung": 24, "Titel": 28, "Methode": 20, "Beleg": None, "Geprüfte Version": 18.5, "Datum": 15, "Ergebnis": 23,
+    "Verbindlichkeit": 17, "Verlauf": 20, "Mutation": 28, "Bereich": 25,
+}
+# Spaltenköpfe, die nicht in ihre Spalte passen, mit Trennstelle
+KOPF_GETRENNT = {"Verbindlichkeit": "Verbind-<br/>lichkeit"}
 
 
-def _klasse(ergebnis: str) -> str:
-    return {
-        ERFUELLT: "e-erfuellt", NICHT_ERFUELLT: "e-nicht-erfuellt", BEGRUENDET: "e-begruendet", OPTIONAL: "e-optional"
-    }.get(ergebnis, "e-nicht-geprueft")
+def _zeilen(texte: list[str], art=MATRIX_ZELLE) -> Paragraph:
+    return Paragraph("<br/>".join(escape(lesbar(t)) for t in texte if t), art)
 
 
-# [impl->req~MAT-0006~4]
+# [impl->req~MAT-0006~5]
 # [impl->req~MUT-0012~2]
-# [impl->req~MAT-0005~2]
-# [impl->req~EIN-0006~1]
+# [impl->req~MAT-0005~3]
+# [impl->req~EIN-0006~2]
 # [impl->req~ABN-0007~1]
-def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") -> None:
-    e = html.escape
+# [impl->req~ABN-0012~1]
+# [impl->req~PRZ-0008~2]
+def schreibe_pdf(
+    matrix: Matrix,
+    datei: Path,
+    titel: str = "Nachweismatrix",
+    projekt: Projekt = Projekt(),
+    vorbehalte: list[str] | None = None,
+    gestaltung: Gestaltung = Gestaltung(),
+) -> Path:
+    """Die Matrix als PDF auf A4 quer: erste Seite mit Kopf und Zählung je Ergebnis, dann eine Zeile je Anforderung
+    in der Reihenfolge der CSV. Kennung und Revision stehen in einer Spalte; die Spalte Bereich nur mit Legende."""
     s = matrix.stand
+    vorbehalte = list(vorbehalte or [])
+    kopf = Kopf(
+        art=titel or "Nachweismatrix",
+        projekt=projekt.name,
+        auftraggeber=projekt.auftraggeber,
+        auftragnehmer=projekt.auftragnehmer,
+        baseline=s.baseline,
+        commit=s.commit,
+        tags=tuple(s.tags),
+        zeitpunkt=s.zeitpunkt,
+        erzeugt_mit=f"nachweis {__version__}",
+        entwurf=bool(vorbehalte),
+    )
     anzahl = matrix.anzahl()
-    teile = [
-        "<!DOCTYPE html>",
-        '<html lang="de"><head><meta charset="utf-8">',
-        f"<title>{e(titel)}</title><style>{_CSS}</style></head><body>",
-        f"<h1>{e(titel)}</h1>",
+    inhalt: list = [*erste_seite(kopf, bool(logos(gestaltung)))]
+    if vorbehalte:
+        inhalt += [Spacer(1, 5 * mm), aussagen([(NICHT_ERFUELLT, ENTWURF, " ".join(vorbehalte))], BREITE_QUER)]
+    inhalt += [
+        Spacer(1, 5 * mm),
+        soll_ist(kopf, BREITE_QUER),
+        Spacer(1, 4 * mm),
+        p(f"{kennungen.anzahl_text(len(matrix.zeilen))} je Ergebnis", H2),
+        kacheln(anzahl, BREITE_QUER),
+        CondPageBreak(45 * mm),
+        p("Anforderungen", H2),
     ]
-    if s.entwurf:
-        teile.append(f'<div class="entwurf">{ENTWURF}: {e(entwurfsgrund(s))}</div>')
-    teile.append(
-        '<dl class="kopf">'
-        f"<dt>Baseline</dt><dd>{e(s.baseline)}</dd>"
-        f"<dt>Geprüfter Commit</dt><dd>{e(commit_mit_tags(s))}</dd>"
-        f"<dt>Erstellt</dt><dd>{e(s.zeitpunkt)}</dd>"
-        f"<dt>Erzeugt mit</dt><dd>nachweis {e(__version__)}</dd></dl>"
-    )
-    teile.append(
-        f'<div class="summe"><strong>{kennungen.anzahl_text(len(matrix.zeilen))}:</strong> '
-        + "".join(f'<span class="{_klasse(x)}">{anzahl[x]} {e(x)}</span>' for x in ERGEBNISSE)
-        + "</div>"
-    )
     # Die Spalte Bereich nur mit Legende: leer kostete sie in der breiten Tabelle nur Platz.
-    spalten = SPALTEN if matrix.mit_bereich else SPALTEN[:BEREICH]
-    teile.append("<table><thead><tr>" + "".join(f"<th>{e(c)}</th>" for c in spalten) + "</tr></thead><tbody>")
+    namen = [n for n in ("Kennung", *SPALTEN[2:]) if n != "Bereich" or matrix.mit_bereich]
+    zeilen: list[list] = [[Paragraph(KOPF_GETRENNT.get(n, escape(n)), MATRIX_KOPF) for n in namen]]
     for z in matrix.zeilen:
-        belege = "".join(f"<li>{e(_beleg_text(b))}</li>" for b in z.belege)
-        if z.hinweis:
-            belege += f"<li><em>{e(z.hinweis)}</em></li>"
-        versionen = "<br>".join(e(v) for v in _versionen(z))
-        daten = "<br>".join(e(d) for d in _daten(z))
-        verlauf = "".join(f"<li>{e(_verlauf_text(b))}</li>" for b in z.verlauf)
-        mutation = "".join(f"<li>{e(t)}</li>" for t in z.mutation.split(" | ") if t)
-        teile.append(
-            "<tr>"
-            f'<td class="k">{e(z.kennung)}</td><td>{e(z.revision)}</td><td>{e(z.titel)}</td>'
-            f"<td>{e(', '.join(z.methoden))}</td><td><ul>{belege}</ul></td>"
-            f'<td class="k">{versionen}</td><td>{daten}</td>'
-            f'<td class="{_klasse(z.ergebnis)}">{e(z.ergebnis)}</td>'
-            f'<td class="k">{e(z.stufe)}</td><td class="verlauf"><ul>{verlauf}</ul></td>'
-            f'<td class="mutation"><ul>{mutation}</ul></td>'
-            + (f"<td>{e(z.bereich)}</td>" if matrix.mit_bereich else "")
-            + "</tr>"
-        )
-    teile.append("</tbody></table>")
+        belege = [_beleg_text(b) for b in z.belege] + ([z.hinweis] if z.hinweis else [])
+        zellen = [
+            p(kennung_text(z.kennung, z.revision), MATRIX_FETT),
+            p(z.titel, MATRIX_ZELLE),
+            p(", ".join(z.methoden), MATRIX_ZELLE),
+            _zeilen(belege),
+            _zeilen(_versionen(z)),
+            _zeilen(_daten(z)),
+            mit_symbol(z.ergebnis, MATRIX_ZELLE, 2.4 * mm),
+            p(z.stufe, MATRIX_ZELLE),
+            _zeilen([_verlauf_text(b) for b in z.verlauf], MATRIX_GRAU),
+            _zeilen(z.mutation.split(" | "), MATRIX_GRAU),
+        ]
+        if matrix.mit_bereich:
+            zellen.append(p(z.bereich, MATRIX_ZELLE))
+        zeilen.append(zellen)
+    breiten = [BREITEN[n] for n in namen]
+    eng = [("VALIGN", (0, 1), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2)]
+    inhalt.append(tabelle(zeilen, breiten, eng, breite=BREITE_QUER))
     if matrix.hinweise:
-        teile.append('<div class="hinweise"><strong>Hinweise</strong><ul>')
-        teile += [f"<li>{e(h)}</li>" for h in matrix.hinweise]
-        teile.append("</ul></div>")
-    teile.append("</body></html>")
-    datei.parent.mkdir(parents=True, exist_ok=True)
-    datei.write_text("\n".join(teile), encoding="utf-8")
+        inhalt += [Spacer(1, 4 * mm), p("Hinweise", H2)]
+        inhalt += [Paragraph(escape(lesbar(h)), PUNKT, bulletText="•") for h in matrix.hinweise]
+    inhalt += [Spacer(1, 3 * mm), p("Dieselben Zeilen stehen zum Filtern und Sortieren in nachweismatrix.csv.", KLEIN)]
+    setze(datei, kopf, gestaltung, inhalt, QUER)
+    return datei

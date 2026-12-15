@@ -41,25 +41,25 @@ def test_gueltige_einstellungen_ohne_befund(tmp_path):
     png(tmp_path / "logos/ag.png")
     jpg(tmp_path / "logos/an.jpg")
     toml = (
-        '[projekt]\nname = "X"\nlogo_auftraggeber = "logos/ag.png"\nlogo_auftragnehmer = "logos/an.jpg"\n\n'
-        '[pruefzeugnis]\nkopfzeile = "Vertraulich"\nfusszeile = "Bestellung 4711"\nnach_bereich = false\n'
-        "einzelheiten = false\n"
+        '[projekt]\nname = "X"\nlogo_auftraggeber = "logos/ag.png"\nlogo_auftragnehmer = "logos/an.jpg"\n'
+        'kopfzeile = "Vertraulich"\nfusszeile = "Bestellung 4711"\n\n'
+        "[pruefzeugnis]\nnach_bereich = false\neinzelheiten = false\ninterne = false\n"
     )
     assert befunde(tmp_path, toml) == []
     form, gruende = gestaltung.anwenden(gestaltung.aus_toml(tomllib.loads(toml)), tmp_path)
     assert gruende == []
     assert form == gestaltung.Gestaltung(
-        tmp_path / "logos/ag.png", tmp_path / "logos/an.jpg", "Vertraulich", "Bestellung 4711", False, False
+        tmp_path / "logos/ag.png", tmp_path / "logos/an.jpg", "Vertraulich", "Bestellung 4711", False, False, False
     )
 
 
-# [utest~test_logo_fehlt~1->req~PRZ-0009~1]
+# [utest~test_logo_fehlt~1->req~PRZ-0009~2]
 def test_logo_fehlt(tmp_path):
     (befund,) = befunde(tmp_path, '[projekt]\nname = "X"\nlogo_auftraggeber = "logos/fehlt.png"\n')
     assert befund == f"{(tmp_path / 'nachweis.toml').as_posix()}:3: „logo_auftraggeber“: Logo „logos/fehlt.png“ nicht gefunden"
 
 
-# [utest~test_logo_ist_kein_bild~1->req~PRZ-0009~1]
+# [utest~test_logo_ist_kein_bild~1->req~PRZ-0009~2]
 def test_logo_ist_kein_bild(tmp_path):
     (tmp_path / "logo.png").write_text("kein Bild", encoding="utf-8")
     jpg(tmp_path / "echt.png")  # Gegenprobe: Es zählt der Inhalt, nicht die Endung.
@@ -67,22 +67,24 @@ def test_logo_ist_kein_bild(tmp_path):
     assert befund.endswith(":2: „logo_auftragnehmer“: Logo „logo.png“ ist kein PNG oder JPG")
 
 
-# [utest~test_eigene_zeile_hoechstens_100_zeichen_ohne_umbruch~1->req~PRZ-0009~1]
+# [utest~test_eigene_zeile_hoechstens_100_zeichen_ohne_umbruch~1->req~PRZ-0009~2]
 def test_eigene_zeile_hoechstens_100_zeichen_ohne_umbruch(tmp_path):
-    (befund,) = befunde(tmp_path, f'[pruefzeugnis]\nfusszeile = "{"x" * 101}"\n')
+    (befund,) = befunde(tmp_path, f'[projekt]\nfusszeile = "{"x" * 101}"\n')
     assert befund.endswith(":2: „fusszeile“ hat 101 Zeichen, höchstens 100")
-    (befund,) = befunde(tmp_path, '[pruefzeugnis]\n\nkopfzeile = "Zeile 1\\nZeile 2"\n')
+    (befund,) = befunde(tmp_path, '[projekt]\n\nkopfzeile = "Zeile 1\\nZeile 2"\n')
     assert befund.endswith(":3: „kopfzeile“ enthält einen Zeilenumbruch; erlaubt ist eine Zeile")
-    (befund,) = befunde(tmp_path, "[pruefzeugnis]\nkopfzeile = 7\n")
+    (befund,) = befunde(tmp_path, "[projekt]\nkopfzeile = 7\n")
     assert befund.endswith(":2: „kopfzeile“ muss Text sein")
     # Gegenprobe: genau 100 Zeichen ohne Umbruch sind in Ordnung.
-    assert befunde(tmp_path, f'[pruefzeugnis]\nfusszeile = "{"x" * 100}"\n') == []
+    assert befunde(tmp_path, f'[projekt]\nfusszeile = "{"x" * 100}"\n') == []
 
 
-# [utest~test_schalter_muss_wahrheitswert_sein~1->req~PRZ-0009~1]
+# [utest~test_schalter_muss_wahrheitswert_sein~1->req~PRZ-0009~2]
 def test_schalter_muss_wahrheitswert_sein(tmp_path):
     (befund,) = befunde(tmp_path, '[pruefzeugnis]\neinzelheiten = "nein"\nnach_bereich = true\n')
     assert befund.endswith(":2: „einzelheiten“ muss true oder false sein, ist 'nein'")
+    (befund,) = befunde(tmp_path, '[pruefzeugnis]\ninterne = "nein"\n')
+    assert befund.endswith(":2: „interne“ muss true oder false sein, ist 'nein'")
 
 
 def test_abschnitt_keine_tabelle_und_unbekannter_schluessel(tmp_path):
@@ -90,8 +92,7 @@ def test_abschnitt_keine_tabelle_und_unbekannter_schluessel(tmp_path):
     assert befund.endswith(":1: „pruefzeugnis“ muss ein Abschnitt [pruefzeugnis] sein")
     e = gestaltung.aus_toml(tomllib.loads('[pruefzeugnis]\nkopfzeille = "x"\n'))
     assert gestaltung.hinweise(e) == [
-        "Unbekannte Einstellung „kopfzeille“ in [pruefzeugnis]; bekannt sind kopfzeile, fusszeile, nach_bereich, "
-        "einzelheiten"
+        "Unbekannte Einstellung „kopfzeille“ in [pruefzeugnis]; bekannt sind nach_bereich, einzelheiten, interne"
     ]
 
 
@@ -100,15 +101,15 @@ def test_anwenden_laesst_fehlerhafte_angaben_weg(tmp_path):
     (tmp_path / "kaputt.png").write_bytes(gestaltung.PNG + b"abgeschnitten")
     toml = (
         '[projekt]\nlogo_auftraggeber = "kaputt.png"\nlogo_auftragnehmer = "an.png"\n'
-        f'[pruefzeugnis]\nkopfzeile = "{"k" * 120}"\nfusszeile = "Fuß"\neinzelheiten = 1\n'
+        f'kopfzeile = "{"k" * 120}"\nfusszeile = "Fuß"\n[pruefzeugnis]\neinzelheiten = 1\n'
     )
     assert len(befunde(tmp_path, toml)) == 2  # kaputtes Bild mit richtiger Kennung erkennt erst ReportLab
     form, gruende = gestaltung.anwenden(gestaltung.aus_toml(tomllib.loads(toml)), tmp_path)
-    assert form == gestaltung.Gestaltung(None, tmp_path / "an.png", "", "Fuß", True, True)
+    assert form == gestaltung.Gestaltung(None, tmp_path / "an.png", "", "Fuß", True, True, True)
     assert gruende == [
-        "„kopfzeile“ hat 120 Zeichen, höchstens 100 – die PDF entsteht ohne diese Angabe",
-        "„einzelheiten“ muss true oder false sein, ist 1 – die PDF entsteht ohne diese Angabe",
-        "„logo_auftraggeber“: Logo „kaputt.png“ lässt sich nicht lesen – die PDF entsteht ohne diese Angabe",
+        "„kopfzeile“ hat 120 Zeichen, höchstens 100 – die Dokumente entstehen ohne diese Angabe",
+        "„einzelheiten“ muss true oder false sein, ist 1 – die Dokumente entstehen ohne diese Angabe",
+        "„logo_auftraggeber“: Logo „kaputt.png“ lässt sich nicht lesen – die Dokumente entstehen ohne diese Angabe",
     ]
 
 
@@ -124,7 +125,7 @@ def mit_einstellungen(wurzel: Path, projekt: str = "", pruefzeugnis: str = "") -
     datei.write_text(text, encoding="utf-8")
 
 
-# [utest~test_pruefen_meldet_fehlerhafte_einstellung~1->req~PRZ-0009~1]
+# [utest~test_pruefen_meldet_fehlerhafte_einstellung~1->req~PRZ-0009~2]
 def test_pruefen_meldet_fehlerhafte_einstellung(git_repo, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     wurzel = projekt_ohne_software(git_repo)
@@ -138,7 +139,7 @@ def test_pruefen_meldet_fehlerhafte_einstellung(git_repo, monkeypatch, capsys):
     assert "„nach_bereich“ muss true oder false sein" in text
 
 
-# [utest~test_abnahme_trotz_fehlerhafter_einstellung~1->req~PRZ-0009~1]
+# [utest~test_abnahme_trotz_fehlerhafter_einstellung~1->req~PRZ-0009~2]
 def test_abnahme_trotz_fehlerhafter_einstellung(git_repo, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
@@ -148,7 +149,7 @@ def test_abnahme_trotz_fehlerhafter_einstellung(git_repo, monkeypatch, capsys):
 
     assert main(["abnahme", "--wurzel", str(wurzel)]) == 0
     assert (
-        "  Gestaltung der PDF: „logo_auftraggeber“: Logo „logos/fehlt.png“ nicht gefunden – die PDF entsteht ohne "
+        "  Gestaltung der Dokumente: „logo_auftraggeber“: Logo „logos/fehlt.png“ nicht gefunden – die Dokumente entstehen ohne "
         "diese Angabe"
     ) in capsys.readouterr().out
     deckblatt = PdfReader(wurzel / "ausgabe" / "pruefzeugnis.pdf").pages[0]

@@ -16,10 +16,10 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import matrix
-from .dokumente import Projekt
+from . import kennungen, matrix
+from .dokumente import Projekt, ohne_markdown
 
-FORMAT = 2  # 1: bis 1.4.0; 2: ab 1.5.0, je Anforderung der Bereich und die Tags des geprüften Commits
+FORMAT = 2  # 1: bis 1.4.0; 2: ab 1.5.0, dazu Tags, Bereich, Wortlaut je Anforderung und der Vermerk Auszug
 BEKANNTE_FORMATE = (1, 2)
 DATEI = "pruefzeugnis.json"
 VERFAHREN = "sha256:"
@@ -59,16 +59,36 @@ FELDER_1 = (
     "hinweise",
     "pruefsumme",
 )
-# Format 2 hat dieselben Felder und dazu die Tags des geprüften Commits und je Anforderung den Bereich aus der
-# Legende der Bereichskürzel.
-def _danach(felder: tuple[str, ...], nach: str, neu: str) -> tuple[str, ...]:
+# Format 2 hat dieselben Felder und dazu die Tags des geprüften Commits, den Vermerk, ob der Bericht ein Auszug
+# ohne interne Anforderungen ist, und je Anforderung den Bereich aus der Legende der Bereichskürzel und den Wortlaut:
+# Aussage, verlangte Nachweisarten und Szenarien.
+def _danach(felder: tuple[str, ...], nach: str, *neu: str) -> tuple[str, ...]:
     i = felder.index(nach) + 1
-    return (*felder[:i], neu, *felder[i:])
+    return (*felder[:i], *neu, *felder[i:])
 
 
-FELDER = _danach(_danach(FELDER_1, "stand.commit", "stand.tags"), "anforderungen[].titel", "anforderungen[].bereich")
+WORTLAUT = (
+    "anforderungen[].aussage",
+    "anforderungen[].nachweisarten",
+    "anforderungen[].szenarien",
+    "anforderungen[].szenarien[].name",
+    "anforderungen[].szenarien[].schritte",
+    "anforderungen[].szenarien[].schritte[].wort",
+    "anforderungen[].szenarien[].schritte[].text",
+)
+FELDER = _danach(
+    _danach(
+        _danach(_danach(FELDER_1, "stand.commit", "stand.tags"), "stand.vorbehalte", "auszug"),
+        "anforderungen[].titel", "anforderungen[].bereich",
+    ),
+    "anforderungen[].intern", *WORTLAUT,
+)
 FELDER_JE_FORMAT = {1: FELDER_1, 2: FELDER}
-LISTEN = {"stand.tags", "stand.vorbehalte", "anforderungen", "anforderungen[].belege", "hinweise"}
+LISTEN = {
+    "stand.tags", "stand.vorbehalte", "anforderungen", "anforderungen[].belege", "anforderungen[].nachweisarten",
+    "anforderungen[].szenarien", "anforderungen[].szenarien[].schritte", "hinweise",
+}
+AUSZUG = "Auszug ohne interne Anforderungen"
 
 
 class PruefzeugnisFehler(ValueError):
@@ -87,12 +107,40 @@ def _beleg(b: matrix.Beleg) -> dict:
     }
 
 
+def _wortlaut(a: kennungen.Anforderung | None) -> dict:
+    """Aussage, Nachweisarten und Szenarien ohne Markdown, wie im Freigabedokument."""
+    if a is None:
+        return {"aussage": "", "nachweisarten": [], "szenarien": []}
+    t = a.teile
+    return {
+        "aussage": ohne_markdown(t.aussage),
+        "nachweisarten": list(t.needs),
+        "szenarien": [
+            {"name": ohne_markdown(s.titel), "schritte": [{"wort": w, "text": ohne_markdown(x)} for w, x in s.schritte]}
+            for s in t.szenarien
+        ],
+    }
+
+
 # [impl->req~PRZ-0001~3]
 # [impl->req~PRZ-0002~1]
-def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: str) -> dict:
+# [impl->req~PRZ-0010~1]
+# [impl->req~PRZ-0011~1]
+def bericht(
+    m: matrix.Matrix,
+    projekt: Projekt,
+    vorbehalte: list[str],
+    version: str,
+    anforderungen: list[kennungen.Anforderung] | None = None,
+    interne: bool = True,
+) -> dict:
     """Der Bericht mit Prüfsumme. ``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` – derselbe Wortlaut
-    wie im Abnahmeprotokoll; der Stand ist ein Entwurf, sobald es einen gibt."""
-    anzahl = m.anzahl()
+    wie im Abnahmeprotokoll; der Stand ist ein Entwurf, sobald es einen gibt. ``anforderungen`` liefert den
+    Wortlaut. Mit ``interne=False`` ist der Bericht ein Auszug: Anforderungen mit ``Sichtbarkeit: intern`` fehlen,
+    auch in der Zählung, und nichts verrät, wie viele es sind. Ob der Stand abnahmefähig ist, ändert das nicht."""
+    texte = {kennungen.ohne_revision(a.kennungen[0]): a for a in anforderungen or [] if len(a.kennungen) == 1}
+    zeilen = [z for z in m.zeilen if interne or not z.intern]
+    anzahl = {e: sum(1 for z in zeilen if z.ergebnis == e) for e in matrix.ERGEBNISSE}
     inhalt = {
         "format": FORMAT,
         "erzeugt_mit": f"nachweis {version}",
@@ -105,7 +153,8 @@ def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: 
             "entwurf": bool(vorbehalte),
             "vorbehalte": list(vorbehalte),
         },
-        "zusammenfassung": {"anzahl": len(m.zeilen), **{k: anzahl[e] for k, e in ZUSAMMENFASSUNG.items()}},
+        "auszug": not interne,
+        "zusammenfassung": {"anzahl": len(zeilen), **{k: anzahl[e] for k, e in ZUSAMMENFASSUNG.items()}},
         "anforderungen": [
             {
                 "kennung": z.kennung,
@@ -114,10 +163,11 @@ def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: 
                 "bereich": z.bereich,
                 "stufe": z.stufe,
                 "intern": z.intern,
+                **_wortlaut(texte.get(z.kennung)),
                 "ergebnis": z.ergebnis,
                 "belege": [_beleg(b) for b in z.belege],
             }
-            for z in sorted(m.zeilen, key=lambda z: z.kennung)
+            for z in sorted(zeilen, key=lambda z: z.kennung)
         ],
         "hinweise": list(m.hinweise),
     }
@@ -211,6 +261,7 @@ def _methode(art: str) -> str:
 
 # [impl->req~PRZ-0004~3]
 # [impl->req~PRZ-0003~1]
+# [impl->req~PRZ-0011~1]
 def sichte(daten: dict) -> Sichtung:
     """Die Angaben eines gelesenen Berichts in fester Reihenfolge. Passt die Prüfsumme nicht, folgen sie trotzdem,
     damit beschrieben werden kann, was vorliegt."""
@@ -220,6 +271,8 @@ def sichte(daten: dict) -> Sichtung:
 
     kopf = [f"Prüfzeugnis {projekt['name']}" if projekt["name"] else "Prüfzeugnis"]
     zeilen = [" · ".join([*kopf, f"erzeugt mit {daten['erzeugt_mit']}", f"Format {daten['format']}"])]
+    if daten.get("auszug"):
+        zeilen.append(AUSZUG)
     if passt:
         zeilen.append(f"Prüfsumme: passt ({angegeben})")
     else:

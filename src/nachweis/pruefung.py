@@ -226,9 +226,7 @@ def ausnahmen(
     return ergebnis
 
 
-def pruefe_projekt(
-    wurzel: Path, oft_lauf: OftLauf, html: Path | None = None, git: stand.GitLauf | None = None
-) -> Ergebnis:
+def pruefe_projekt(wurzel: Path, oft_lauf: OftLauf, git: stand.GitLauf | None = None) -> Ergebnis:
     konfig = lies_konfiguration(wurzel)
     ergebnis = Ergebnis()
     # [impl->req~EIN-0011~1]
@@ -243,7 +241,7 @@ def pruefe_projekt(
     if konfig.legende is not None:  # Kürzel sind freiwillig: ohne Legende keine Prüfung des Formats
         ergebnis.befunde += [str(b) for b in kuerzel.pruefe_legende(konfig.legende, wurzel / KONFIGDATEI)]
         ergebnis.befunde += [str(b) for b in kuerzel.pruefe_kurznamen(anforderungen, konfig.legende)]
-    # [impl->req~PRZ-0009~1]
+    # [impl->req~PRZ-0009~2]
     ergebnis.befunde += [str(b) for b in gestaltung.pruefe(konfig.gestaltung, wurzel, wurzel / KONFIGDATEI)]
     ergebnis.hinweise += gestaltung.hinweise(konfig.gestaltung)
     nachweise = manuell.lies(wurzel / konfig.nachweise)
@@ -261,10 +259,4 @@ def pruefe_projekt(
         ergebnis.oft_bericht = bericht
         if not ok:
             ergebnis.befunde.append("OpenFastTrace meldet Lücken in der Nachweiskette (Bericht siehe oben)")
-
-        if html is not None:
-            html.parent.mkdir(parents=True, exist_ok=True)
-            oft_lauf(["trace", "-o", "html", "-f", str(html.resolve()), *quellen])
-            if not html.is_file():
-                raise oft.OftFehler(f"HTML-Bericht wurde nicht erzeugt: {html}")
     return ergebnis

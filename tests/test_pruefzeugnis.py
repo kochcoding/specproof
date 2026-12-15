@@ -7,8 +7,8 @@ import sys
 import textwrap
 from pathlib import Path
 
-from hilfen import anforderung_neu, spec_md
-from nachweis import __version__, dokumente, generator, matrix, pruefzeugnis, stand
+from hilfen import anforderung_neu, pdf_seiten, spec_md
+from nachweis import __version__, dokumente, generator, kennungen, matrix, pruefzeugnis, stand
 from nachweis.__main__ import main
 from nachweis.stand import Stand
 
@@ -38,7 +38,9 @@ def beispiel_matrix(s: Stand = SAUBER) -> matrix.Matrix:
 
 
 def beispiel_bericht(vorbehalte: list[str] | None = None) -> dict:
-    return pruefzeugnis.bericht(beispiel_matrix(), PROJEKT, vorbehalte or [], __version__)
+    """Mit Wortlaut der Anforderung req~alarm, damit jedes Feld des Berichts vorkommt."""
+    wortlaut = kennungen.lies_anforderungen(spec_md(anforderung_neu("req~alarm~1", "Alarm")), Path("openspec/specs/t/spec.md"))
+    return pruefzeugnis.bericht(beispiel_matrix(), PROJEKT, vorbehalte or [], __version__, wortlaut)
 
 
 def schreibe_json(datei: Path, daten, **format_angaben) -> Path:
@@ -103,8 +105,8 @@ def test_bericht_und_matrix_aus_demselben_lauf(tmp_path):
         {"art": "utest", "name": "test_alarm", "ergebnis": "bestanden", "version": "abc123def456",
          "datum": "2026-12-14", "pruefer": "", "begruendung": ""}
     ]
-    protokoll = (tmp_path / "aus" / "abnahmeprotokoll.html").read_text(encoding="utf-8")
-    assert m.stand.zeitpunkt in protokoll and gruende[0] in protokoll and "abc123def456 (v1.0.0)" in protokoll
+    protokoll = pdf_seiten(tmp_path / "aus" / "abnahmeprotokoll.pdf")[0]
+    assert gruende[0] in protokoll and "v1.0.0 Commit abc123def456" in protokoll
 
 
 # [utest~test_interne_anforderung_im_bericht_gekennzeichnet~1->req~PRZ-0001~3]
@@ -123,8 +125,8 @@ def test_stand_mit_vorbehalt_im_bericht(tmp_path):
     m = beispiel_matrix(ohne_baseline)
     daten = pruefzeugnis.bericht(m, PROJEKT, gruende, __version__)
     assert daten["stand"]["entwurf"] is True and daten["stand"]["vorbehalte"] == gruende
-    protokoll = dokumente.schreibe_abnahme(m, PROJEKT, gruende, tmp_path / "a.html").read_text(encoding="utf-8")
-    assert all(dokumente.e(g) in protokoll for g in gruende)  # derselbe Wortlaut wie im Abnahmeprotokoll
+    protokoll = pdf_seiten(dokumente.schreibe_abnahme(m, PROJEKT, gruende, tmp_path / "a.pdf"))[0]
+    assert all(" ".join(g.split()) in protokoll for g in gruende)  # derselbe Wortlaut wie im Abnahmeprotokoll
 
     # Baseline ohne gültigen Freigabedatensatz – auch ohne Änderungen ein Entwurf.
     gruende = generator.vorbehalte(SAUBER, [])
@@ -153,7 +155,7 @@ def test_bericht_als_datei_mit_sortierten_schluesseln(tmp_path):
     roh = datei.read_bytes()
     assert roh.endswith(b"}\n") and b"\r\n" not in roh and "Alarm über 28 °C".encode() in roh
     schluessel = re.findall(r'^  "([a-z_]+)":', roh.decode("utf-8"), re.MULTILINE)
-    assert schluessel == sorted(schluessel) and len(schluessel) == 8
+    assert schluessel == sorted(schluessel) and len(schluessel) == 9
 
 
 # ---------------------------------------------------------------- Format in den Konventionen

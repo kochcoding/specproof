@@ -44,7 +44,7 @@ def _pfad(zeile: str) -> str:
     return pfad
 
 
-# [impl->req~MAT-0005~2]
+# [impl->req~MAT-0005~3]
 # [impl->req~ABN-0007~1]
 # [impl->req~PRZ-0001~3]
 def ermittle(git: GitLauf, baseline: str | None = None, jetzt: dt.datetime | None = None) -> Stand:

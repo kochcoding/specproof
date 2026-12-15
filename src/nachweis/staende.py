@@ -27,7 +27,7 @@ def _spezifikationen(git: GitLauf, stand: str) -> str:
         return SPEZIFIKATIONEN
 
 
-# [impl->req~ABN-0003~1]
+# [impl->req~ABN-0003~2]
 def lies_stand(git: GitLauf, stand: str) -> list[kennungen.Anforderung]:
     """Alle Anforderungen aus ``<spezifikationen>/**/spec.md`` im Stand ``stand`` (Tag, Branch, Commit)."""
     if git(["rev-parse", "--verify", "--quiet", f"{stand}^{{commit}}"]).returncode != 0:

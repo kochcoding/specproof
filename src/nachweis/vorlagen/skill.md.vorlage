@@ -134,12 +134,10 @@ Für `insp`, `meas`, `demo` und `anal` braucht es einen Datensatz unter `nachwei
 ### 5. Freigabe
 
 1. Auf einem committeten Stand `python -m nachweis freigabe --baseline baseline/<x.y>` aufrufen. Das
-   Freigabedokument liegt in `ausgabe/` und listet alle Anforderungen, ab der zweiten Baseline mit den
-   Änderungen.
+   Freigabedokument `ausgabe/freigabe-baseline-<x.y>.pdf` führt alle Anforderungen im Wortlaut auf, ab der
+   zweiten Baseline vorn mit den Änderungen gegenüber der letzten freigegebenen; die Ausgabe nennt sie auch.
 2. Der Auftraggeber unterschreibt. Ein Mensch legt das unterschriebene Dokument und den Freigabedatensatz unter
    `freigaben/` ab und setzt den Tag (Konventionen, Abschnitt 7).
-3. Nach der Baseline zeigt `python -m nachweis aenderungen --von baseline/<x.y>`, was sich seitdem geändert
-   hat.
 
 ### 6. Abnahme
 
@@ -147,9 +145,9 @@ Für `insp`, `meas`, `demo` und `anal` braucht es einen Datensatz unter `nachwei
    Nachweismatrix und Prüfzeugnis (`pruefzeugnis.pdf`, `pruefzeugnis.json`) aus einem Lauf. Nicht committete
    Änderungen oder eine fehlende Baseline machen sie zum Entwurf; die Ausgabe nennt den Grund. An ein Release
    hängt der GitHub-Baustein die Dokumente des Laufs nur bei abnahmefähigem Stand ohne offene Anforderung; das
-   Release legt ein Mensch an. Logos, Kopf- und Fußzeile der PDF stehen unter „Einstellungen“.
-2. `python -m nachweis export` fasst alle Anforderungen mit ihren Nachweisen zusammen, `--ohne-intern` lässt
-   interne weg.
+   Release legt ein Mensch an. Alle Dokumente sind PDF; Logos, Kopf- und Fußzeile stehen unter „Einstellungen“.
+2. Ein Prüfzeugnis für den Kunden ohne interne Anforderungen entsteht mit `interne = false` unter
+   `[pruefzeugnis]`; Freigabedokument, Abnahmeprotokoll und Nachweismatrix bleiben vollständig.
 3. Mutationstests laufen nächtlich oder vor der Abnahme: das Werkzeug des Projekts starten (etwa
    `mutmut run`), dann `python -m nachweis mutation`; den Vermerk per Pull Request einchecken. Ein nicht
    erkannter Mutant ist ein Hinweis an das Team, kein Mangel.
@@ -240,14 +238,12 @@ Optionen.
 
 | Aufruf | Zweck |
 |---|---|
-| `python -m nachweis pruefen [--html DATEI]` | Kennungen, Feldzeilen, Baselines und Nachweiskette prüfen |
+| `python -m nachweis pruefen` | Kennungen, Feldzeilen, Baselines und Nachweiskette prüfen |
 | `python -m nachweis validiere` | OpenSpec {{OPENSPEC}} streng validieren; die Stufen `SHOULD` und `MAY` sind erlaubt |
 | `python -m nachweis ci [--junit DATEI] [--release-anhang DATEI]` | fester Ablauf für jede CI: validieren, prüfen, Abnahmeprotokoll, Matrix und Prüfzeugnis; mit `--release-anhang` die Dateien für ein Release |
-| `python -m nachweis matrix [--junit DATEI] [--streng]` | Nachweismatrix als HTML und CSV |
+| `python -m nachweis matrix [--junit DATEI] [--streng]` | Nachweismatrix als PDF und CSV |
 | `python -m nachweis abnahme [--junit DATEI] [--streng]` | Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis aus einem Lauf |
-| `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument |
-| `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
-| `python -m nachweis aenderungen --von STAND [--bis STAND]` | Änderungsprotokoll zwischen zwei Git-Ständen |
+| `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands mit den Änderungen seit der letzten Baseline |
 | `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs als Vermerk ablegen |
 | `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben in fester Reihenfolge ausgeben |
 | `python -m nachweis kennung KÜRZEL` | nächste freie Kennung eines Bereichskürzels ausgeben, etwa `req~SEC-0004~1` |
@@ -273,15 +269,16 @@ aus der Vorlage von `python -m nachweis init`.
 | `[matrix]` | `ausgabe` | Ordner der erzeugten Dokumente | `"ausgabe"` |
 | `[matrix]` | `titel` | Überschrift der Nachweismatrix | `"Nachweismatrix Temperaturlogger"` |
 | `[projekt]` | `name` | Projektname in allen Dokumenten | `"Temperaturlogger"` |
-| `[projekt]` | `auftraggeber` | Auftraggeber in Freigabedokument, Abnahmeprotokoll und Prüfzeugnis | `"Muster GmbH"` |
-| `[projekt]` | `auftragnehmer` | Auftragnehmer, ebenso; bei gleichem Namen nennt das Prüfzeugnis ihn einmal | `"Beispiel Entwicklung"` |
+| `[projekt]` | `auftraggeber` | Auftraggeber auf der ersten Seite jedes Dokuments | `"Muster GmbH"` |
+| `[projekt]` | `auftragnehmer` | Auftragnehmer, ebenso; bei gleichem Namen steht er einmal da | `"Beispiel Entwicklung"` |
 | `[projekt]` | `freigaben` | Ordner der Freigabedatensätze | `"freigaben"` |
-| `[projekt]` | `logo_auftraggeber` | Logo links auf dem Deckblatt des Prüfzeugnisses, PNG oder JPG im Repository; leer = keins | `"docs/logos/muster-gmbh.png"` |
+| `[projekt]` | `logo_auftraggeber` | Logo links auf der ersten Seite jedes Dokuments, PNG oder JPG im Repository; leer = keins | `"docs/logos/muster-gmbh.png"` |
 | `[projekt]` | `logo_auftragnehmer` | Logo rechts; zeigen beide auf dasselbe Bild, erscheint es einmal | `"docs/logos/beispiel.png"` |
-| `[pruefzeugnis]` | `kopfzeile` | eigene Zeile oben auf jeder Seite der PDF, Klartext, höchstens 100 Zeichen | `"Vertraulich"` |
-| `[pruefzeugnis]` | `fusszeile` | eigene Zeile unten auf jeder Seite, ebenso | `"Bestellung 4500012345"` |
-| `[pruefzeugnis]` | `nach_bereich` | Übersicht der PDF nach Bereich gruppieren; wirkt nur mit `[kuerzel]` | `true` |
-| `[pruefzeugnis]` | `einzelheiten` | Teil „Anforderungen im Einzelnen“ mit den Belegen je Anforderung | `false` |
+| `[projekt]` | `kopfzeile` | eigene Zeile oben auf jeder Seite jedes Dokuments, Klartext, höchstens 100 Zeichen | `"Vertraulich"` |
+| `[projekt]` | `fusszeile` | eigene Zeile unten auf jeder Seite, ebenso | `"Bestellung 4500012345"` |
+| `[pruefzeugnis]` | `nach_bereich` | Übersicht des Prüfzeugnisses nach Bereich gruppieren; wirkt nur mit `[kuerzel]` | `true` |
+| `[pruefzeugnis]` | `einzelheiten` | Teil „Anforderungen im Einzelnen“ mit Wortlaut und Belegen je Anforderung | `false` |
+| `[pruefzeugnis]` | `interne` | Anforderungen mit `Sichtbarkeit: intern` aufnehmen; `false` = Auszug für den Kunden | `false` |
 | `[kuerzel]` | je Kürzel ein Eintrag | Legende der Bereichskürzel: drei Großbuchstaben und der Bereich | `SEC = "Security"` |
 | `[mutation]` | `berichte` | Mutationsberichte im offenen Format (StrykerJS, Mull) | `["reports/mutation/mutation.json"]` |
 | `[mutation]` | `mutmut` | Arbeitsordner von mutmut nach `mutmut run` | `["mutants"]` |

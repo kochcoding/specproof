@@ -141,10 +141,10 @@ def test_ci_alles_in_ordnung_schreibt_die_dokumente(git_repo, monkeypatch):
 
     assert main(["ci", "--wurzel", str(wurzel)]) == 0
     for name in (
-        "abnahmeprotokoll.html", "nachweismatrix.html", "nachweismatrix.csv", "trace.html", "pruefzeugnis.pdf",
-        "pruefzeugnis.json",
+        "abnahmeprotokoll.pdf", "nachweismatrix.pdf", "nachweismatrix.csv", "pruefzeugnis.pdf", "pruefzeugnis.json",
     ):
         assert (wurzel / "ausgabe" / name).is_file(), name
+    assert not list((wurzel / "ausgabe").glob("*.html"))
 
 
 # [utest~test_ci_schreibt_die_dokumente_auch_bei_luecke~1->req~EIN-0002~2]
@@ -154,7 +154,7 @@ def test_ci_schreibt_die_dokumente_auch_bei_luecke(git_repo, monkeypatch, capsys
     wurzel = projekt_ohne_software(git_repo, urteil=None)  # kein Messprotokoll: Lücke
 
     assert main(["ci", "--wurzel", str(wurzel)]) == 1
-    for name in ("abnahmeprotokoll.html", "pruefzeugnis.pdf", "pruefzeugnis.json"):
+    for name in ("abnahmeprotokoll.pdf", "pruefzeugnis.pdf", "pruefzeugnis.json"):
         assert (wurzel / "ausgabe" / name).is_file(), name
     ausgabe = capsys.readouterr().out
     assert "Nachweiskette prüfen: fehlgeschlagen" in ausgabe

@@ -1,4 +1,5 @@
-"""Erzeugt Nachweismatrix, Freigabedokument, Änderungsprotokoll und Abnahmeprotokoll eines Projekts."""
+"""Erzeugt die Dokumente eines Projekts: Nachweismatrix, Abnahmeprotokoll und Prüfzeugnis aus einem Lauf und das
+Freigabedokument – alle als PDF (ADR 0004), dazu ``nachweismatrix.csv`` und ``pruefzeugnis.json`` für Werkzeuge."""
 
 from __future__ import annotations
 
@@ -41,7 +42,7 @@ def erzeuge(
     return _mit_mutation(_mit_bereich(m, konfig), wurzel, konfig, elemente)
 
 
-# [impl->req~MAT-0006~4]
+# [impl->req~MAT-0006~5]
 # [impl->req~PRZ-0001~3]
 def _mit_bereich(m: matrix.Matrix, konfig: pruefung.Konfiguration) -> matrix.Matrix:
     """Bereich je Anforderung aus der Legende der Bereichskürzel; ohne Legende bleibt er leer."""
@@ -114,11 +115,50 @@ def mutationsvermerk(
     return Mutationslauf(daten, datei, auswertungen, gelesen)
 
 
-def schreibe(m: matrix.Matrix, ordner: Path, titel: str) -> tuple[Path, Path]:
-    html_datei, csv_datei = ordner / "nachweismatrix.html", ordner / "nachweismatrix.csv"
-    ausgabe.schreibe_html(m, html_datei, titel)
+MATRIX_PDF, MATRIX_CSV, ABNAHMEPROTOKOLL = "nachweismatrix.pdf", "nachweismatrix.csv", "abnahmeprotokoll.pdf"
+
+
+# [impl->req~MAT-0006~5]
+def schreibe(
+    m: matrix.Matrix,
+    ordner: Path,
+    konfig: pruefung.Konfiguration,
+    vorbehalte: list[str],
+    form: gestaltung.Gestaltung = gestaltung.Gestaltung(),
+) -> tuple[Path, Path]:
+    """Die Nachweismatrix als PDF und CSV mit denselben Zeilen in derselben Reihenfolge."""
+    pdf_datei, csv_datei = ordner / MATRIX_PDF, ordner / MATRIX_CSV
+    ausgabe.schreibe_pdf(m, pdf_datei, konfig.titel, konfig.projekt, vorbehalte, form)
     ausgabe.schreibe_csv(m, csv_datei)
-    return html_datei, csv_datei
+    return pdf_datei, csv_datei
+
+
+def gestaltung_der_dokumente(
+    wurzel: Path, konfig: pruefung.Konfiguration, melde: Callable[[str], None]
+) -> gestaltung.Gestaltung:
+    """Die Gestaltung aus ``nachweis.toml``; eine fehlerhafte Angabe fällt weg, und ``melde`` bekommt den Grund."""
+    form, fehler = gestaltung.anwenden(konfig.gestaltung, wurzel)
+    for grund in fehler:
+        melde(grund)
+    return form
+
+
+# [impl->req~MAT-0005~3]
+# [impl->req~ABN-0012~1]
+def matrix_dokumente(
+    wurzel: Path,
+    oft_lauf: pruefung.OftLauf,
+    git: stand.GitLauf,
+    ordner: Path,
+    junit_dateien: list[Path] | None = None,
+    baseline: str | None = None,
+    melde: Callable[[str], None] = lambda _: None,
+) -> tuple[matrix.Matrix, list[str], tuple[Path, Path]]:
+    """Nur die Nachweismatrix, als PDF und CSV; Vorbehalte wie bei der Abnahme."""
+    konfig = pruefung.lies_konfiguration(wurzel)
+    m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline)
+    gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git))
+    return m, gruende, schreibe(m, ordner, konfig, gruende, gestaltung_der_dokumente(wurzel, konfig, melde))
 
 
 def gueltige_baselines(wurzel: Path, git: stand.GitLauf) -> list[freigaben.Baseline]:
@@ -140,10 +180,12 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
     return gruende
 
 
-# [impl->req~ABN-0005~2]
+# [impl->req~ABN-0005~3]
 # [impl->req~PRZ-0001~3]
-# [impl->req~PRZ-0005~3]
-# [impl->req~PRZ-0008~1]
+# [impl->req~PRZ-0005~4]
+# [impl->req~PRZ-0008~2]
+# [impl->req~PRZ-0010~1]
+# [impl->req~PRZ-0011~1]
 def abnahme(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,
@@ -155,51 +197,29 @@ def abnahme(
 ) -> tuple[matrix.Matrix, list[str], list[Path]]:
     """Schreibt Nachweismatrix, Abnahmeprotokoll und Prüfzeugnis aus EINEM Lauf, also mit demselben Stand.
 
-    Die Gestaltung der PDF aus ``nachweis.toml`` ändert den Bericht nicht; eine fehlerhafte Angabe fällt weg, und
-    ``melde`` bekommt den Grund."""
+    Die Gestaltung aus ``nachweis.toml`` ändert den Bericht nicht – bis auf ``interne = false``, das ihn zum Auszug
+    macht; eine fehlerhafte Angabe fällt weg, und ``melde`` bekommt den Grund."""
     konfig = pruefung.lies_konfiguration(wurzel)
     m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline)
     gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git))
-    html_datei, csv_datei = schreibe(m, ordner, konfig.titel)
-    protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / "abnahmeprotokoll.html", html_datei.name)
-    daten = pruefzeugnis.bericht(m, konfig.projekt, gruende, __version__)
-    bericht_datei = pruefzeugnis.schreibe(daten, ordner / pruefzeugnis.DATEI)
-    form, fehler = gestaltung.anwenden(konfig.gestaltung, wurzel)
-    for grund in fehler:
-        melde(grund)
-    pdf_datei = pdf.schreibe(daten, ordner / pdf.DATEI, form)
-    return m, gruende, [protokoll, html_datei, csv_datei, pdf_datei, bericht_datei]
-
-
-# [impl->req~ABN-0010~1]
-# [impl->req~ABN-0011~1]
-def export(
-    wurzel: Path,
-    oft_lauf: pruefung.OftLauf,
-    git: stand.GitLauf,
-    ordner: Path,
-    junit_dateien: list[Path] | None = None,
-    baseline: str | None = None,
-    ohne_intern: bool = False,
-) -> tuple[matrix.Matrix, list[str], list[Path]]:
-    """Schreibt Nachweismatrix (immer vollständig) und Export aus EINEM Lauf, also mit demselben Stand."""
-    konfig = pruefung.lies_konfiguration(wurzel)
-    m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline)
-    gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git))
-    html_datei, csv_datei = schreibe(m, ordner, konfig.titel)
+    form = gestaltung_der_dokumente(wurzel, konfig, melde)
+    matrix_pdf, csv_datei = schreibe(m, ordner, konfig, gruende, form)
+    protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / ABNAHMEPROTOKOLL, form)
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
-    name = "export-ohne-intern.html" if ohne_intern else "export.html"
-    dokument = dokumente.schreibe_export(
-        m, anforderungen, konfig.projekt, gruende, ordner / name, ohne_intern=ohne_intern, matrix_datei=html_datei.name
-    )
-    return m, gruende, [dokument, html_datei, csv_datei]
+    daten = pruefzeugnis.bericht(m, konfig.projekt, gruende, __version__, anforderungen, form.interne)
+    bericht_datei = pruefzeugnis.schreibe(daten, ordner / pruefzeugnis.DATEI)
+    pdf_datei = pdf.schreibe(daten, ordner / pdf.DATEI, form)
+    return m, gruende, [pdf_datei, bericht_datei, protokoll, matrix_pdf, csv_datei]
 
 
-# [impl->req~ABN-0001~1]
+# [impl->req~ABN-0001~2]
+# [impl->req~ABN-0003~2]
+# [impl->req~PRZ-0009~2]
 def freigabe(
-    wurzel: Path, git: stand.GitLauf, baseline: str, ordner: Path
+    wurzel: Path, git: stand.GitLauf, baseline: str, ordner: Path, melde: Callable[[str], None] = lambda _: None
 ) -> tuple[Path, stand.Stand, aenderungen.Aenderungen | None]:
-    """Freigabedokument für den aktuellen Stand; mit Änderungen gegenüber der jüngsten freigegebenen Baseline."""
+    """Freigabedokument als PDF für den aktuellen Stand; mit den Änderungen gegenüber der jüngsten früheren Baseline
+    mit gültigem Freigabedatensatz. Die Stände vergleicht es ohne Checkout."""
     konfig = pruefung.lies_konfiguration(wurzel)
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
     s = stand.ermittle(git, baseline)
@@ -207,14 +227,8 @@ def freigabe(
     aend = None
     if vorige is not None:
         aend = aenderungen.vergleiche(staende.lies_stand(git, vorige.name), anforderungen, vorige.name, s.commit)
-    name = "freigabe-" + baseline.replace("/", "-") + ".html"
-    datei = dokumente.schreibe_freigabe(anforderungen, s, baseline, konfig.projekt, ordner / name, aend)
+    name = "freigabe-" + baseline.replace("/", "-") + ".pdf"
+    form = gestaltung_der_dokumente(wurzel, konfig, melde)
+    bereiche = konfig.legende.bereiche if konfig.legende is not None else None
+    datei = dokumente.schreibe_freigabe(anforderungen, s, baseline, konfig.projekt, ordner / name, aend, form, bereiche)
     return datei, s, aend
-
-
-def aenderungsprotokoll(
-    wurzel: Path, git: stand.GitLauf, von: str, bis: str, ordner: Path
-) -> tuple[aenderungen.Aenderungen, tuple[Path, Path]]:
-    konfig = pruefung.lies_konfiguration(wurzel)
-    a = aenderungen.vergleiche(staende.lies_stand(git, von), staende.lies_stand(git, bis), von, bis)
-    return a, dokumente.schreibe_aenderungen(a, ordner, konfig.projekt)

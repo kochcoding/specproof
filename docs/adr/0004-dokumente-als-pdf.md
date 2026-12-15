@@ -57,3 +57,8 @@ Lukas am 15.12.2026 (#52):
 - `kopfzeile` und `fusszeile` stehen in `[projekt]`, weil sie für alle Dokumente gelten.
 - Der Bericht `pruefzeugnis.json` enthält den Wortlaut. Er wird größer, und die Prüfsumme deckt den Wortlaut ab.
 - Keine neue Abhängigkeit: ReportLab ist seit 1.4.0 da.
+- Alle vier Dokumente teilen sich die Bausteine für erste Seite, Kopf- und Fußzeile, Symbole und Tabellen. Eine
+  Änderung am Satz wirkt in allen gleich.
+- Ein Lauf dauert länger. Gemessen mit 1.5.0: Mit 500 Anforderungen braucht `ci` rund 5 statt 3,5 Sekunden, mit
+  2000 rund 17 statt 7,5; das Prüfzeugnis hat dann knapp 500 Seiten.
+- Wer bisher das HTML maschinell ausgewertet hat, nimmt die CSV der Matrix oder den Bericht `pruefzeugnis.json`.

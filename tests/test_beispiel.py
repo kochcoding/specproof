@@ -13,9 +13,10 @@ import sys
 import tomllib
 from pathlib import Path
 
-from hilfen import GitRepo
+from hilfen import GitRepo, pdf_text
 from pypdf import PdfReader
 from nachweis import grundausstattung, kennungen, kuerzel, manuell, mutation, pruefung, pruefzeugnis
+from nachweis.dokumente import ohne_markdown
 
 REPO = Path(__file__).resolve().parents[1]
 BEISPIEL = REPO / "beispiel"
@@ -65,7 +66,7 @@ def _git(repo: GitRepo, befehl: str) -> str:
     return repo.git(*shlex.split(befehl)[1:])
 
 
-# [itest~test_beispiel_bis_zur_abnahme~1->req~EIN-0007~5]
+# [itest~test_beispiel_bis_zur_abnahme~1->req~EIN-0007~6]
 def test_beispiel_bis_zur_abnahme(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -90,8 +91,8 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     freigabe = _befehl(projekt, "python -m nachweis freigabe --baseline baseline/1.0")
     assert freigabe.returncode == 0, freigabe.stdout + freigabe.stderr
     (projekt / "freigaben").mkdir()
-    shutil.copy(projekt / "ausgabe/freigabe-baseline-1.0.html", projekt / "freigaben/baseline-1.0-unterschrieben.html")
-    assert "cp ausgabe/freigabe-baseline-1.0.html freigaben/baseline-1.0-unterschrieben.html" in ANLEITUNG
+    shutil.copy(projekt / "ausgabe/freigabe-baseline-1.0.pdf", projekt / "freigaben/baseline-1.0-unterschrieben.pdf")
+    assert "cp ausgabe/freigabe-baseline-1.0.pdf freigaben/baseline-1.0-unterschrieben.pdf" in ANLEITUNG
     datensatz = ANLEITUNG.split("```toml\n", 1)[1].split("```", 1)[0].replace("<Commit aus Schritt 1>", freigegeben)
     (projekt / "freigaben/baseline-1.0.toml").write_text(datensatz, encoding="utf-8", newline="\n")
     _git(repo, "git add -A")
@@ -104,28 +105,32 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     assert "Abnahmeprotokoll · Baseline baseline/1.0" in abnahme.stdout
     assert ZUSAMMENFASSUNG in abnahme.stdout
     assert "ENTWURF" not in abnahme.stdout
-    protokoll = (projekt / "ausgabe/abnahmeprotokoll.html").read_text(encoding="utf-8")
-    assert "Entwurf" not in protokoll
+    protokoll = pdf_text(projekt / "ausgabe/abnahmeprotokoll.pdf")
+    assert "Entwurf" not in protokoll and "ENTWURF" not in protokoll
     sichte = _befehl(projekt, "python -m nachweis sichte ausgabe/pruefzeugnis.json")
     assert sichte.returncode == 0, sichte.stdout + sichte.stderr
     assert "Prüfsumme: passt (" in sichte.stdout and "Abnahmefähig: ja\n" in sichte.stdout
     assert f"Ergebnis: {ZUSAMMENFASSUNG}" in sichte.stdout and "Stand: Baseline baseline/1.0 · " in sichte.stdout
-    abweichungen = protokoll[protokoll.index("<h2>Begründete Abweichungen</h2>"):protokoll.index("Weitere Mängel")]
-    assert "req~PFM-0001~1" in abweichungen and "sieben Monate" in abweichungen
+    abweichungen = protokoll[protokoll.index("Begründete Abweichungen"):protokoll.index("Weitere Mängel")]
+    assert "PFM-0001 Rev. 1" in abweichungen and "sieben Monate" in abweichungen
     assert "1 optionale Anforderung nicht umgesetzt" in abweichungen
     deckblatt = PdfReader(projekt / "ausgabe/pruefzeugnis.pdf").pages[0]
     assert len(deckblatt.images) == 2  # Logos von Auftraggeber und Auftragnehmer
     assert "Muster GmbH" in deckblatt.extract_text() and "ENTWURF" not in deckblatt.extract_text()
 
-    # 5. Export
-    export = _befehl(projekt, "python -m nachweis export")
-    assert export.returncode == 0, export.stdout + export.stderr
-    dokument = (projekt / "ausgabe/export.html").read_text(encoding="utf-8")
-    for kennung in SECHS:
-        assert kennung in dokument
+    # 5. Dokumente: vier PDF, kein HTML; das Prüfzeugnis mit der Aussage jeder Anforderung
+    ausgabe = projekt / "ausgabe"
+    for name in ("freigabe-baseline-1.0.pdf", "abnahmeprotokoll.pdf", "nachweismatrix.pdf", "pruefzeugnis.pdf"):
+        assert (ausgabe / name).is_file(), name
+    assert not list(ausgabe.glob("*.html"))
+    zeugnis = pdf_text(ausgabe / "pruefzeugnis.pdf").replace(" ", "")
+    aussagen = [a.teile.aussage for a in kennungen.sammle(projekt / "openspec/specs")]
+    assert len(aussagen) == len(SECHS)
+    for aussage in aussagen:
+        assert "".join(ohne_markdown(aussage).split()) in zeugnis, aussage
 
 
-# [itest~test_beispiel_mutationslauf~1->req~EIN-0007~5]
+# [itest~test_beispiel_mutationslauf~1->req~EIN-0007~6]
 def test_beispiel_mutationslauf(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -157,7 +162,7 @@ def test_beispiel_mutationslauf(tmp_path):
     assert all(z[10] == "" for k, z in zeilen.items() if k not in ("Kennung", "req~SAF-0001"))
 
 
-# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~EIN-0007~5]
+# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~EIN-0007~6]
 def test_beispiel_zeigt_jeden_abschluss():
     anforderungen = kennungen.sammle(BEISPIEL / "openspec/specs")
     stufen = {a.kennungen[0]: a.stufe for a in anforderungen}
@@ -171,7 +176,7 @@ def test_beispiel_zeigt_jeden_abschluss():
     assert [n.kennung for n in begruendungen] == ["req~PFM-0001~1"]
 
 
-# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~EIN-0007~5]
+# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~EIN-0007~6]
 def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     konfig = pruefung.lies_konfiguration(REPO)
     assert not any(q == "beispiel" or q.startswith("beispiel/") for q in konfig.quellen)
@@ -181,7 +186,7 @@ def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     assert not eigene & beispiel
 
 
-# [itest~test_beispiel_mit_kennungen_aus_der_standardlegende~1->req~EIN-0007~5]
+# [itest~test_beispiel_mit_kennungen_aus_der_standardlegende~1->req~EIN-0007~6]
 def test_beispiel_mit_kennungen_aus_der_standardlegende():
     konfig = pruefung.lies_konfiguration(BEISPIEL)
     standard = tomllib.loads(grundausstattung.vorlage("nachweis.toml"))["kuerzel"]
@@ -198,7 +203,7 @@ def stueckliste() -> dict[str, dict]:
         return {b["name"]: b for b in tomllib.load(f)["bestandteil"]}
 
 
-# [itest~test_beispiel_mit_bestandteil~1->req~EIN-0007~5]
+# [itest~test_beispiel_mit_bestandteil~1->req~EIN-0007~6]
 def test_beispiel_mit_bestandteil(tmp_path):
     sensormodul = stueckliste()["sensormodul"]
     assert sensormodul["version"] == "2.1.0" and sensormodul["pruefzeugnis"].endswith("/pruefzeugnis.json")

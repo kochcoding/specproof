@@ -1,8 +1,12 @@
+"""Freigabedokument und Abnahmeprotokoll als PDF, dazu was alle vier Dokumente gemeinsam haben (ABN-0012)."""
+
 import subprocess
 from pathlib import Path
 
-from hilfen import anforderung_md, spec_md
-from nachweis import aenderungen, dokumente, freigaben, generator, kennungen, matrix, stand
+from pypdf import PdfReader
+
+from hilfen import anforderung_md, anforderung_neu, pdf_seiten, pdf_text, spec_md, vier_dokumente
+from nachweis import __version__, aenderungen, dokumente, freigaben, generator, kennungen, matrix, pdf, stand
 from nachweis.stand import Stand
 
 SAUBER = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", False)
@@ -20,43 +24,125 @@ DREI = kennungen.lies_anforderungen(
 )
 
 
-def text(datei: Path) -> str:
-    return datei.read_text(encoding="utf-8")
+def freigabe(tmp_path, anforderungen=DREI, s: Stand = SAUBER, a: aenderungen.Aenderungen | None = None) -> Path:
+    return dokumente.schreibe_freigabe(anforderungen, s, "baseline/1.1", PROJEKT, tmp_path / "f.pdf", a)
 
 
-# [utest~test_freigabedokument_listet_alle_anforderungen~1->req~ABN-0001~1]
+def teil(t: str, anfang: str, ende: str | None = None) -> str:
+    start = t.index(anfang)
+    return t[start:t.index(ende, start)] if ende else t[start:]
+
+
+# ---------------------------------------------------------------- Freigabedokument
+
+
+# [utest~test_freigabedokument_listet_alle_anforderungen~1->req~ABN-0001~2]
 def test_freigabedokument_listet_alle_anforderungen(tmp_path):
-    t = text(dokumente.schreibe_freigabe(DREI, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
-    for kennung, revision, titel, satz in (
-        ("req~alarm", "2", "Alarm", "Das Gerät SHALL über 28 °C alarmieren."),
-        ("req~messung", "1", "Messung", "Das Gerät SHALL jede Minute messen."),
-        ("req~export", "1", "Export", "Das Gerät SHALL als CSV exportieren."),
+    datei = freigabe(tmp_path)
+    t = pdf_text(datei)
+    for kennung, titel, satz in (
+        ("alarm Rev. 2", "Alarm", "Das Gerät SHALL über 28 °C alarmieren."),
+        ("messung Rev. 1", "Messung", "Das Gerät SHALL jede Minute messen."),
+        ("export Rev. 1", "Export", "Das Gerät SHALL als CSV exportieren."),
     ):
-        assert f"<code>{kennung}</code> · Revision {revision} – {titel}" in t
+        assert f"{kennung} {titel}" in t
         assert satz in t
-    assert "Szenario: S" in t and "<th>WHEN</th><td>a</td>" in t  # Szenarien als Tabelle, ohne Markdown
+    assert "Szenario: S" in t and "WHEN a" in t and "THEN b" in t
     assert "baseline/1.1" in t and "abc123def456" in t and "Temperaturlogger" in t
-    assert "Unterschrift" in t and "Auftraggeber" in t
-    assert dokumente.ENTWURF_FREIGABE not in t
+    freigabe_seite = pdf_seiten(datei)[-1]
+    assert "Unterschrift" in freigabe_seite and "Auftraggeber" in freigabe_seite and "Ort, Datum" in freigabe_seite
+    assert "als Baseline baseline/1.1 frei" in freigabe_seite
+    assert dokumente.ENTWURF_FREIGABE not in t and "ENTWURF" not in t
+    assert datei.read_bytes().startswith(b"%PDF")
 
 
-# [utest~test_freigabedokument_nennt_aenderungen_seit_voriger_baseline~1->req~ABN-0001~1]
+# [utest~test_freigabedokument_nennt_aenderungen_seit_voriger_baseline~1->req~ABN-0001~2, req~ABN-0003~2]
 def test_freigabedokument_nennt_aenderungen_seit_voriger_baseline(tmp_path):
-    a = aenderungen.Aenderungen("baseline/1.0", "dieser Stand", neu=[aenderungen.Eintrag("req~export", "Export", revision_neu="1")])
-    t = text(dokumente.schreibe_freigabe(DREI, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html", a))
-    assert "Änderungen gegenüber baseline/1.0" in t
-    assert '<td class="k">req~export</td>' in t
+    a = aenderungen.Aenderungen(
+        "baseline/1.0", "abc123def456",
+        neu=[aenderungen.Eintrag("req~export", "Export", revision_neu="1")],
+        geaendert=[aenderungen.Eintrag("req~alarm", "Alarm", "1", "2")],
+        entfallen=[aenderungen.Eintrag("req~kelvin", "Kelvin", revision_alt="3")],
+        unveraendert=1,
+    )
+    t = pdf_text(freigabe(tmp_path, a=a))
+    abschnitt = teil(t, "Änderungen gegenüber baseline/1.0", "alarm Rev. 2 Alarm")
+    assert "1 neu, 1 geändert, 1 entfallen, 0 Text geändert bei gleicher Revision, 1 unverändert" in abschnitt
+    assert "Neu Kennung Revision Titel export Rev. 1 Export" in abschnitt
+    assert "Geändert Kennung Revision Titel alarm Rev. 1 -> Rev. 2 Alarm" in abschnitt
+    assert "Entfallen Kennung Revision Titel kelvin Rev. 3 Kelvin" in abschnitt
 
 
-# [utest~test_freigabedokument_im_entwurf~1->req~ABN-0001~1]
+# [utest~test_erste_baseline_ohne_aenderungen~1->req~ABN-0003~2]
+def test_erste_baseline_ohne_aenderungen(tmp_path):
+    assert "Änderungen gegenüber" not in pdf_text(freigabe(tmp_path))
+
+
+# [utest~test_umformulierung_steht_gesondert~1->req~ABN-0004~2]
+def test_umformulierung_steht_gesondert(tmp_path):
+    a = aenderungen.Aenderungen("baseline/1.0", "abc", text_geaendert=[aenderungen.Eintrag("req~alarm", "Alarm", "2", "2")])
+    abschnitt = teil(pdf_text(freigabe(tmp_path, a=a)), "Änderungen gegenüber baseline/1.0", "alarm Rev. 2 Alarm Stufe")
+    assert "Text geändert, Revision gleich" in abschnitt and "bitte prüfen, ob die Bedeutung gleich geblieben ist" in abschnitt
+    assert "alarm Rev. 2 Alarm" in abschnitt
+
+
+# [utest~test_freigabedokument_im_entwurf~1->req~ABN-0001~2]
 def test_freigabedokument_im_entwurf(tmp_path):
-    t = text(dokumente.schreibe_freigabe(DREI, ENTWURF, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
-    assert t.index(dokumente.ENTWURF_FREIGABE) < t.index("<h2>Inhalt</h2>")
+    seiten = pdf_seiten(freigabe(tmp_path, s=ENTWURF))
+    assert dokumente.ENTWURF_FREIGABE in seiten[0]
+    assert all("ENTWURF" in s for s in seiten)
 
 
-def test_fehlende_projektangabe_wird_leerzeile(tmp_path):
-    t = text(dokumente.schreibe_freigabe(DREI, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
-    assert f"<dt>Auftragnehmer</dt><dd>{dokumente.LEER}</dd>" in t
+def test_fehlende_projektangabe_fehlt_auf_der_ersten_seite(tmp_path):
+    erste = pdf_seiten(freigabe(tmp_path))[0]
+    assert "Auftraggeber Muster GmbH" in erste and "Auftragnehmer" not in erste
+
+
+# [utest~test_freigabe_und_abnahme_nennen_ursache_des_entwurfs~1->req~ABN-0007~1]
+def test_freigabe_und_abnahme_nennen_ursache_des_entwurfs(tmp_path):
+    s = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("nachweise/mp-02.toml",))
+    assert "nachweise/mp-02.toml" in pdf_seiten(freigabe(tmp_path, s=s))[0]
+    gruende = generator.vorbehalte(s, [freigaben.Baseline("baseline/1.0", "abc123def456")])
+    assert len(gruende) == 1 and "nachweise/mp-02.toml" in gruende[0]
+    m = matrix_mit_offenen_punkten(s)
+    assert "nachweise/mp-02.toml" in pdf_seiten(dokumente.schreibe_abnahme(m, PROJEKT, gruende, tmp_path / "a.pdf"))[0]
+
+
+def lies(*bloecke: str, name: str = "x") -> list[kennungen.Anforderung]:
+    return kennungen.lies_anforderungen(spec_md(*bloecke, name=name), Path(f"openspec/specs/{name}/spec.md"))
+
+
+# [utest~test_feldformat_lesbar_im_freigabedokument~1->req~ABN-0009~2]
+def test_feldformat_lesbar_im_freigabedokument(tmp_path):
+    (a,) = lies(anforderung_neu("req~a~1", "A", "MUST", "Das Gerät **speichert** den Wert `x`."))
+    t = pdf_text(freigabe(tmp_path, [a]))
+    block = teil(t, "a Rev. 1 A", "Freigabe Der Auftraggeber")
+    assert "Stufe MUST" in block
+    assert "Das Gerät speichert den Wert x." in block
+    assert "Nachweis: Umsetzung, automatischer Test" in block
+    assert "Szenario: S WHEN a THEN b" in block
+    for zeichen in ("**", "`", "Needs:"):
+        assert zeichen not in t
+
+
+# [utest~test_alte_schreibweise_lesbar_mit_stufe_must~1->req~ABN-0009~2]
+def test_alte_schreibweise_lesbar_mit_stufe_must(tmp_path):
+    t = pdf_text(freigabe(tmp_path, DREI[1:2]))
+    assert "Stufe MUST" in t
+    assert "Das Gerät SHALL jede Minute messen." in t
+
+
+def test_freigabe_nach_bereich_gruppiert(tmp_path):
+    anforderungen = lies(anforderung_neu("req~SAF-0001~1", "Alarm"), anforderung_neu("req~FNC-0001~1", "Messung"))
+    datei = dokumente.schreibe_freigabe(
+        anforderungen, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.pdf", bereiche={"SAF": "Safety", "FNC": "Funktion"}
+    )
+    t = pdf_text(datei)
+    assert "Anforderungen je Bereich" in t and "SAF Safety 1" in t and "FNC Funktion 1" in t
+    assert "Bereich Safety · Stufe MUST" in t
+
+
+# ---------------------------------------------------------------- Abnahmeprotokoll
 
 
 def matrix_mit_offenen_punkten(s: Stand = SAUBER) -> matrix.Matrix:
@@ -70,19 +156,35 @@ def matrix_mit_offenen_punkten(s: Stand = SAUBER) -> matrix.Matrix:
     )
 
 
-# [utest~test_offene_punkte_im_abnahmeprotokoll~1->req~ABN-0005~2]
+def abnahme(tmp_path, m: matrix.Matrix | None = None, gruende: list[str] | None = None) -> Path:
+    return dokumente.schreibe_abnahme(m or matrix_mit_offenen_punkten(), PROJEKT, gruende or [], tmp_path / "a.pdf")
+
+
+# [utest~test_offene_punkte_im_abnahmeprotokoll~1->req~ABN-0005~3]
 def test_offene_punkte_im_abnahmeprotokoll(tmp_path):
-    t = text(dokumente.schreibe_abnahme(matrix_mit_offenen_punkten(), PROJEKT, [], tmp_path / "a.html"))
-    offen = t[t.index("Offene Punkte"):t.index("Weitere Mängel")]
-    assert '<td class="k">req~messung</td>' in offen and "nicht erfüllt" in offen
-    assert '<td class="k">req~export</td>' in offen and "nicht geprüft" in offen
-    assert "req~alarm" not in offen
-    for teil in ("wesentlich", "unwesentlich", *dokumente.ERKLAERUNG, "Auftraggeber", "Auftragnehmer", "Unterschrift"):
-        assert teil in t
+    t = pdf_text(abnahme(tmp_path))
+    offen = teil(t, "Offene Punkte", "Begründete Abweichungen")
+    assert "messung Rev. 1 Messung nicht erfüllt" in offen
+    assert "export Rev. 1 Export nicht geprüft" in offen
+    assert "alarm" not in offen
     assert "1 erfüllt" in t and "1 nicht erfüllt" in t and "1 nicht geprüft" in t
 
 
-# [utest~test_abnahmeprotokoll_und_matrix_aus_einem_lauf~1->req~ABN-0005~2]
+# [utest~test_abnahmeprotokoll_mit_feldern_zum_ausfuellen~1->req~ABN-0005~3]
+def test_abnahmeprotokoll_mit_feldern_zum_ausfuellen(tmp_path):
+    t = pdf_text(abnahme(tmp_path))
+    maengel = teil(t, "Weitere Mängel", "Abnahmeerklärung")
+    assert "Nr. Beschreibung Einstufung Frist zur Nachbesserung" in maengel
+    assert maengel.count("wesentlich") == 10 and maengel.count("unwesentlich") == 5
+    erklaerung = teil(t, "Abnahmeerklärung")
+    for satz in dokumente.ERKLAERUNG:
+        assert satz in erklaerung
+    assert erklaerung.count("Ort, Datum") == 2 and erklaerung.count("Name in Druckbuchstaben") == 2
+    assert erklaerung.count("Unterschrift") == 2
+    assert "Auftraggeber" in erklaerung and "Auftragnehmer" in erklaerung
+
+
+# [utest~test_abnahmeprotokoll_und_matrix_aus_einem_lauf~1->req~ABN-0005~3]
 def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
     (tmp_path / "openspec/specs/x").mkdir(parents=True)
     (tmp_path / "openspec/specs/x/spec.md").write_text(spec_md(anforderung_md("req~a~1", "A")), encoding="utf-8")
@@ -102,11 +204,15 @@ def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
         antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": "", "tag": "v1.0.0\n"}
         return subprocess.CompletedProcess(args, 0, antworten[args[0]], "")
 
-    m, gruende, (protokoll, html, csv, *_) = generator.abnahme(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
+    m, gruende, dateien = generator.abnahme(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
+    namen = {d.name: d for d in dateien}
     assert m.anzahl()[matrix.ERFUELLT] == 1
-    for datei in (protokoll, html):
-        assert "abc123def456 (v1.0.0)" in text(datei) and m.stand.zeitpunkt in text(datei)
-    assert "nachweismatrix.html" in text(protokoll) and csv.is_file()
+    am, _ = pdf.zeitpunkt(m.stand.zeitpunkt)
+    for name in ("abnahmeprotokoll.pdf", "nachweismatrix.pdf"):
+        erste = pdf_seiten(namen[name])[0]
+        assert "v1.0.0 Commit abc123def456" in erste and am in erste
+    assert "Grundlage ist die Nachweismatrix aus demselben Lauf (v1.0.0 · Commit abc123def456" in pdf_text(namen["abnahmeprotokoll.pdf"])
+    assert namen["nachweismatrix.csv"].is_file()
     assert gruende == ["Die Baseline baseline/1.0 hat keinen gültigen Freigabedatensatz."]
 
 
@@ -114,9 +220,8 @@ def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
 def test_baseline_ohne_freigabe_macht_entwurf(tmp_path):
     gruende = generator.vorbehalte(SAUBER, [])
     assert gruende == ["Die Baseline baseline/1.0 hat keinen gültigen Freigabedatensatz."]
-    t = text(dokumente.schreibe_abnahme(matrix_mit_offenen_punkten(), PROJEKT, gruende, tmp_path / "a.html"))
-    assert t.index(dokumente.ENTWURF_ABNAHME) < t.index("<dl")
-    assert gruende[0] in t
+    erste = pdf_seiten(abnahme(tmp_path, gruende=gruende))[0]
+    assert dokumente.ENTWURF_ABNAHME in erste and gruende[0] in erste
 
 
 # [utest~test_ohne_baseline_und_mit_aenderungen_zwei_gruende~1->req~ABN-0006~1]
@@ -129,87 +234,8 @@ def test_ohne_baseline_und_mit_aenderungen_zwei_gruende():
 def test_sauberer_freigegebener_stand_ohne_vorbehalt(tmp_path):
     gruende = generator.vorbehalte(SAUBER, [freigaben.Baseline("baseline/1.0", "abc123def456")])
     assert gruende == []
-    t = text(dokumente.schreibe_abnahme(matrix_mit_offenen_punkten(), PROJEKT, gruende, tmp_path / "a.html"))
-    assert dokumente.ENTWURF_ABNAHME not in t
-
-
-def test_freigabe_mit_voriger_baseline_im_echten_repository(git_repo, tmp_path):
-    git_repo.schreibe("openspec/specs/x/spec.md", spec_md(anforderung_md("req~a~1", "A")))
-    commit = git_repo.commit()
-    git_repo.tag("baseline/1.0")
-    git_repo.schreibe(
-        "freigaben/baseline-1.0.toml",
-        f'baseline = "baseline/1.0"\ncommit = "{commit[:12]}"\ndatum = 2026-12-10\n'
-        'freigegeben_von = "M. Muster"\ndokument = "baseline-1.0.pdf"\n',
-    )
-    git_repo.schreibe("freigaben/baseline-1.0.pdf", "%PDF-1.4 Platzhalter")
-    git_repo.schreibe(
-        "openspec/specs/x/spec.md",
-        spec_md(anforderung_md("req~a~2", "A", "Das System SHALL mehr tun."), anforderung_md("req~b~1", "B")),
-    )
-    git_repo.commit()
-
-    datei, s, a = generator.freigabe(git_repo.wurzel, stand.git_lauf(git_repo.wurzel), "baseline/1.1", tmp_path / "aus")
-    assert not s.entwurf and s.baseline == "baseline/1.1"
-    assert a is not None and a.von == "baseline/1.0"
-    assert [x.kennung for x in a.geaendert] == ["req~a"] and [x.kennung for x in a.neu] == ["req~b"]
-    assert datei.name == "freigabe-baseline-1.1.html" and "Änderungen gegenüber baseline/1.0" in text(datei)
-
-
-# [utest~test_alle_vier_dokumente_nennen_die_werkzeugversion~1->req~EIN-0006~1]
-def test_alle_vier_dokumente_nennen_die_werkzeugversion(tmp_path):
-    from nachweis import __version__, ausgabe
-
-    stempel = f"<dt>Erzeugt mit</dt><dd>nachweis {__version__}</dd>"
-    a = aenderungen.Aenderungen("baseline/1.0", "HEAD", neu=[aenderungen.Eintrag("req~export", "Export", revision_neu="1")])
-    m = matrix_mit_offenen_punkten()
-    dateien = [
-        dokumente.schreibe_freigabe(DREI, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "freigabe.html"),
-        dokumente.schreibe_aenderungen(a, tmp_path, PROJEKT)[0],
-        dokumente.schreibe_abnahme(m, PROJEKT, [], tmp_path / "abnahme.html", "nachweismatrix.html"),
-    ]
-    ausgabe.schreibe_html(m, tmp_path / "nachweismatrix.html", "Nachweismatrix")
-    dateien.append(tmp_path / "nachweismatrix.html")
-    for datei in dateien:
-        assert stempel in text(datei), datei.name
-
-
-# [utest~test_freigabe_und_abnahme_nennen_ursache_des_entwurfs~1->req~ABN-0007~1]
-def test_freigabe_und_abnahme_nennen_ursache_des_entwurfs(tmp_path):
-    s = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("nachweise/mp-02.toml",))
-    t = text(dokumente.schreibe_freigabe(DREI, s, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
-    assert "nachweise/mp-02.toml" in t
-    gruende = generator.vorbehalte(s, [freigaben.Baseline("baseline/1.0", "abc123def456")])
-    assert len(gruende) == 1 and "nachweise/mp-02.toml" in gruende[0]
-
-
-# ---------------------------------------------------------------- Lesbare Anforderung, Abweichungen, Export (1.1.0)
-
-from hilfen import anforderung_neu  # noqa: E402
-
-
-def lies(*bloecke: str, name: str = "x") -> list[kennungen.Anforderung]:
-    return kennungen.lies_anforderungen(spec_md(*bloecke, name=name), Path(f"openspec/specs/{name}/spec.md"))
-
-
-# [utest~test_feldformat_lesbar_im_freigabedokument~1->req~ABN-0009~1]
-def test_feldformat_lesbar_im_freigabedokument(tmp_path):
-    (a,) = lies(anforderung_neu("req~a~1", "A", "MUST", "Das Gerät **speichert** den Wert `x`."))
-    t = text(dokumente.schreibe_freigabe([a], SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
-    block = t[t.index('<div class="anforderung">'):t.index('<section class="erklaerung"')]
-    assert "<dt>Verbindlichkeit</dt><dd>MUST</dd>" in block
-    assert "Das Gerät speichert den Wert x." in block
-    assert "<dt>Nachweis</dt><dd>Umsetzung, automatischer Test</dd>" in block
-    assert "<th>WHEN</th><td>a</td>" in block and "<th>THEN</th><td>b</td>" in block
-    for zeichen in ("**", "`", "Needs:"):
-        assert zeichen not in block
-
-
-# [utest~test_alte_schreibweise_lesbar_mit_stufe_must~1->req~ABN-0009~1]
-def test_alte_schreibweise_lesbar_mit_stufe_must(tmp_path):
-    t = text(dokumente.schreibe_freigabe(DREI[1:2], SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
-    assert "<dt>Verbindlichkeit</dt><dd>MUST</dd>" in t
-    assert "Das Gerät SHALL jede Minute messen." in t
+    t = pdf_text(abnahme(tmp_path, gruende=gruende))
+    assert dokumente.ENTWURF_ABNAHME not in t and "ENTWURF" not in t and "Abnahmefähiger Stand" in t
 
 
 def abweichungen_matrix() -> matrix.Matrix:
@@ -229,167 +255,89 @@ def abweichungen_matrix() -> matrix.Matrix:
 
 # [utest~test_begruendete_abweichung_im_eigenen_abschnitt~1->req~ABN-0008~1]
 def test_begruendete_abweichung_im_eigenen_abschnitt(tmp_path):
-    t = text(dokumente.schreibe_abnahme(abweichungen_matrix(), PROJEKT, [], tmp_path / "a.html"))
-    offen = t[t.index("Offene Punkte"):t.index("Begründete Abweichungen")]
-    abschnitt = t[t.index("<h2>Begründete Abweichungen</h2>"):t.index("Weitere Mängel")]
-    assert "req~iphone" not in offen and "Keine" in offen
-    for teil in ("req~iphone~1", "iPhone 11", "Funktion X fehlt auf dem iPhone 11", "Analyse", "M. Muster", "2026-12-05"):
-        assert teil in abschnitt
+    t = pdf_text(abnahme(tmp_path, abweichungen_matrix()))
+    offen = teil(t, "Offene Punkte", "Begründete Abweichungen")
+    abschnitt = teil(t, "Begründete Abweichungen", "Weitere Mängel")
+    assert "iphone" not in offen and "Keine" in offen
+    for angabe in ("iphone Rev. 1 – iPhone 11", "Funktion X fehlt auf dem iPhone 11", "Analyse", "M. Muster", "2026-12-05"):
+        assert angabe in abschnitt
 
 
 # [utest~test_optionale_nur_als_anzahl~1->req~ABN-0008~1]
 def test_optionale_nur_als_anzahl(tmp_path):
-    t = text(dokumente.schreibe_abnahme(abweichungen_matrix(), PROJEKT, [], tmp_path / "a.html"))
+    t = pdf_text(abnahme(tmp_path, abweichungen_matrix()))
     assert "2 optionale Anforderungen nicht umgesetzt" in t
-    abschnitte = t[t.index("Offene Punkte"):t.index("Weitere Mängel")]
-    assert "req~fahrenheit" not in abschnitte and "req~kelvin" not in abschnitte
+    abschnitte = teil(t, "Offene Punkte", "Weitere Mängel")
+    assert "fahrenheit" not in abschnitte and "kelvin" not in abschnitte
 
 
 def test_ohne_abweichungen_steht_keine(tmp_path):
-    t = text(dokumente.schreibe_abnahme(matrix_mit_offenen_punkten(), PROJEKT, [], tmp_path / "a.html"))
-    abschnitt = t[t.index("<h2>Begründete Abweichungen</h2>"):t.index("Weitere Mängel")]
+    abschnitt = teil(pdf_text(abnahme(tmp_path)), "Begründete Abweichungen", "Weitere Mängel")
     assert "Keine." in abschnitt and "optionale" not in abschnitt
 
 
-FUENF = [
-    *lies(
-        anforderung_neu("req~alarm~1", "Alarm"),
-        anforderung_neu("req~messung~1", "Messung", needs="meas"),
-        anforderung_neu("req~intern~1", "Interne Prüfhilfe", sichtbarkeit="intern"),
-        name="logger",
-    ),
-    *lies(
-        anforderung_neu("req~iphone~1", "iPhone 11", "SHOULD"),
-        anforderung_neu("req~fahrenheit~1", "Fahrenheit", "MAY"),
-        name="app",
-    ),
-]
+# ---------------------------------------------------------------- Alle vier Dokumente (ABN-0012, EIN-0006)
 
 
-def fuenf_matrix(s: Stand = SAUBER) -> matrix.Matrix:
-    begruendung = matrix.Beleg("anal", "an-01.toml", matrix.B_UNUMSETZBAR, "v1", "2026-12-05", "M. Muster", "Geht nicht")
-    verlauf = matrix.Beleg("meas", "mp-01.toml", matrix.B_DURCHGEFALLEN, "v1", "2026-03-01", "M. Muster")
-    messung = matrix.Beleg("meas", "mp-02.toml", matrix.B_BESTANDEN, "v1", "2026-03-15", "M. Muster")
-    return matrix.Matrix(
-        s,
-        [
-            matrix.Zeile("req~alarm", "1", "Alarm", ("Test",), (), matrix.ERFUELLT),
-            matrix.Zeile("req~messung", "1", "Messung", ("Messung",), (messung,), matrix.ERFUELLT, verlauf=(verlauf,)),
-            matrix.Zeile("req~intern", "1", "Interne Prüfhilfe", ("Test",), (), matrix.NICHT_GEPRUEFT, intern=True),
-            matrix.Zeile("req~iphone", "1", "iPhone 11", ("Test",), (begruendung,), matrix.BEGRUENDET, stufe="SHOULD"),
-            matrix.Zeile("req~fahrenheit", "1", "Fahrenheit", ("Test",), (), matrix.OPTIONAL, stufe="MAY"),
-        ],
-    )
+MIT_TAG = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", False, tags=("v1.0.0",))
 
 
-def export_text(tmp_path, ohne_intern: bool = False, vorbehalte: list[str] | None = None) -> str:
-    datei = dokumente.schreibe_export(
-        fuenf_matrix(), FUENF, PROJEKT, vorbehalte or [], tmp_path / "export.html", ohne_intern=ohne_intern
-    )
-    return text(datei)
+# [utest~test_alle_dokumente_als_pdf_ohne_html~1->req~ABN-0012~1]
+def test_alle_dokumente_als_pdf_ohne_html(tmp_path):
+    from test_pruefzeugnis import abnahme_im_projekt
 
-
-def teil(t: str, anfang: str, ende: str | None = None) -> str:
-    start = t.index(anfang)
-    return t[start:t.index(ende, start)] if ende else t[start:]
-
-
-# [utest~test_export_aufbau_in_dieser_reihenfolge~1->req~ABN-0010~1]
-def test_export_aufbau_in_dieser_reihenfolge(tmp_path):
-    t = export_text(tmp_path)
-    stellen = [t.index(x) for x in ('class="deckblatt"', 'id="uebersicht"', 'id="tabelle"', 'id="anhang"')]
-    assert stellen == sorted(stellen)
-    uebersicht = teil(t, 'id="uebersicht"', "</tbody>")
-    assert uebersicht.count("<tr>") == 3  # Kopfzeile + zwei Fähigkeiten
-    assert teil(t, 'id="tabelle"', "</tbody>").count("<tr>") == 6  # Kopfzeile + fünf Anforderungen
-    assert teil(t, 'id="anhang"').count('<div class="anforderung"') == 5
-
-
-# [utest~test_export_inhalt_der_teile~1->req~ABN-0010~1]
-def test_export_inhalt_der_teile(tmp_path):
-    t = export_text(tmp_path)
-    deckblatt = teil(t, 'class="deckblatt"', "</section>")
-    for angabe in ("Temperaturlogger", "Muster GmbH", "Auftragnehmer", "baseline/1.0", "abc123def456",
-                   "2026-12-04T18:00:00+01:00", "nachweis "):
-        assert angabe in deckblatt
-    uebersicht = teil(t, 'id="uebersicht"', "</table>")
-    assert "<td>logger</td>" in uebersicht.replace('<a href="#f-logger">', "").replace("</a>", "")
-    assert all(x in uebersicht for x in matrix.ERGEBNISSE)
-    tabelle = teil(t, 'id="tabelle"', "</table>")
-    for spalte in ("Kennung", "Titel", "Verbindlichkeit", "Aussage", "Nachweis", "Ergebnis"):
-        assert f"<th>{spalte}</th>" in tabelle
-    assert "SHOULD" in tabelle and "Umsetzung, automatischer Test" in tabelle and "Messung" in tabelle
-    anhang = teil(t, 'id="anhang"')
-    assert "<th>WHEN</th>" in anhang and "mp-02.toml" in anhang
-    assert "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden" in anhang
-    assert "<dt>Begründung</dt><dd>Geht nicht" in anhang
-
-
-# [utest~test_export_und_matrix_aus_einem_lauf~1->req~ABN-0010~1]
-def test_export_und_matrix_aus_einem_lauf(tmp_path):
-    (tmp_path / "openspec/specs/x").mkdir(parents=True)
-    (tmp_path / "openspec/specs/x/spec.md").write_text(spec_md(anforderung_neu("req~a~1", "A")), encoding="utf-8")
-    (tmp_path / "junit.xml").write_text('<testsuite><testcase classname="t" name="test_a"/></testsuite>', encoding="utf-8")
-    aspec = (
-        '<specdocument><specobjects doctype="req"><specobject><id>a</id><version>1</version><sourcefile>x</sourcefile>'
-        "<coverage><needscoverage><needsobj>impl</needsobj><needsobj>utest</needsobj></needscoverage>"
-        "<coveringSpecObjects><coveringSpecObject><id>test_a</id><version>1</version><doctype>utest</doctype>"
-        "<coveringStatus>COVERING</coveringStatus></coveringSpecObject></coveringSpecObjects></coverage>"
-        "</specobject></specobjects></specdocument>"
-    )
-
-    def oft_lauf(args):
-        return subprocess.CompletedProcess(args, 0, aspec, "")
+    _, _, dateien = abnahme_im_projekt(tmp_path, {"describe": "baseline/1.0\n"})  # wie ci: Abnahme mit Matrix
+    ordner = dateien[0].parent
 
     def git(args):
-        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": "", "tag": ""}
-        return subprocess.CompletedProcess(args, 0, antworten[args[0]], "")
+        return subprocess.CompletedProcess(args, 0, {"rev-parse": "abc123def456\n"}.get(args[0], ""), "")
 
-    m, _, (export, html, csv) = generator.export(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
-    for datei in (export, html):
-        assert "abc123def456" in text(datei) and m.stand.zeitpunkt in text(datei)
-    assert export.name == "export.html" and csv.is_file()
-
-
-# [utest~test_export_im_entwurf_mit_ursache~1->req~ABN-0010~1]
-def test_export_im_entwurf_mit_ursache(tmp_path):
-    grund = stand.entwurfsgrund(Stand("baseline/1.0", "abc", "2026-12-04", True, ("src/a.py",)))
-    deckblatt = teil(export_text(tmp_path, vorbehalte=[grund]), 'class="deckblatt"', "</section>")
-    assert dokumente.ENTWURF_ABNAHME in deckblatt and "src/a.py" in deckblatt
+    generator.freigabe(tmp_path, git, "baseline/1.1", ordner)
+    namen = sorted(d.name for d in ordner.iterdir())
+    assert {"freigabe-baseline-1.1.pdf", "abnahmeprotokoll.pdf", "nachweismatrix.pdf", "pruefzeugnis.pdf"} <= set(namen)
+    assert not [n for n in namen if n.endswith(".html")]
+    assert all(d.read_bytes().startswith(b"%PDF") for d in ordner.glob("*.pdf"))
 
 
-# [utest~test_auszug_ohne_interne_anforderungen~1->req~ABN-0011~1]
-def test_auszug_ohne_interne_anforderungen(tmp_path):
-    t = export_text(tmp_path, ohne_intern=True)
-    assert "req~intern" not in t and "Interne Prüfhilfe" not in t
-    assert teil(t, 'id="tabelle"', "</tbody>").count("<tr>") == 5
-    assert teil(t, 'id="anhang"').count('<div class="anforderung"') == 4
-    deckblatt = teil(t, 'class="deckblatt"', "</section>")
-    assert dokumente.AUSZUG in deckblatt and "1 intern" not in deckblatt
+# [utest~test_erste_seite_sagt_was_das_dokument_ist~1->req~ABN-0012~1]
+def test_erste_seite_sagt_was_das_dokument_ist(tmp_path):
+    am, _ = pdf.zeitpunkt(MIT_TAG.zeitpunkt)
+    for art, datei in vier_dokumente(tmp_path, MIT_TAG, []).items():
+        erste = pdf_seiten(datei)[0]
+        for angabe in (art.upper(), "Temperaturlogger", "Auftraggeber Muster GmbH", "Auftragnehmer Beispiel Entwicklung",
+                       "baseline/1.0", "v1.0.0 Commit abc123def456", am):
+            assert angabe in erste, (art, angabe)
 
 
-# [utest~test_export_ohne_option_vollstaendig~1->req~ABN-0011~1]
-def test_export_ohne_option_vollstaendig(tmp_path):
-    t = export_text(tmp_path)
-    assert dokumente.AUSZUG not in t and "req~intern~1" in t
-    assert teil(t, 'id="anhang"').count('<div class="anforderung"') == 5
+# [utest~test_entwurf_auf_jeder_seite_jedes_dokuments~1->req~ABN-0012~1]
+def test_entwurf_auf_jeder_seite_jedes_dokuments(tmp_path):
+    s = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("src/a.py",))
+    for art, datei in vier_dokumente(tmp_path, s, [stand.entwurfsgrund(s)]).items():
+        seiten = pdf_seiten(datei)
+        assert all("ENTWURF" in seite for seite in seiten), art
+    for art, datei in vier_dokumente(tmp_path, MIT_TAG, []).items():
+        assert "ENTWURF" not in pdf_text(datei), art
 
 
-# [utest~test_matrix_bleibt_beim_auszug_vollstaendig~1->req~ABN-0011~1]
-def test_matrix_bleibt_beim_auszug_vollstaendig(tmp_path):
-    (tmp_path / "openspec/specs/x").mkdir(parents=True)
-    (tmp_path / "openspec/specs/x/spec.md").write_text(
-        spec_md(anforderung_neu("req~a~1", "A"), anforderung_neu("req~b~1", "B", sichtbarkeit="intern")), encoding="utf-8"
-    )
+# [utest~test_eine_schreibweise_in_protokoll_und_matrix~1->req~ABN-0012~1]
+def test_eine_schreibweise_in_protokoll_und_matrix(tmp_path):
+    dokumente_ = vier_dokumente(tmp_path, MIT_TAG, [])
+    for art in ("Abnahmeprotokoll", "Nachweismatrix"):
+        t = pdf_text(dokumente_[art])
+        assert "FNC-0001 Rev. 1" in t and "nicht geprüft" in t, art
+        assert "req~" not in t and "FNC-0001~1" not in t, art
+    assert "SAF-0001 Rev. 1" in pdf_text(dokumente_["Nachweismatrix"])
 
-    def oft_lauf(args):
-        return subprocess.CompletedProcess(args, 0, "<specdocument/>", "")
 
-    def git(args):
-        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": "", "tag": ""}
-        return subprocess.CompletedProcess(args, 0, antworten[args[0]], "")
+# [utest~test_alle_vier_dokumente_nennen_die_werkzeugversion~1->req~EIN-0006~2]
+def test_alle_vier_dokumente_nennen_die_werkzeugversion(tmp_path):
+    for art, datei in vier_dokumente(tmp_path, MIT_TAG, []).items():
+        assert f"erzeugt mit nachweis {__version__}" in pdf_seiten(datei)[0], art
 
-    m, _, (export, html, csv) = generator.export(tmp_path, oft_lauf, git, tmp_path / "aus", [], ohne_intern=True)
-    assert [z.kennung for z in m.zeilen] == ["req~a", "req~b"]
-    assert "req~b" in text(html) and "req~b" in csv.read_text(encoding="utf-8-sig")
-    assert "req~b" not in text(export) and export.name == "export-ohne-intern.html"
+
+def test_umbruch_der_quelle_ist_kein_umbruch_im_dokument(tmp_path):
+    (a,) = lies(anforderung_neu("req~a~1", "A", "MUST", "Das Gerät misst\nden Wert.\n\nZweiter Absatz:\n- erstens\n- zweitens"))
+    datei = freigabe(tmp_path, [a])
+    zeilen = [z for seite in PdfReader(str(datei)).pages for z in seite.extract_text().splitlines()]
+    assert "Das Gerät misst den Wert." in zeilen
+    assert "- erstens" in zeilen and "- zweitens" in zeilen

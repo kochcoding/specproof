@@ -1,0 +1,686 @@
+"""Gemeinsamer Satz der Dokumente als PDF: Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis.
+
+Technik nach ADR 0003, Umfang nach ADR 0004: ReportLab, Schrift Vera aus dem Paket eingebettet, ``invariant=1``.
+Alle vier Dokumente sehen gleich aus:
+
+- Erste Seite: Logos, darunter klein die Art des Dokuments, groß das Projekt, darunter die Parteien; dann Soll, Ist
+  und Zeitpunkt mit der Version des Werkzeugs.
+- Ab Seite 2 oben links Art und Projekt, rechts der Stand („abnahmefähiger Stand“ oder „ENTWURF – …“).
+- Fußzeile jeder Seite: bei einem Entwurf „ENTWURF“, dann Tags und Commit, beim Prüfzeugnis die Dokument-ID; rechts
+  „Seite n von m“. So geht keine einzelne Seite eines Entwurfs als fertig durch.
+- Eigene Kopf- und Fußzeile aus ``[projekt]`` auf jeder Seite, zusätzlich zu den festen Angaben.
+
+Jedes Ergebnis steht als Wort und mit einem Symbol, dessen Form es unterscheidet: lesbar auch schwarz-weiß gedruckt
+und ohne Farbsehen (PRZ-0007). Kennungen stehen als „SAF-0001 Rev. 1“, nie mit ``req~`` und Tilde.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+from dataclasses import dataclass
+from io import BytesIO
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.platypus import Flowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from . import matrix
+from .gestaltung import Gestaltung
+from .stand import KEINE_BASELINE
+
+ENTWURF = "ENTWURF"
+SCHRIFT, FETT = "Vera", "VeraBd"
+# Zeichen, die Vera nicht darstellt, ersetzt vor dem Satz (ADR 0003, Punkt 2). Ein Zeichen, das weder Vera kennt
+# noch diese Tabelle ersetzt, erschiene als leeres Kästchen: Dann wächst die Tabelle.
+ERSATZ = {"→": "->"}
+# Kennungen in der Schreibweise von OpenFastTrace (req~SAF-0001~1) erscheinen als „SAF-0001 Rev. 1“.
+KENNUNG_IM_TEXT = re.compile(r"\breq~([A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9]))*)(?:~(\d+))?(?![A-Za-z0-9_~-])")
+OHNE_BEREICH = "Ohne Bereich"
+
+HOCH, QUER = A4, landscape(A4)
+RAND = 18 * mm
+BREITE = HOCH[0] - 2 * RAND
+BREITE_QUER = QUER[0] - 2 * RAND
+LOGO_BREITE, LOGO_HOEHE = 50 * mm, 16 * mm
+SCHWARZ = colors.HexColor("#24292f")
+GRAU = colors.HexColor("#57606a")
+HELLGRAU = colors.HexColor("#8c959f")
+LINIE = colors.HexColor("#d0d7de")
+FLAECHE = colors.HexColor("#f6f8fa")
+GRUPPE_FLAECHE = colors.HexColor("#e6eaef")
+GRUEN = colors.HexColor("#1a7f37")
+ROT = colors.HexColor("#cf222e")
+OCKER = colors.HexColor("#9a6700")
+BLAUGRAU = colors.HexColor("#54627a")
+HINTERGRUND = {"haken": colors.HexColor("#eef8f0"), "kreuz": colors.HexColor("#fff1f0"), "ring": colors.HexColor("#fff8e5")}
+RANDFARBE = {"haken": GRUEN, "kreuz": ROT, "ring": OCKER}
+
+# Ergebnis → (Form, Farbe). Die Form allein unterscheidet schon: Haken, Kreuz, Ring, Strich, gestrichelter Ring.
+SYMBOLE = {
+    matrix.ERFUELLT: ("haken", GRUEN),
+    matrix.NICHT_ERFUELLT: ("kreuz", ROT),
+    matrix.NICHT_GEPRUEFT: ("ring", OCKER),
+    matrix.BEGRUENDET: ("strich", BLAUGRAU),
+    matrix.OPTIONAL: ("leer", HELLGRAU),
+    matrix.B_BESTANDEN: ("haken", GRUEN),
+    matrix.B_DURCHGEFALLEN: ("kreuz", ROT),
+    matrix.B_KEIN_ERGEBNIS: ("ring", OCKER),
+    matrix.B_UEBERSPRUNGEN: ("ring", OCKER),
+    matrix.B_VERALTET: ("ring", OCKER),
+    matrix.B_MEHRDEUTIG: ("ring", OCKER),
+    matrix.B_UNUMSETZBAR: ("strich", BLAUGRAU),
+}
+UNBEKANNT = ("kreuz", ROT)  # Ein Ergebnis ohne Eintrag gilt nicht als gut.
+
+ERKLAERUNG_BASELINE = "vom Auftraggeber freigegebener Stand der Anforderungen"
+ERKLAERUNG_COMMIT = "geprüfter Stand von Software, Tests und Nachweisen"
+
+# Verlangte Nachweisarten in Worten (für Leser ohne OpenFastTrace-Kenntnis).
+NACHWEISARTEN = {
+    "impl": "Umsetzung",
+    "utest": "automatischer Test",
+    "itest": "automatischer Integrationstest",
+    "negtest": "automatischer Negativtest",
+    "insp": "Inspektion",
+    "meas": "Messung",
+    "demo": "Demonstration",
+    "anal": "Analyse",
+}
+
+
+def nachweisarten_in_worten(needs) -> str:
+    return ", ".join(NACHWEISARTEN.get(n, n) for n in needs)
+
+
+# ------------------------------------------------------------------------------------------------ Text
+
+
+def ersetze(text: str) -> str:
+    for zeichen, ersatz in ERSATZ.items():
+        text = text.replace(zeichen, ersatz)
+    return text
+
+
+def lesbar(text: str) -> str:
+    """Text für die PDF: Kennungen in einer Schreibweise, Zeichen ohne Glyphe ersetzt."""
+    return ersetze(KENNUNG_IM_TEXT.sub(lambda t: t.group(1) + (f" Rev. {t.group(2)}" if t.group(2) else ""), text))
+
+
+def schriften() -> None:
+    if SCHRIFT in pdfmetrics.getRegisteredFontNames():
+        return
+    pdfmetrics.registerFont(TTFont(SCHRIFT, "Vera.ttf"))
+    pdfmetrics.registerFont(TTFont(FETT, "VeraBd.ttf"))
+    pdfmetrics.registerFontFamily(SCHRIFT, normal=SCHRIFT, bold=FETT, italic=SCHRIFT, boldItalic=FETT)
+
+
+# Absätze werden schon beim Anlegen mit ihrer Schrift gelesen: Die Schrift muss vorher bekannt sein.
+schriften()
+
+
+def nicht_darstellbar(text: str) -> set[str]:
+    """Zeichen, die nach der Ersetzung keine Glyphe in Vera haben (Steuerzeichen ausgenommen)."""
+    schriften()
+    glyphen = pdfmetrics.getFont(SCHRIFT).face.charToGlyph
+    return {z for z in ersetze(text) if ord(z) >= 32 and ord(z) not in glyphen}
+
+
+def stil(name: str, **angaben) -> ParagraphStyle:
+    vorgabe = {"fontName": SCHRIFT, "fontSize": 9, "leading": 12}
+    return ParagraphStyle(name, **{**vorgabe, **angaben})
+
+
+ETIKETT = stil("etikett", fontName=FETT, fontSize=8, leading=10, textColor=GRAU)
+TITEL = stil("titel", fontName=FETT, fontSize=24, leading=29)
+UNTERTITEL = stil("untertitel", fontSize=10, leading=13, textColor=GRAU)
+AUSZUG = stil("auszug", fontName=FETT, fontSize=10, leading=13)
+H2 = stil("h2", fontName=FETT, fontSize=12.5, leading=16, spaceBefore=12, spaceAfter=5)
+H3 = stil("h3", fontName=FETT, fontSize=10, leading=13)
+TEXT = stil("text")
+KLEIN = stil("klein", fontSize=7.5, leading=9.5, textColor=GRAU)
+WERT = stil("wert", fontName=FETT, fontSize=10.5, leading=13.5)
+ZELLE = stil("zelle", fontSize=8, leading=10)
+ZELLE_FETT = stil("zelle_fett", fontName=FETT, fontSize=8, leading=10)
+KOPF = stil("kopf", fontName=FETT, fontSize=7.5, leading=9.5, textColor=GRAU)
+URTEIL = stil("urteil", fontName=FETT, fontSize=15, leading=19)
+URTEIL_TEXT = stil("urteil_text", fontSize=8.5, leading=11)
+ZAHL = stil("zahl", fontName=FETT, fontSize=20, leading=24)
+ZAHL_NULL = stil("zahl_null", fontName=FETT, fontSize=20, leading=24, textColor=LINIE)
+GRUPPE = stil("gruppe", fontName=FETT, fontSize=10.5, leading=13)
+GRUPPE_ZAHL = stil("gruppe_zahl", fontSize=8, leading=13, textColor=GRAU, alignment=2)
+PRUEFSUMME = stil("pruefsumme", fontSize=7, leading=9.5, textColor=GRAU)
+PUNKT = stil("punkt", leftIndent=10, bulletIndent=0, spaceAfter=2)
+SCHRITT_WORT = stil("schritt_wort", fontName=FETT, fontSize=7.5, leading=10, textColor=GRAU)
+
+
+def p(text: object, art: ParagraphStyle = TEXT) -> Paragraph:
+    return Paragraph(escape(lesbar(str(text))), art)
+
+
+def mehrzeilig(text: str, art: ParagraphStyle = TEXT) -> list[Paragraph]:
+    """Ein Text mit Absätzen: Leerzeilen trennen Absätze, einfache Umbrüche bleiben Umbrüche."""
+    absaetze = [a for a in re.split(r"\n\s*\n", text.strip()) if a.strip()]
+    return [Paragraph("<br/>".join(escape(lesbar(z)) for z in a.splitlines()), art) for a in absaetze]
+
+
+def ohne_rand(*weitere: tuple) -> TableStyle:
+    return TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        *((k, (0, 0), (-1, -1), 0) for k in ("LEFTPADDING", "RIGHTPADDING", "TOPPADDING", "BOTTOMPADDING")),
+        *weitere,
+    ])
+
+
+# ------------------------------------------------------------------------------------------------ Angaben
+
+
+# [impl->req~PRZ-0005~4]
+# [impl->req~ABN-0012~1]
+def kennung_text(kennung: str, revision: object) -> str:
+    """Eine Schreibweise in jedem Dokument: Kurzname und Revision, ohne das ``req~`` von OpenFastTrace."""
+    return f"{kennung.removeprefix('req~')} Rev. {revision}"
+
+
+# [impl->req~PRZ-0005~4]
+def zeitpunkt(text: str) -> tuple[str, str]:
+    """(„15.12.2026, 14:43 Uhr“, „UTC+1“) aus dem ISO-Wert; ein unlesbarer Wert bleibt, wie er ist."""
+    try:
+        t = dt.datetime.fromisoformat(text)
+    except ValueError:
+        return text, ""
+    versatz = t.utcoffset()
+    if versatz is None:
+        return f"{t:%d.%m.%Y, %H:%M} Uhr", ""
+    minuten = int(versatz.total_seconds() // 60)
+    zone = "UTC"
+    if minuten:
+        zone += f"{'+' if minuten > 0 else '-'}{abs(minuten) // 60}" + (f":{abs(minuten) % 60:02d}" if minuten % 60 else "")
+    return f"{t:%d.%m.%Y, %H:%M} Uhr", zone
+
+
+def datum(text: str) -> str:
+    try:
+        return f"{dt.date.fromisoformat(text):%d.%m.%Y}"
+    except ValueError:
+        return text
+
+
+@dataclass(frozen=True)
+class Kopf:
+    """Was jedes Dokument auf der ersten Seite und in Kopf- und Fußzeile nennt."""
+
+    art: str  # „Prüfzeugnis“, „Abnahmeprotokoll“, „Nachweismatrix“, „Freigabe des Anforderungsstands“
+    projekt: str
+    auftraggeber: str
+    auftragnehmer: str
+    baseline: str
+    commit: str
+    tags: tuple[str, ...]
+    zeitpunkt: str
+    erzeugt_mit: str
+    entwurf: bool
+    stand_fertig: str = "abnahmefähiger Stand"  # rechts oben ab Seite 2, wenn kein Entwurf
+    stand_entwurf: str = "ENTWURF – nicht abnahmefähig"
+    dokument_id: str = ""  # nur beim Prüfzeugnis
+    ohne_tag: str = "ohne Tag"  # beim Ist, wenn der Commit keinen Tag trägt
+
+    @property
+    def ist(self) -> str:
+        """„v1.0.0 · Commit 4c1da1885630“ – ohne Tag nur der Commit."""
+        return " · ".join([*self.tags, f"Commit {self.commit}"])
+
+    @property
+    def ueberschrift(self) -> str:
+        """Art und Projekt für den Kopf ab Seite 2 – das Projekt nur, wenn die Art es nicht schon nennt."""
+        if not self.projekt or self.projekt in self.art:
+            return self.art
+        return f"{self.art} {self.projekt}"
+
+
+# [impl->req~PRZ-0008~2]
+def parteien(auftraggeber: str, auftragnehmer: str) -> str:
+    if auftraggeber and auftraggeber == auftragnehmer:
+        return f"Auftraggeber und Auftragnehmer: {auftraggeber}"
+    angaben = [f"{k} {v}" for k, v in (("Auftraggeber", auftraggeber), ("Auftragnehmer", auftragnehmer)) if v]
+    return " · ".join(angaben) or "Auftraggeber und Auftragnehmer nicht angegeben"
+
+
+# [impl->req~PRZ-0008~2]
+def logos(gestaltung: Gestaltung) -> list[tuple[str, Path]]:
+    """Logos für die erste Seite mit ihrer Rolle. Zeigen beide Angaben auf Bilder mit gleichem Inhalt – ein internes
+    Projekt –, erscheint es einmal und ohne Rolle."""
+    bilder = [
+        (rolle, datei)
+        for rolle, datei in (("Auftraggeber", gestaltung.logo_auftraggeber), ("Auftragnehmer", gestaltung.logo_auftragnehmer))
+        if datei is not None
+    ]
+    if len(bilder) == 2 and bilder[0][1].read_bytes() == bilder[1][1].read_bytes():
+        return [("", bilder[1][1])]
+    return bilder
+
+
+# ------------------------------------------------------------------------------------------------ Symbole
+
+
+class Symbol(Flowable):
+    """Ergebnis als Form: voller Kreis mit Haken, Kreuz oder Strich, Ring, gestrichelter Ring."""
+
+    def __init__(self, gestalt: str, farbe: colors.Color, groesse: float = 3.4 * mm):
+        super().__init__()
+        self.form, self.farbe, self.groesse = gestalt, farbe, groesse
+
+    def wrap(self, *_):
+        return self.groesse, self.groesse
+
+    def draw(self):
+        c, r = self.canv, self.groesse / 2
+        c.saveState()
+        c.setLineCap(1)
+        c.setLineJoin(1)
+        if self.form in ("haken", "kreuz", "strich"):
+            c.setFillColor(self.farbe)
+            c.circle(r, r, r, stroke=0, fill=1)
+            c.setStrokeColor(colors.white)
+            c.setLineWidth(r * 0.3)
+            if self.form == "haken":
+                pfad = c.beginPath()
+                pfad.moveTo(r * 0.52, r * 1.0)
+                pfad.lineTo(r * 0.88, r * 0.62)
+                pfad.lineTo(r * 1.5, r * 1.36)
+                c.drawPath(pfad, stroke=1, fill=0)
+            elif self.form == "kreuz":
+                c.line(r * 0.6, r * 0.6, r * 1.4, r * 1.4)
+                c.line(r * 0.6, r * 1.4, r * 1.4, r * 0.6)
+            else:
+                c.line(r * 0.55, r, r * 1.45, r)
+        else:
+            c.setStrokeColor(self.farbe)
+            c.setLineWidth(r * 0.28)
+            if self.form == "leer":
+                c.setDash(r * 0.35, r * 0.3)
+            c.circle(r, r, r * 0.84, stroke=1, fill=0)
+        c.restoreState()
+
+
+class Kaestchen(Flowable):
+    """Ein Kästchen zum Ankreuzen. Vera hat kein Zeichen dafür, deshalb als Rahmen gezeichnet."""
+
+    def __init__(self, groesse: float = 3.2 * mm):
+        super().__init__()
+        self.groesse = groesse
+
+    def wrap(self, *_):
+        return self.groesse, self.groesse
+
+    def draw(self):
+        self.canv.saveState()
+        self.canv.setStrokeColor(SCHWARZ)
+        self.canv.setLineWidth(0.7)
+        self.canv.rect(0, 0, self.groesse, self.groesse, stroke=1, fill=0)
+        self.canv.restoreState()
+
+
+# [impl->req~PRZ-0007~1]
+def form(ergebnis: str) -> str:
+    """Die Form des Symbols zu einem Ergebnis; ein unbekanntes bekommt das Kreuz."""
+    return SYMBOLE.get(ergebnis, UNBEKANNT)[0]
+
+
+# [impl->req~PRZ-0007~1]
+def symbol(ergebnis: str, groesse: float = 3.4 * mm) -> Symbol:
+    gestalt, farbe = SYMBOLE.get(ergebnis, UNBEKANNT)
+    return Symbol(gestalt, farbe, groesse)
+
+
+# [impl->req~PRZ-0007~1]
+# [impl->req~ABN-0012~1]
+def mit_symbol(ergebnis: str, art: ParagraphStyle = ZELLE, groesse: float = 3 * mm) -> Table:
+    """Symbol und Wort nebeneinander – das Wort steht immer dabei."""
+    t = Table([[symbol(ergebnis, groesse), p(ergebnis, art)]], colWidths=[groesse + 1.6 * mm, None], hAlign="LEFT")
+    t.setStyle(ohne_rand())
+    return t
+
+
+def angekreuzt(text: str, art: ParagraphStyle = TEXT) -> Table:
+    """Ein Kästchen mit Text daneben, etwa eine Abnahmeerklärung."""
+    t = Table([[Kaestchen(), p(text, art)]], colWidths=[6 * mm, None], hAlign="LEFT")
+    t.setStyle(ohne_rand())
+    return t
+
+
+# ------------------------------------------------------------------------------------------------ Tabellen
+
+
+def tabelle(daten: list[list], breiten_mm: list[float | None], extra: list | None = None,
+            hoehen: list | None = None, breite: float = BREITE) -> Table:
+    """Tabelle mit Kopfzeile, die auf jeder Seite wiederkehrt. Eine Breite ``None`` nimmt den Rest der Zeile."""
+    fest = sum(b for b in breiten_mm if b is not None) * mm
+    breiten = [b * mm if b is not None else breite - fest for b in breiten_mm]
+    t = Table(daten, colWidths=breiten, rowHeights=hoehen, repeatRows=1, hAlign="LEFT")
+    t.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINIE),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.9, GRAU),
+        ("TOPPADDING", (0, 0), (-1, -1), 2.6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+        *(extra or []),
+    ]))
+    return t
+
+
+def spalten(*namen: str, art: ParagraphStyle = KOPF) -> list[Paragraph]:
+    return [p(n, art) for n in namen]
+
+
+def gruppenkopf(titel_html: str, rechts: str, spalten_anzahl: int, zeile: int, links_bis: int) -> tuple[list, list]:
+    """Eine Zeile als Überschrift einer Gruppe in einer Tabelle: links der Titel (fertiges Markup), rechts ein
+    kurzer Text; dazu die Einträge für den Stil der Tabelle."""
+    zellen: list = [Paragraph(titel_html, GRUPPE)] + [""] * (spalten_anzahl - 1)
+    zellen[links_bis + 1] = p(rechts, GRUPPE_ZAHL)
+    stil_ = [
+        ("SPAN", (0, zeile), (links_bis, zeile)), ("SPAN", (links_bis + 1, zeile), (-1, zeile)),
+        ("BACKGROUND", (0, zeile), (-1, zeile), GRUPPE_FLAECHE),
+        ("LINEABOVE", (0, zeile), (-1, zeile), 1.6, SCHWARZ),
+        ("TOPPADDING", (0, zeile), (-1, zeile), 5), ("BOTTOMPADDING", (0, zeile), (-1, zeile), 5),
+        ("NOSPLIT", (0, zeile), (-1, zeile + 1)),  # keine Überschrift allein am Seitenende
+    ]
+    return zellen, stil_
+
+
+# ------------------------------------------------------------------------------------------------ Erste Seite
+
+
+# [impl->req~ABN-0012~1]
+# [impl->req~PRZ-0008~2]
+def erste_seite(kopf: Kopf, mit_logo: bool, hinweis: str = "") -> list:
+    """Art des Dokuments klein, das Projekt groß, darunter die Parteien und gegebenenfalls ein Hinweis."""
+    teile: list = [
+        Spacer(1, 22 * mm if mit_logo else 4 * mm),
+        p(kopf.art.upper(), ETIKETT), Spacer(1, 3),
+        p(kopf.projekt or "Projekt ohne Namen", TITEL), Spacer(1, 3),
+        p(parteien(kopf.auftraggeber, kopf.auftragnehmer), UNTERTITEL),
+    ]
+    if hinweis:
+        teile += [Spacer(1, 4), p(hinweis, AUSZUG)]
+    return teile
+
+
+# [impl->req~ABN-0012~1]
+# [impl->req~EIN-0006~2]
+# [impl->req~MAT-0005~3]
+def soll_ist(
+    kopf: Kopf,
+    breite: float = BREITE,
+    etiketten: tuple[str, str, str] = ("SOLL", "IST", "GEPRÜFT AM"),
+    erklaerungen: tuple[str, str] = (ERKLAERUNG_BASELINE, ERKLAERUNG_COMMIT),
+) -> Table:
+    """Eine Zeile mit Soll (Baseline), Ist (Tags und Commit) und Zeitpunkt samt Version des Werkzeugs."""
+    soll = "keine Baseline" if kopf.baseline == KEINE_BASELINE else f"Baseline {kopf.baseline}"
+    zusatz = "" if kopf.tags else f"; {kopf.ohne_tag}"
+    am, zone = zeitpunkt(kopf.zeitpunkt)
+    unter_am = " · ".join(x for x in (f"Zeitzone {zone}" if zone else "", f"erzeugt mit {kopf.erzeugt_mit}") if x)
+    zeilen = [
+        (etiketten[0], [soll], erklaerungen[0]),
+        (etiketten[1], [*kopf.tags, f"Commit {kopf.commit}"], erklaerungen[1] + zusatz),
+        (etiketten[2], [am], unter_am),
+    ]
+    zellen = [[p(e, ETIKETT), Spacer(1, 2), *[p(w, WERT) for w in werte], Spacer(1, 1.5), p(k, KLEIN)]
+              for e, werte, k in zeilen]
+    t = Table([zellen], colWidths=[breite * 0.3, breite * 0.4, breite * 0.3])
+    t.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEBEFORE", (1, 0), (-1, 0), 0.5, LINIE),
+        ("LEFTPADDING", (0, 0), (0, 0), 0),
+        ("LEFTPADDING", (1, 0), (-1, 0), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    return t
+
+
+def aussagen(zeilen: list[tuple[str, str, str]], breite: float = BREITE) -> Table:
+    """Große Aussagen mit Symbol, je (Ergebnis für Symbol und Farbe, Aussage, Erläuterung)."""
+    inhalt = [[symbol(e, 9 * mm), [p(kopf, URTEIL), Spacer(1, 1.5), p(text, URTEIL_TEXT)]] for e, kopf, text in zeilen]
+    stil_ = [
+        ("LINEBELOW", (0, 0), (-1, -2), 1.5, colors.white),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+    ]
+    for zeile, (ergebnis, _, _) in enumerate(zeilen):
+        gestalt = form(ergebnis)
+        stil_ += [("BACKGROUND", (0, zeile), (-1, zeile), HINTERGRUND.get(gestalt, FLAECHE)),
+                  ("LINEBEFORE", (0, zeile), (0, zeile), 4, RANDFARBE.get(gestalt, GRAU))]
+    t = Table(inhalt, colWidths=[15 * mm, breite - 15 * mm])
+    t.setStyle(TableStyle(stil_))
+    return t
+
+
+# [impl->req~PRZ-0005~4]
+# [impl->req~ABN-0005~3]
+def urteil(anzahl: dict[str, int], vorbehalte: list[str], baseline: str, breite: float = BREITE) -> Table:
+    """Zwei Aussagen, getrennt: Wie steht es um die Anforderungen? Taugt der Stand zur Abnahme? Das Werkzeug
+    entscheidet nicht über die Abnahme – ein abnahmefähiger Stand mit offenen Anforderungen ist möglich.
+    ``anzahl`` zählt je Ergebnis der Matrix."""
+    gesamt = sum(anzahl.values())
+    offene = anzahl.get(matrix.NICHT_ERFUELLT, 0) + anzahl.get(matrix.NICHT_GEPRUEFT, 0)
+    zaehlung = " · ".join(f"{anzahl[e]} {e}" for e in matrix.ERGEBNISSE if anzahl.get(e))
+    if offene == 0:
+        anforderungen = (matrix.ERFUELLT, f"Alle {gesamt} Anforderungen abgeschlossen", zaehlung)
+    else:
+        schlimmstes = matrix.NICHT_ERFUELLT if anzahl.get(matrix.NICHT_ERFUELLT) else matrix.NICHT_GEPRUEFT
+        anforderungen = (schlimmstes, f"{offene} von {gesamt} Anforderungen offen", zaehlung)
+    if vorbehalte:
+        stand = (matrix.NICHT_ERFUELLT, "Entwurf – nicht abnahmefähig", " ".join(vorbehalte))
+    else:
+        stand = (
+            matrix.ERFUELLT,
+            "Abnahmefähiger Stand",
+            f"Die Baseline {baseline} ist vom Auftraggeber freigegeben, und der geprüfte Stand ist vollständig "
+            "committet.",
+        )
+    return aussagen([anforderungen, stand], breite)
+
+
+# [impl->req~MAT-0006~5]
+# [impl->req~ABN-0005~3]
+def kacheln(anzahl: dict[str, int], breite: float = BREITE) -> Table:
+    """Je Ergebnis eine Kachel mit Zahl, Symbol und Wort – auch die Ergebnisse, die null Mal vorkommen."""
+    zellen = [[p(anzahl.get(e, 0), ZAHL if anzahl.get(e) else ZAHL_NULL), Spacer(1, 2), mit_symbol(e)]
+              for e in matrix.ERGEBNISSE]
+    t = Table([zellen], colWidths=[breite / len(zellen)] * len(zellen))
+    t.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("BACKGROUND", (0, 0), (-1, -1), FLAECHE),
+        ("LINEBEFORE", (1, 0), (-1, 0), 2, colors.white),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    return t
+
+
+# ------------------------------------------------------------------------------------------------ Bausteine
+
+
+# [impl->req~ABN-0009~2]
+# [impl->req~PRZ-0010~1]
+def wortlaut(aussage: str, nachweisarten, szenarien, breite: float = BREITE) -> list:
+    """Was eine Anforderung verlangt: Aussage, verlangte Nachweisarten in Worten, Szenarien mit Schlüsselwort und
+    Text. ``szenarien`` ist eine Liste aus (Name, [(Schlüsselwort, Text), …])."""
+    # Ein einfacher Umbruch im Markdown ist nur Zeilenlänge der Quelle; Absätze und Aufzählungen bleiben.
+    fliesstext = re.sub(r"[ \t]*\n(?![ \t]*\n|[ \t]*(?:[-*+]|\d+\.)[ \t])[ \t]*", " ", aussage.strip())
+    teile: list = [*mehrzeilig(fliesstext)] if fliesstext else []
+    if nachweisarten:
+        teile.append(p(f"Nachweis: {nachweisarten_in_worten(nachweisarten)}", KLEIN))
+    for name, schritte in szenarien:
+        zeilen: list[list] = [[p(f"Szenario: {name}", ZELLE_FETT), ""]]
+        zeilen += [[p(wort, SCHRITT_WORT), p(text, ZELLE)] for wort, text in schritte]
+        t = Table(zeilen, colWidths=[15 * mm, breite - 15 * mm], hAlign="LEFT")
+        t.setStyle(TableStyle([
+            ("SPAN", (0, 0), (-1, 0)),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("BACKGROUND", (0, 0), (-1, 0), FLAECHE),
+            ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINIE),
+            ("TOPPADDING", (0, 0), (-1, -1), 2),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 3),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+        ]))
+        teile += [Spacer(1, 3), t]
+    return teile
+
+
+def abweichung(kennung: str, titel: str, begruendung: str, unterzeile: str) -> KeepTogether:
+    """Eine begründete Abweichung: Kennung und Titel, die Begründung, darunter Methode, Prüfer, Datum."""
+    return KeepTogether([
+        p(f"{kennung} – {titel}", H3), Spacer(1, 2),
+        p(begruendung),
+        p(unterzeile, KLEIN),
+        Spacer(1, 4),
+    ])
+
+
+# [impl->req~ABN-0001~2]
+# [impl->req~ABN-0005~3]
+def unterschriften(rollen: list[str], breite: float = BREITE) -> Table:
+    """Je Rolle eine Spalte mit Linien für Ort und Datum, Name in Druckbuchstaben und Unterschrift."""
+    luft = 13 * mm
+
+    def feld(rolle: str) -> Table:
+        zeilen = [[p(rolle, H3)]]
+        hoehen: list = [None]
+        stil_: list = [*((k, (0, 0), (-1, -1), 0) for k in ("LEFTPADDING", "RIGHTPADDING", "TOPPADDING"))]
+        for etikett in ("Ort, Datum", "Name in Druckbuchstaben", "Unterschrift"):
+            zeilen += [[""], [p(etikett, KLEIN)]]
+            hoehen += [luft, None]
+            stil_.append(("LINEABOVE", (0, len(zeilen) - 1), (0, len(zeilen) - 1), 0.7, GRAU))
+        t = Table(zeilen, rowHeights=hoehen, colWidths=[breite / len(rollen) - 10 * mm], hAlign="LEFT")
+        t.setStyle(TableStyle(stil_))
+        return t
+
+    t = Table([[feld(r) for r in rollen]], colWidths=[breite / len(rollen)] * len(rollen), hAlign="LEFT")
+    t.setStyle(ohne_rand(("VALIGN", (0, 0), (-1, -1), "TOP")))
+    return t
+
+
+# ------------------------------------------------------------------------------------------------ Seiten
+
+
+# [impl->req~ABN-0012~1]
+# [impl->req~PRZ-0005~4]
+# [impl->req~PRZ-0008~2]
+def leinwand(kopf: Kopf, gestaltung: Gestaltung, bilder: list[tuple[str, Path]], seite: tuple[float, float]) -> type[Canvas]:
+    """Leinwand, die erst am Ende Kopf- und Fußzeile mit „Seite n von m“ auf jede Seite schreibt."""
+    links_unten = lesbar(kopf.ist + (f" · Dokument-ID {kopf.dokument_id}" if kopf.dokument_id else ""))
+    kopf_links = lesbar(kopf.ueberschrift)
+
+    class Leinwand(Canvas):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._seiten: list[dict] = []
+            self._ziele: list[tuple[str, dict]] = []
+
+        def showPage(self):
+            self._seiten.append(dict(self.__dict__))
+            self._ziele = []  # die gemerkte Seite behält ihre Liste
+            self._startPage()
+
+        def bookmarkPage(self, key, **kwargs):
+            # Erst beim Ausgeben der Seite setzen: Vorher kennt das Dokument die Seite noch nicht, und das Ziel
+            # eines Verweises zeigte auf Seite 1.
+            self._ziele.append((key, kwargs))
+
+        def save(self):
+            anzahl = len(self._seiten)
+            breite, hoehe = seite
+            for zustand in self._seiten:
+                self.__dict__.update(zustand)
+                nummer = self._pageNumber
+                for key, kwargs in self._ziele:
+                    Canvas.bookmarkPage(self, key, **kwargs)
+                # Eigene Zeilen: Klartext, eine Zeile, auf jeder Seite am Rand. Die festen Angaben bleiben.
+                self.setFont(SCHRIFT, 7)
+                self.setFillColor(GRAU)
+                if gestaltung.kopfzeile:
+                    self.drawCentredString(breite / 2, hoehe - 6.5 * mm, lesbar(gestaltung.kopfzeile))
+                if gestaltung.fusszeile:
+                    self.drawCentredString(breite / 2, 6.5 * mm, lesbar(gestaltung.fusszeile))
+                if nummer == 1:
+                    self._logos(breite, hoehe)
+                else:
+                    self.setFont(FETT, 7.5)
+                    self.setFillColor(GRAU)
+                    self.drawString(RAND, hoehe - 11 * mm, kopf_links)
+                    self.setFillColor(ROT if kopf.entwurf else GRAU)
+                    self.drawRightString(breite - RAND, hoehe - 11 * mm, kopf.stand_entwurf if kopf.entwurf else kopf.stand_fertig)
+                    self.setStrokeColor(LINIE)
+                    self.setLineWidth(0.5)
+                    self.line(RAND, hoehe - 12.5 * mm, breite - RAND, hoehe - 12.5 * mm)
+                self.setStrokeColor(LINIE)
+                self.setLineWidth(0.5)
+                self.line(RAND, 14.5 * mm, breite - RAND, 14.5 * mm)
+                x = RAND
+                if kopf.entwurf:
+                    self.setFont(FETT, 7.5)
+                    self.setFillColor(ROT)
+                    self.drawString(x, 10.5 * mm, ENTWURF)
+                    x += pdfmetrics.stringWidth(ENTWURF + "  ", FETT, 7.5)
+                self.setFont(SCHRIFT, 7.5)
+                self.setFillColor(GRAU)
+                self.drawString(x, 10.5 * mm, links_unten)
+                self.drawRightString(breite - RAND, 10.5 * mm, f"Seite {nummer} von {anzahl}")
+                super().showPage()
+            super().save()
+
+        def _logos(self, breite: float, hoehe: float) -> None:
+            """Jedes Logo in einem Feld von 50 × 16 mm, ohne Verzerrung: Auftraggeber links, Auftragnehmer rechts;
+            ein einzelnes Logo rechts."""
+            for i, (rolle, bild) in enumerate(bilder):
+                rechts = i == 1 or len(bilder) == 1
+                x = breite - RAND - LOGO_BREITE if rechts else RAND
+                y = hoehe - RAND - LOGO_HOEHE
+                self.drawImage(str(bild), x, y, LOGO_BREITE, LOGO_HOEHE, preserveAspectRatio=True,
+                               anchor="e" if rechts else "w", mask="auto")
+                if rolle:
+                    self.setFont(SCHRIFT, 6.5)
+                    self.setFillColor(HELLGRAU)
+                    if rechts:
+                        self.drawRightString(breite - RAND, y - 3.2 * mm, rolle.upper())
+                    else:
+                        self.drawString(RAND, y - 3.2 * mm, rolle.upper())
+
+    return Leinwand
+
+
+# [impl->req~ABN-0012~1]
+# [impl->req~PRZ-0008~2]
+def setze(ziel: Path | BytesIO, kopf: Kopf, gestaltung: Gestaltung, inhalt: list, seite: tuple[float, float] = HOCH) -> None:
+    """Setzt ``inhalt`` als PDF in der gemeinsamen Gestaltung; ``ziel`` ist eine Datei oder ein Puffer."""
+    schriften()
+    if isinstance(ziel, Path):
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+    dokument = SimpleDocTemplate(
+        str(ziel) if isinstance(ziel, Path) else ziel,
+        pagesize=seite,
+        leftMargin=RAND,
+        rightMargin=RAND,
+        topMargin=RAND,
+        bottomMargin=RAND + 2 * mm,
+        title=lesbar(kopf.ueberschrift),
+        author="nachweis",
+        creator=kopf.erzeugt_mit,
+        subject=f"Commit {kopf.commit}",
+        invariant=1,
+    )
+    dokument.build(inhalt, canvasmaker=leinwand(kopf, gestaltung, logos(gestaltung), seite))
