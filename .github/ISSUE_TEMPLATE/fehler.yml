@@ -1,0 +1,47 @@
+name: Fehler
+description: nachweis tut nicht, was die Dokumentation beschreibt.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung. Ein Issue ist eine Anregung; einen Anspruch auf Antwort oder Korrektur gibt es nicht.
+        Pull Requests von außen nehmen wir nicht an ([CONTRIBUTING.md](https://github.com/kochcoding/requirementManagement/blob/main/CONTRIBUTING.md)).
+        **Sicherheitslücken bitte nie hier**, sondern vertraulich ([SECURITY.md](https://github.com/kochcoding/requirementManagement/blob/main/SECURITY.md)).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Ausgabe von `python -m nachweis --version`
+    validations:
+      required: true
+  - type: input
+    id: befehl
+    attributes:
+      label: Befehl
+      placeholder: python -m nachweis pruefen
+    validations:
+      required: true
+  - type: textarea
+    id: ausgabe
+    attributes:
+      label: Ausgabe
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hast du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: beispiel
+    attributes:
+      label: Beispielprojekt
+      description: Am meisten hilft ein kleines Projekt, mit dem sich der Fehler nachstellen lässt.
+  - type: input
+    id: umgebung
+    attributes:
+      label: Betriebssystem und Python
+      placeholder: Windows 11, Python 3.13

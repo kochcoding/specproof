@@ -1,0 +1,20 @@
+name: Idee
+description: Ein Vorschlag, was nachweis zusätzlich können sollte.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Idee. Ein Issue ist eine Anregung; einen Anspruch auf Umsetzung gibt es nicht.
+        Pull Requests von außen nehmen wir nicht an ([CONTRIBUTING.md](https://github.com/kochcoding/requirementManagement/blob/main/CONTRIBUTING.md)).
+  - type: textarea
+    id: ziel
+    attributes:
+      label: Was willst du erreichen?
+      description: Das Ziel aus deiner Sicht, nicht die Umsetzung.
+    validations:
+      required: true
+  - type: textarea
+    id: heute
+    attributes:
+      label: Wie gehst du heute vor?
