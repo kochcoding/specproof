@@ -3,7 +3,7 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
-## 1.4.0 – 2026-12-14
+## 1.4.0 – 2026-12-15
 
 - **Prüfzeugnis:** `python -m nachweis abnahme` und `ci` schreiben im selben Lauf wie Matrix und
   Abnahmeprotokoll das Prüfzeugnis eines Stands – `pruefzeugnis.pdf` für Menschen und `pruefzeugnis.json` für
