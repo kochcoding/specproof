@@ -78,6 +78,10 @@ ZELLE_KOPF = _stil("zelle_kopf", fontName=FETT, fontSize=8, leading=10)
 ANGABE = _stil("angabe", textColor=GRAU)
 VERMERK = _stil("vermerk", fontName=FETT, fontSize=12, leading=15, textColor=ROT, spaceAfter=4)
 GRUND = _stil("grund", leftIndent=10, bulletIndent=0, spaceAfter=2)
+ERKLAERUNG = _stil("erklaerung", fontSize=8, leading=10, textColor=GRAU, spaceAfter=4)
+
+ERKLAERUNG_BASELINE = "vom Auftraggeber freigegebener Stand der Anforderungen – das Soll"
+ERKLAERUNG_COMMIT = "geprüfter Stand von Software, Tests und Nachweisen – das Ist"
 
 
 def _p(text: str, stil: ParagraphStyle = TEXT) -> Paragraph:
@@ -131,17 +135,21 @@ def _deckblatt(daten: dict) -> list:
             )
         )
         teile += [rahmen, Spacer(1, 10)]
+    # Baseline und Commit mit einer Erklärung darunter: Wer das Werkzeug nicht kennt, soll sehen, dass die Baseline
+    # das Soll ist und der Commit das geprüfte Ist (Inspektion zu req~pruefzeugnis-lesbar~1).
     angaben = [
-        ("Projekt", projekt["name"]),
-        ("Auftraggeber", projekt["auftraggeber"]),
-        ("Auftragnehmer", projekt["auftragnehmer"]),
-        ("Baseline", s["baseline"]),
-        ("Commit", s["commit"]),
-        ("Zeitpunkt", s["zeitpunkt"]),
-        ("Abnahmefähig", "nein – Gründe im Kasten oben" if s["vorbehalte"] else "ja"),
-        ("Erzeugt mit", daten["erzeugt_mit"]),
+        ("Projekt", projekt["name"], None),
+        ("Auftraggeber", projekt["auftraggeber"], None),
+        ("Auftragnehmer", projekt["auftragnehmer"], None),
+        ("Baseline", s["baseline"], ERKLAERUNG_BASELINE),
+        ("Commit", s["commit"], ERKLAERUNG_COMMIT),
+        ("Zeitpunkt", s["zeitpunkt"], None),
+        ("Abnahmefähig", "nein – Gründe im Kasten oben" if s["vorbehalte"] else "ja", None),
+        ("Erzeugt mit", daten["erzeugt_mit"], None),
     ]
-    zeilen = [[_p(k, ANGABE), _p(v or "nicht angegeben")] for k, v in angaben]
+    zeilen = [
+        [_p(k, ANGABE), [_p(v or "nicht angegeben")] + ([_p(e, ERKLAERUNG)] if e else [])] for k, v, e in angaben
+    ]
     tabelle = Table(zeilen, colWidths=[32 * mm, BREITE - 32 * mm], hAlign="LEFT")
     tabelle.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
     teile += [tabelle, Spacer(1, 10)]

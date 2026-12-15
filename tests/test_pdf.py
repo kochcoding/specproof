@@ -40,6 +40,9 @@ def test_pdf_im_selben_lauf_mit_deckblatt(tmp_path):
     for angabe in ("Prüfzeugnis", "Baseline", "baseline/1.0", "Commit", m.stand.commit, m.stand.zeitpunkt,
                    f"nachweis {__version__}", "Auftraggeber", "Auftragnehmer"):
         assert angabe in deckblatt, angabe
+    # Baseline und Commit erklären sich selbst: Soll und Ist.
+    for erklaerung in (pdf.ERKLAERUNG_BASELINE, pdf.ERKLAERUNG_COMMIT):
+        assert erklaerung in " ".join(deckblatt.split()), erklaerung
 
 
 # [utest~test_pruefsumme_des_berichts_auf_dem_deckblatt~1->req~pruefzeugnis-pdf~1]
