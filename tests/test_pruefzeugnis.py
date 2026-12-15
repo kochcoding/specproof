@@ -431,8 +431,7 @@ def test_feld_der_formatversion_2_fehlt(tmp_path, capsys):
     assert main(["sichte", str(schreibe_json(tmp_path / "format-1.json", alt))]) == 0
 
 
-# [utest~test_tag_im_bericht_und_in_der_sichtung~1->req~PRZ-0001~3]
-# [utest~test_tag_im_bericht_und_in_der_sichtung~1->req~PRZ-0004~3]
+# [utest~test_tag_im_bericht_und_in_der_sichtung~1->req~PRZ-0001~3, req~PRZ-0004~3]
 def test_tag_im_bericht_und_in_der_sichtung():
     mit_tag = Stand("baseline/1.0", "abc123def456", "2026-12-14T10:00:00+01:00", False, tags=("v1.0.0", "v1.0"))
     daten = pruefzeugnis.bericht(beispiel_matrix(mit_tag), PROJEKT, [], __version__)
