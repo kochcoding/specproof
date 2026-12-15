@@ -1,0 +1,7 @@
+kennung = "req~PRZ-0006~3"
+methode = "inspektion"
+version = "1.5.0"
+datum   = 2026-12-15
+pruefer = "Lukas Koch"
+urteil  = "bestanden"
+beschreibung = "Sechs PDFs ohne Erklärung gesichtet: die vier Dokumente des Beispielprojekts mit baseline/1.0, Tag v1.0.0 und beiden Logos, ein Prüfzeugnis des Beispiels mit eigener Kopf- und Fußzeile und das Prüfzeugnis dieses Repositorys aus der CI (Entwurf, keine Baseline, 44 Seiten). Gefunden: an jedem Dokument, was es ist und für welchen Stand es gilt (Soll, Ist mit Tag); im Prüfzeugnis, ob die Anforderungen abgeschlossen sind, ob der Stand abnahmefähig ist und warum nicht, die offenen Punkte und je Anforderung Wortlaut und Belege; die Seitenzahl in der Übersicht führt zu den Einzelheiten. Kopf- und Fußzeile auf jeder Seite. Nichts abgeschnitten oder überdeckt, Umlaute richtig."

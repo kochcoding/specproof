@@ -352,7 +352,7 @@ def test_skill_nennt_jede_einstellung_der_vorlagen():
     im_skill |= {("kuerzel", "") for z in zeilen if z[1].strip() == "`[kuerzel]`"}
     assert all(len(z[3].strip()) > 15 and z[4].strip() for z in zeilen)  # Bedeutung und Beispiel
     vorlagen = schluessel_der_vorlage("nachweis.toml") | schluessel_der_vorlage("nachweis-ohne-code.toml")
-    assert {("pruefzeugnis", "kopfzeile"), ("projekt", "logo_auftraggeber"), ("kuerzel", ""), ("mutation", "vermerk")} <= vorlagen
+    assert {("projekt", "kopfzeile"), ("pruefzeugnis", "interne"), ("projekt", "logo_auftraggeber"), ("kuerzel", ""), ("mutation", "vermerk")} <= vorlagen
     assert vorlagen - im_skill == set()
     # Gegenprobe: Ein neuer Schlüssel in einer Vorlage fiele auf.
     assert ("matrix", "neu") not in im_skill

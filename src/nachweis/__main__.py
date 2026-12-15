@@ -1,11 +1,9 @@
 """Kommandozeile.
 
-    python -m nachweis pruefen [--wurzel PFAD] [--html DATEI]
+    python -m nachweis pruefen [--wurzel PFAD]
     python -m nachweis matrix  [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--streng]
     python -m nachweis abnahme [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--streng]
-    python -m nachweis export  [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--ohne-intern]
     python -m nachweis freigabe --baseline NAME [--wurzel PFAD] [--ausgabe ORDNER]
-    python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--release-anhang DATEI]
     python -m nachweis sichte DATEI            # Prüfzeugnis pruefzeugnis.json prüfen und ausgeben
     python -m nachweis kennung KÜRZEL [--wurzel PFAD]   # nächste freie Kennung, etwa req~SEC-0004~1
@@ -35,6 +33,7 @@ from . import (
     grundausstattung,
     junit,
     kennungen,
+    dokumente,
     kuerzel,
     manuell,
     matrix,
@@ -63,7 +62,7 @@ def _pruefen(argumente: argparse.Namespace) -> int:
     def lauf(args: list[str]):
         return oft.fuehre_aus(programm, args, wurzel)
 
-    ergebnis = pruefung.pruefe_projekt(wurzel, lauf, Path(argumente.html) if argumente.html else None)
+    ergebnis = pruefung.pruefe_projekt(wurzel, lauf)
 
     print(f"OpenFastTrace {oft.VERSION} · {kennungen.anzahl_text(ergebnis.anforderungen)}\n")
     if ergebnis.oft_bericht:
@@ -80,30 +79,29 @@ def _pruefen(argumente: argparse.Namespace) -> int:
 
 
 # [impl->req~ABN-0007~1]
+# [impl->req~PRZ-0009~2]
 def _matrix(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
-    konfig = pruefung.lies_konfiguration(wurzel)
-    programm = oft.hole(_zwischenspeicher(wurzel))
-
-    def lauf(args: list[str]):
-        return oft.fuehre_aus(programm, args, wurzel)
-
     junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
-    m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline)
-    ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe
-    html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel)
+    gestaltung: list[str] = []
+    m, gruende, (pdf_datei, csv_datei) = generator.matrix_dokumente(
+        wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien,
+        argumente.baseline, gestaltung.append,
+    )
 
     anzahl = m.anzahl()
-    print(f"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}" + (" · ENTWURF" if m.stand.entwurf else ""))
-    if m.stand.entwurf:
-        print(f"  {stand.entwurfsgrund(m.stand)}")
+    print(f"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}" + (" · ENTWURF" if gruende else ""))
+    for g in gruende:
+        print(f"  {g}")
     print(", ".join(f"{anzahl[e]} {e}" for e in matrix.ERGEBNISSE) + f" (von {len(m.zeilen)})")
     for z in m.zeilen:
         if z.ergebnis != matrix.ERFUELLT:
             print(f"  - {z.kennung}~{z.revision}: {z.ergebnis}" + (f" ({z.hinweis})" if z.hinweis else ""))
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
-    print(f"\n{html_datei}\n{csv_datei}")
+    for g in gestaltung:
+        print(f"  Gestaltung der Dokumente: {g}")
+    print(f"\n{pdf_datei}\n{csv_datei}")
     if argumente.streng and m.offene():
         return 1
     return 0
@@ -150,69 +148,36 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
             print(f"  - {g}")
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
-    # [impl->req~PRZ-0009~1]
+    # [impl->req~PRZ-0009~2]
     for g in gestaltung:
-        print(f"  Gestaltung der PDF: {g}")
+        print(f"  Gestaltung der Dokumente: {g}")
     print()
     for d in dateien:
         print(d)
     return (1 if argumente.streng and m.offene() else 0), m, gruende
 
 
-def _export(argumente: argparse.Namespace) -> int:
-    wurzel = Path(argumente.wurzel).resolve()
-    junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
-    m, gruende, dateien = generator.export(
-        wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien, argumente.baseline,
-        argumente.ohne_intern,
-    )
-    anzahl = m.anzahl()
-    print(f"Export · Baseline {m.stand.baseline} · Commit {m.stand.commit}" + (" · ohne interne" if argumente.ohne_intern else ""))
-    print(", ".join(f"{anzahl[x]} {x}" for x in matrix.ERGEBNISSE) + f" (von {len(m.zeilen)})")
-    if gruende:
-        print("ENTWURF – nicht abnahmefähig:")
-        for g in gruende:
-            print(f"  - {g}")
-    for h in m.hinweise:
-        print(f"  Hinweis: {h}")
-    print()
-    for d in dateien:
-        print(d)
-    return 0
-
-
 # [impl->req~ABN-0007~1]
+# [impl->req~PRZ-0009~2]
 def _freigabe(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
-    datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel))
+    gestaltung: list[str] = []
+    datei, s, aend = generator.freigabe(
+        wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel), gestaltung.append
+    )
     print(f"Freigabedokument · {argumente.baseline} · Commit {s.commit}" + (" · ENTWURF" if s.entwurf else ""))
     if s.entwurf:
         print(f"  {stand.entwurfsgrund(s)}")
     if aend is not None:
-        print(
-            f"Änderungen gegenüber {aend.von}: {len(aend.neu)} neu, {len(aend.geaendert)} geändert, "
-            f"{len(aend.entfallen)} entfallen, {len(aend.text_geaendert)} Text geändert bei gleicher Revision"
-        )
+        print(f"Änderungen gegenüber {aend.von}: {dokumente.aenderungen_text(aend)}")
+        for x in aend.text_geaendert:
+            print(f"  ! {x.kennung}~{x.revision_neu}: Text geändert bei gleicher Revision – Bedeutung prüfen")
+    else:
+        print("Erste Baseline: keine frühere Baseline mit gültigem Freigabedatensatz")
+    for g in gestaltung:
+        print(f"  Gestaltung der Dokumente: {g}")
     print()
     print(datei)
-    return 0
-
-
-def _aenderungen(argumente: argparse.Namespace) -> int:
-    wurzel = Path(argumente.wurzel).resolve()
-    a, (html_datei, csv_datei) = generator.aenderungsprotokoll(
-        wurzel, stand.git_lauf(wurzel), argumente.von, argumente.bis, _ordner(argumente, wurzel)
-    )
-    print(
-        f"Änderungsprotokoll {a.von} → {a.bis}: {len(a.neu)} neu, {len(a.geaendert)} geändert, "
-        f"{len(a.entfallen)} entfallen, {len(a.text_geaendert)} Text geändert bei gleicher Revision, "
-        f"{a.unveraendert} unverändert"
-    )
-    for x in a.text_geaendert:
-        print(f"  ! {x.kennung}~{x.revision_neu}: Text geändert bei gleicher Revision – Bedeutung prüfen")
-    print()
-    print(html_datei)
-    print(csv_datei)
     return 0
 
 
@@ -231,7 +196,7 @@ def _ci(argumente: argparse.Namespace) -> int:
         print(f"Fehler: {meldung}", file=sys.stderr)
         return 2
     ordner = _ordner(argumente, wurzel)
-    pruefen = argparse.Namespace(wurzel=str(wurzel), html=str(ordner / "trace.html"))
+    pruefen = argparse.Namespace(wurzel=str(wurzel))
     abnahme = argparse.Namespace(
         wurzel=str(wurzel), junit=argumente.junit, baseline=argumente.baseline, ausgabe=str(ordner), streng=True
     )
@@ -257,7 +222,7 @@ def _ci(argumente: argparse.Namespace) -> int:
     return code  # Ein Release ohne Anhang ist kein Fehler der CI.
 
 
-# [impl->req~EIN-0014~2]
+# [impl->req~EIN-0014~3]
 def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]], lauf: dict) -> None:
     m: matrix.Matrix | None = lauf.get("matrix")
     # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen (--streng); die nennt die Entscheidung
@@ -374,9 +339,7 @@ def main(argv: list[str] | None = None) -> int:
         "pruefen": _pruefen,
         "matrix": _matrix,
         "abnahme": _abnahme,
-        "export": _export,
         "freigabe": _freigabe,
-        "aenderungen": _aenderungen,
         "ci": _ci,
         "validiere": _validiere,
         "sichte": _sichte,
@@ -406,7 +369,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--release-anhang",
         metavar="DATEI",
-        help="schreibt die Pfade von Prüfzeugnis-PDF und Bericht in DATEI, wenn sie an ein Release gehören: jeder Schritt "
+        help="schreibt die Pfade aller Dokumente des Laufs in DATEI, wenn sie an ein Release gehören: jeder Schritt "
         "bestanden, kein Vorbehalt, nichts offen; sonst bleibt DATEI leer und die Ausgabe nennt die Gründe",
     )
     v = unter.add_parser("validiere", help="OpenSpec in fester Version streng validieren (Stufen SHOULD und MAY erlaubt)")
@@ -430,34 +393,24 @@ def parser() -> argparse.ArgumentParser:
     i.add_argument("--ohne-code", action="store_true", help="für Projekte ohne Software (nur manuelle Nachweise)")
     p = unter.add_parser("pruefen", help="Kennungen prüfen und OpenFastTrace laufen lassen")
     p.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
-    p.add_argument("--html", help="zusätzlich den HTML-Bericht von OpenFastTrace schreiben")
-    m = unter.add_parser("matrix", help="Nachweismatrix als HTML und CSV erzeugen")
+    m = unter.add_parser("matrix", help="Nachweismatrix als PDF und CSV erzeugen")
     m.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     m.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     m.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     m.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
-    a = unter.add_parser("abnahme", help="Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis (PDF und Bericht) aus einem Lauf")
+    a = unter.add_parser("abnahme", help="Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis als PDF, dazu CSV und Bericht, aus einem Lauf")
     a.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     a.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     a.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     a.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     a.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
-    x = unter.add_parser("export", help="Anforderungen mit Nachweisen als ein Dokument; Matrix im selben Lauf")
-    x.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
-    x.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
-    x.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
-    x.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
-    x.add_argument("--ohne-intern", action="store_true", help="Anforderungen mit „Sichtbarkeit: intern“ weglassen")
-    f = unter.add_parser("freigabe", help="Freigabedokument des aktuellen Anforderungsstands erzeugen")
+    f = unter.add_parser(
+        "freigabe", help="Freigabedokument des aktuellen Anforderungsstands als PDF, mit den Änderungen seit der vorigen Baseline"
+    )
     f.add_argument("--baseline", required=True, help="Bezeichnung der neuen Baseline, z. B. baseline/1.0")
     f.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     f.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
-    d = unter.add_parser("aenderungen", help="Änderungsprotokoll zwischen zwei Git-Ständen erzeugen")
-    d.add_argument("--von", required=True, help="älterer Stand, z. B. baseline/1.0")
-    d.add_argument("--bis", default="HEAD", help="neuerer Stand (Vorgabe: HEAD)")
-    d.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
-    d.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     unter.add_parser("oft", help="OpenFastTrace in der festgelegten Version direkt aufrufen")
     return parser
 

@@ -88,3 +88,49 @@ def messprotokoll(kennung: str, urteil: str = "bestanden") -> str:
         f'kennung = "{kennung}"\nmethode = "messung"\nversion = "v1.0"\ndatum = 2026-12-04\n'
         f'pruefer = "M. Muster"\nurteil = "{urteil}"\n'
     )
+
+
+def pdf_seiten(datei: Path) -> list[str]:
+    """Text je Seite einer PDF, Leerraum zusammengefasst – auch Umbrüche innerhalb einer Zelle."""
+    from pypdf import PdfReader
+
+    return [" ".join(seite.extract_text().split()) for seite in PdfReader(str(datei)).pages]
+
+
+def pdf_text(datei: Path) -> str:
+    return " ".join(pdf_seiten(datei))
+
+
+def vier_dokumente(ordner: Path, s, vorbehalte: list[str], form=None, projekt=None) -> dict[str, Path]:
+    """Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis aus derselben kleinen Matrix."""
+    from nachweis import __version__, ausgabe, dokumente, gestaltung, kennungen, matrix, pdf, pruefzeugnis
+
+    form = form or gestaltung.Gestaltung()
+    projekt = projekt or dokumente.Projekt("Temperaturlogger", "Muster GmbH", "Beispiel Entwicklung")
+    anforderungen = kennungen.lies_anforderungen(
+        spec_md(
+            anforderung_neu("req~SAF-0001~1", "Alarm bei Übertemperatur"),
+            anforderung_neu("req~FNC-0001~1", "Messgenauigkeit", needs="meas"),
+            name="logger",
+        ),
+        Path("openspec/specs/logger/spec.md"),
+    )
+    test = matrix.Beleg("utest", "test_alarm", matrix.B_BESTANDEN, s.commit, "2026-12-14")
+    m = matrix.Matrix(
+        s,
+        [
+            matrix.Zeile("req~FNC-0001", "1", "Messgenauigkeit", ("Messung",), (), matrix.NICHT_GEPRUEFT, bereich="Funktion"),
+            matrix.Zeile("req~SAF-0001", "1", "Alarm bei Übertemperatur", ("Test",), (test,), matrix.ERFUELLT, bereich="Safety"),
+        ],
+    )
+    m.mit_bereich = True
+    daten = pruefzeugnis.bericht(m, projekt, vorbehalte, __version__, anforderungen)
+    return {
+        "Freigabe": dokumente.schreibe_freigabe(
+            anforderungen, s, s.baseline, projekt, ordner / "freigabe.pdf", gestaltung=form,
+            bereiche={"SAF": "Safety", "FNC": "Funktion"},
+        ),
+        "Abnahmeprotokoll": dokumente.schreibe_abnahme(m, projekt, vorbehalte, ordner / "abnahmeprotokoll.pdf", form),
+        "Nachweismatrix": ausgabe.schreibe_pdf(m, ordner / "nachweismatrix.pdf", "Nachweismatrix", projekt, vorbehalte, form),
+        "Prüfzeugnis": pdf.schreibe(daten, ordner / "pruefzeugnis.pdf", form),
+    }

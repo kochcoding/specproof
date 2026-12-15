@@ -6,17 +6,17 @@
 #     with:
 #       fetch-depth: 0            # Historie und Tags: ohne sie sieht die Prüfung keine Baselines
 #   - …Tests des Projekts…
-#   - uses: kochcoding/requirementManagement/aktion@v1.4.0
+#   - uses: kochcoding/requirementManagement/aktion@v1.5.0
 #     if: ${{ !cancelled() }}     # auch nach roten Tests: die Dokumente zeigen, was fehlt
 #
 # Der Baustein installiert das Werkzeug aus seinem eigenen Ordner – also genau in der eingebundenen Version.
 #
 # Bei einem Release (Auslöser `release: types: [published]`) hängt er die Dokumente des Laufs an das Release –
-# Prüfzeugnis als PDF und JSON, Abnahmeprotokoll, Nachweismatrix als HTML und CSV –
+# Prüfzeugnis als PDF und JSON, Abnahmeprotokoll als PDF, Nachweismatrix als PDF und CSV –
 # nur bei abnahmefähigem Stand ohne offene Anforderung; sonst nennt er den Grund. Der Job braucht dafür
 # `permissions: contents: write`. Bei jedem anderen Ereignis hängt er nichts an.
 # [impl->req~EIN-0004~1]
-# [impl->req~EIN-0014~2]
+# [impl->req~EIN-0014~3]
 name: Nachweis
 description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt sie an ein Release (requirementManagement).
 

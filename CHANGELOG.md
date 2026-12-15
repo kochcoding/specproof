@@ -3,6 +3,46 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.5.0 – 2026-12-15
+
+- **Nur noch PDF für Menschen:** Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis entstehen
+  als PDF mit derselben Gestaltung. Die erste Seite nennt Art, Projekt, Auftraggeber und Auftragnehmer mit
+  Logos, Soll (Baseline), Ist (Tag und Commit) und einen lesbaren Zeitpunkt. Kopf- und Fußzeile stehen auf
+  jeder Seite, bei einem Vorbehalt mit „ENTWURF“. Kennungen stehen überall als „SAF-0001 Rev. 1“, Ergebnisse als
+  Wort mit einem Symbol, dessen Form sie auch in Graustufen unterscheidet. Für Werkzeuge bleiben
+  `nachweismatrix.csv` und `pruefzeugnis.json` (ADR 0004).
+- **Freigabedokument** `freigabe-<baseline>.pdf`: alle Anforderungen im Wortlaut, nach Bereich gruppiert, ab der
+  zweiten Baseline vorn die Änderungen gegenüber der letzten freigegebenen – neu, geändert (Rev. 1 → Rev. 2),
+  entfallen und gesondert „Text geändert, Revision gleich“. Unterschrieben wird die PDF.
+- **Nachweismatrix** als PDF im Querformat: lange Zellen brechen um, der Tabellenkopf steht auf jeder Seite.
+- **Prüfzeugnis neu gestaltet:** Deckblatt mit dem Urteil in zwei Aussagen (Anforderungen abgeschlossen? Stand
+  abnahmefähig?), Zählung je Ergebnis, offenen Punkten und Prüfsumme. Die Übersicht sagt je Anforderung, wie
+  sie belegt ist („2 Tests, Messung“) und auf welcher Seite sie steht – ein Klick führt hin. Die Einzelheiten
+  zeigen den Wortlaut jeder Anforderung vor den Belegen. Mit `interne = false` ist das Prüfzeugnis ein Auszug
+  für den Kunden ohne interne Anforderungen; die übrigen Dokumente bleiben vollständig.
+- **Gestaltung in `nachweis.toml`:** `logo_auftraggeber`, `logo_auftragnehmer`, `kopfzeile` und `fusszeile` in
+  `[projekt]` für alle Dokumente; `nach_bereich`, `einzelheiten` und `interne` in `[pruefzeugnis]`. `pruefen`
+  meldet eine fehlerhafte Angabe mit Datei und Zeile, die Dokumente entstehen dann ohne sie. Der Skill erklärt
+  jede Einstellung, damit ein KI-Assistent sie auf Zuruf setzen kann.
+- **Kurze Kennungen mit Bereich:** Mit einer Legende `[kuerzel]` in `nachweis.toml` heißen Anforderungen
+  `<KÜRZEL>-<NNNN>`, etwa `req~SEC-0001~1`; `pruefen` meldet jede andere. `python -m nachweis kennung SEC` nennt
+  die nächste freie Nummer. `init` legt eine Standardlegende an. Matrix und Prüfzeugnis nennen den Bereich.
+  Ohne Legende bleibt alles wie bisher.
+- **Bericht `pruefzeugnis.json` in Formatversion 2:** dazu Bereich, Tags des Commits, Wortlaut je Anforderung
+  und der Vermerk `auszug`. `sichte` liest die Formatversionen 1 und 2.
+- **Alle Dokumente am Release:** Der Baustein hängt Prüfzeugnis (PDF und JSON), Abnahmeprotokoll und
+  Nachweismatrix (PDF und CSV) aus demselben Lauf an, weiter nur bei abnahmefähigem Stand ohne offene
+  Anforderung.
+- **Entfällt, inkompatibel:** die Befehle `aenderungen` (ersetzt durch den Teil Änderungen im Freigabedokument)
+  und `export` (ersetzt durch Prüfzeugnis und Auszug), die Option `pruefen --html` mit `trace.html` und jedes
+  HTML im Ausgabeordner. Ein Freigabedatensatz nennt künftig die unterschriebene PDF.
+- **Laufzeit:** 500 Anforderungen in rund 5 Sekunden, 2000 in rund 17 – das Prüfzeugnis hat dann knapp 500
+  Seiten (README, Abschnitt Installation).
+- **Veröffentlichung vorbereitet:** `SECURITY.md`, `CONTRIBUTING.md` und eine Prüfung der Lizenzen aller
+  Abhängigkeiten (#49). Issues sind willkommen, Pull Requests machen nur die Pflegenden. Dependabot hält
+  Python-Pakete und GitHub Actions aktuell; an jedem Release hängt eine SBOM (`sbom.cdx.json`, CycloneDX) (PR #55).
+  Die CI läuft bis zur Veröffentlichung nur unter Linux und Windows.
+
 ## 1.4.0 – 2026-12-15
 
 - **Prüfzeugnis:** `python -m nachweis abnahme` und `ci` schreiben im selben Lauf wie Matrix und

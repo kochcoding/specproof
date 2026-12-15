@@ -47,8 +47,8 @@ Unter der Überschrift, jeweils auf eigener Zeile:
   `SHOULD`, `MAY`, `REQUIRED`, `RECOMMENDED`, `OPTIONAL`) in der Aussage meldet die Prüfung; als Wort im
   Text gehört es in Backticks.
 - **Sichtbarkeit** (optional): `Sichtbarkeit: intern` kennzeichnet eine Anforderung, die nicht in einen
-  Auszug für den Kunden gehört (`python -m nachweis export --ohne-intern`). Ohne Zeile ist sie für alle
-  sichtbar. Ein anderer Wert ist ein Befund.
+  Auszug für den Kunden gehört (`interne = false` im Abschnitt `[pruefzeugnis]`, Abschnitt 8). Ohne Zeile ist
+  sie für alle sichtbar. Ein anderer Wert ist ein Befund.
 - **Needs** nennt, welche Belege verlangt sind:
 
 | Art | Bedeutung | Beleg |
@@ -233,10 +233,13 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
 
     python -m nachweis matrix [--junit ausgabe/junit.xml] [--baseline baseline/1.0] [--streng]
 
-Erzeugt `ausgabe/nachweismatrix.html` (druckfertig, „Drucken als PDF“ im Browser) und
-`ausgabe/nachweismatrix.csv` (Semikolon, UTF-8 mit BOM – öffnet in Excel direkt richtig).
-Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`. Die Spalten Verbindlichkeit, Verlauf und
-Mutation (Abschnitt 9) stehen hinter den bisherigen, damit Auswertungen nach Spaltenposition weiter stimmen.
+Erzeugt `ausgabe/nachweismatrix.pdf` (A4 quer, zum Lesen und Ablegen) und `ausgabe/nachweismatrix.csv`
+(Semikolon, UTF-8 mit BOM – öffnet in Excel direkt richtig; zum Filtern und Auswerten). Beide haben dieselben
+Zeilen. Die PDF nennt die Kennung in einer Spalte („SAF-0001 Rev. 1“), bricht lange Zellen um, statt sie
+abzuschneiden, und wiederholt den Tabellenkopf auf jeder Seite; die Spalte Bereich steht nur mit Legende da.
+Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`. In der CSV stehen die Spalten Verbindlichkeit,
+Verlauf, Mutation (Abschnitt 9) und Bereich hinter den bisherigen, damit Auswertungen nach Spaltenposition
+weiter stimmen.
 
 Ergebnis je Anforderung:
 
@@ -271,10 +274,13 @@ auf dem Commit, den der Auftraggeber freigegeben hat. **Ein Tag ohne Freigabe is
 
        python -m nachweis freigabe --baseline baseline/1.0
 
-   Es steht in `ausgabe/freigabe-baseline-1.0.html` und führt alle Anforderungen lesbar auf – Verbindlichkeit,
-   Aussage, Nachweisarten in Worten, Szenarien als Tabelle, ohne Markdown-Zeichen –, mit Commit und
-   Unterschriftsfeld. Ab der zweiten Baseline enthält es die Änderungen gegenüber der letzten freigegebenen.
-   Bei nicht committeten Änderungen trägt es den Vermerk „Entwurf – nicht freigabefähig“.
+   Es steht in `ausgabe/freigabe-baseline-1.0.pdf` und führt alle Anforderungen im Wortlaut auf – je Bereich
+   (mit Legende) oder je Fähigkeit, mit Verbindlichkeit, Aussage, Nachweisarten in Worten und Szenarien, ohne
+   Markdown-Zeichen –, mit Commit und Unterschriftsfeld. Ab der zweiten Baseline nennt es vorn die Änderungen
+   gegenüber der letzten freigegebenen: neu, geändert (Revision alt → neu), entfallen und gesondert **„Text
+   geändert, Revision gleich“** – erlaubt bei reiner Umformulierung, aber vor der Freigabe bewusst ansehen.
+   Zeilenumbrüche und Leerzeichen allein zählen nicht als Änderung. Bei nicht committeten Änderungen trägt es
+   auf jeder Seite den Vermerk „Entwurf – nicht freigabefähig“.
 2. Der Auftraggeber unterschreibt. Das unterschriebene Dokument (PDF oder Freigabe-Mail) und ein
    **Freigabedatensatz** kommen per PR nach `freigaben/`.
 3. Ein Mensch setzt den Tag `baseline/1.0` auf den Commit, den Dokument und Datensatz nennen.
@@ -296,20 +302,24 @@ ist der Zustand zwischen Unterschrift und Tag.
 **Lesezugriff:** `freigaben/` enthält vom Auftraggeber unterschriebene Dokumente. Wer das Repository
 lesen darf, sieht sie. Kundenprojekte sind deshalb private Repositories.
 
-### Änderungen nach einer Baseline
+## 8. Abnahme und Dokumente
 
-    python -m nachweis aenderungen --von baseline/1.0 [--bis HEAD]
+Für Menschen entstehen nur PDF, für Werkzeuge daneben CSV und JSON:
 
-Erzeugt `ausgabe/aenderungen.html` und `.csv`: neue, geänderte (Revision alt → neu) und entfallene
-Anforderungen. Gesondert steht **„Text geändert bei gleicher Revision“**: erlaubt bei reiner Umformulierung,
-aber vor der nächsten Freigabe bewusst ansehen. Zeilenumbrüche und Leerzeichen allein zählen nicht als
-Änderung. Das Arbeitsverzeichnis bleibt dabei unberührt.
+| Dokument | Datei | Befehl | Zweck |
+|---|---|---|---|
+| Freigabedokument | `freigabe-<baseline>.pdf` | `freigabe` | Anforderungen im Wortlaut und Änderungen, zur Unterschrift des Auftraggebers |
+| Abnahmeprotokoll | `abnahmeprotokoll.pdf` | `abnahme` | Urteil, offene Punkte, Abweichungen, Mängel, Unterschriften beider Seiten |
+| Nachweismatrix | `nachweismatrix.pdf`, `.csv` | `abnahme`, `matrix` | jede Anforderung mit jedem Beleg |
+| Prüfzeugnis | `pruefzeugnis.pdf`, `.json` | `abnahme` | was ein Release belegt, mit Wortlaut je Anforderung |
 
-## 8. Abnahme und Export
+Jedes Dokument sagt auf der ersten Seite, was es ist: Art, Projekt, Auftraggeber und Auftragnehmer, Soll
+(Baseline), Ist (Tags und Commit) und Zeitpunkt; dazu die Logos. Kopf- und Fußzeile stehen auf jeder Seite, bei
+einem Vorbehalt mit „ENTWURF“. Alle setzen Kennungen als „SAF-0001 Rev. 1“ und Ergebnisse als Wort mit Symbol.
 
     python -m nachweis abnahme [--baseline baseline/1.0] [--streng]
 
-Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix und das Prüfzeugnis (unten) –
+Schreibt `ausgabe/abnahmeprotokoll.pdf` und im selben Lauf die Nachweismatrix und das Prüfzeugnis (unten) –
 alle nennen denselben Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene
 Anforderung als offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die
 Anzahl der nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich /
@@ -322,25 +332,26 @@ oder die Baseline keinen gültigen Freigabedatensatz hat. Für die Abnahme gilt 
 Die Abnahmeerklärung ist ein Formulierungsvorschlag, keine Rechtsberatung; sie ist gegen den jeweiligen
 Vertrag zu prüfen.
 
-    python -m nachweis export [--baseline baseline/1.0] [--ohne-intern]
-
-Schreibt `ausgabe/export.html` – alle Anforderungen mit ihren Nachweisen als ein Dokument: Deckblatt,
-Übersicht je Fähigkeit, Tabelle aller Anforderungen, Anhang je Anforderung mit Szenarien, Belegen, Verlauf
-und Begründung – und im selben Lauf die Nachweismatrix. Mit `--ohne-intern` fehlen die Anforderungen mit
-`Sichtbarkeit: intern` (Datei `export-ohne-intern.html`); das Deckblatt vermerkt „Auszug ohne interne
-Anforderungen“, ohne deren Anzahl. Nachweismatrix, Freigabedokument und Abnahmeprotokoll bleiben vollständig.
-
-Projektangaben für die Dokumente stehen in `nachweis.toml`:
+Projektangaben und Gestaltung aller Dokumente stehen in `nachweis.toml`:
 
     [projekt]
     name               = "Temperaturlogger"
     auftraggeber       = "Muster GmbH"
     auftragnehmer      = "…"
     freigaben          = "freigaben"                    # Ordner der Freigabedatensätze (Vorgabe)
-    logo_auftraggeber  = "docs/logos/muster-gmbh.png"   # nur Prüfzeugnis-PDF; PNG oder JPG, leer = keins
+    logo_auftraggeber  = "docs/logos/muster-gmbh.png"   # erste Seite jedes Dokuments; PNG oder JPG, leer = keins
     logo_auftragnehmer = "docs/logos/…png"
+    kopfzeile          = "Vertraulich"                  # eigene Zeile oben auf jeder Seite; höchstens 100 Zeichen
+    fusszeile          = "Bestellung 4500012345"        # eigene Zeile unten auf jeder Seite
 
-Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
+Fehlt der Name eines Auftraggebers oder Auftragnehmers, nennt die erste Seite ihn nicht; fehlen beide, steht
+dort „Auftraggeber und Auftragnehmer nicht angegeben“. Die Logos stehen je in einem Feld von 50 × 16 mm ohne
+Verzerrung – Auftraggeber links, Auftragnehmer rechts, darunter die Rolle; zeigen beide auf ein Bild mit
+gleichem Inhalt, erscheint es einmal und ohne Rolle. Die festen Angaben der Kopf- und Fußzeile bleiben immer.
+`python -m nachweis pruefen` meldet mit Datei und Zeile ein Logo, das fehlt oder kein PNG oder JPG ist, eine
+eigene Zeile, die kein Text ist, länger als 100 Zeichen oder mit Zeilenumbruch, und einen Schalter, der nicht
+`true` oder `false` ist. `abnahme`, `matrix` und `freigabe` setzen die Dokumente dann ohne die fehlerhafte
+Angabe und nennen den Grund.
 
 ### Prüfzeugnis
 
@@ -348,9 +359,9 @@ Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
 maschinenlesbaren Bericht `ausgabe/pruefzeugnis.json` für Werkzeuge und KI-Assistenten und
 `ausgabe/pruefzeugnis.pdf` für Menschen. Beide nennen denselben Stand wie Abnahmeprotokoll und Matrix. Das
 Prüfzeugnis ist ein eigenes Dokument: Es bezeugt, was ein Release belegt hat – Stand, Ergebnis und je
-Anforderung die Belege –, ohne Szenarien und ohne Unterschriftsfelder. Es enthält alle Anforderungen, interne
-sind als intern gekennzeichnet; den Auszug für Kunden liefert weiterhin `export --ohne-intern`. Alle Dokumente
-nennen neben dem Commit seine Tags, etwa „Commit 4c1da1885630 (v1.0.0)“; Baselines zählen nicht als Tag.
+Anforderung Wortlaut und Belege –, ohne Unterschriftsfelder. Es enthält alle Anforderungen, interne sind als
+intern gekennzeichnet; mit `interne = false` ist es ein **Auszug für den Kunden** (unten). Alle Dokumente nennen
+neben dem Commit seine Tags; Baselines zählen nicht als Tag.
 
     python -m nachweis sichte ausgabe/pruefzeugnis.json
 
@@ -368,12 +379,16 @@ kennt.
   Wortlaut wie im Abnahmeprotokoll). Darunter Soll (Baseline), Ist (Tags und Commit, sonst „ohne Tag“) und der
   Zeitpunkt („15.12.2026, 14:43 Uhr“, Zeitzone), je Ergebnis eine Zahl, die offenen Punkte (höchstens acht,
   alle stehen in der Übersicht) und die Prüfsumme des Berichts aus demselben Lauf.
-- **Übersicht:** eine Zeile je Anforderung mit Kennung, Titel, Stufe, Zahl der Belege und Ergebnis; mit Legende
-  nach Bereich gruppiert, je Gruppe Kürzel, Bereich und die Zahl der abgeschlossenen Anforderungen. Ein Satz
-  darüber nennt Commit und Datum des Testlaufs, einmal statt in jeder Zeile.
-- **Begründete Abweichungen**, dann die **Anforderungen im Einzelnen**: je Anforderung Bereich, Stufe und die
-  Belege – Tests mit Name und Ergebnis, Nachweisdatensätze mit Ergebnis, geprüfter Version, Datum und Prüfer –,
-  zuletzt die Hinweise.
+- **Übersicht:** eine Zeile je Anforderung mit Kennung, Titel, Stufe, **Nachweis** – wie sie belegt ist, in
+  Worten, etwa „2 Tests, Messung“ –, **Seite** der Einzelheiten und Ergebnis. Ein Klick auf die Seitenzahl führt
+  zu den Einzelheiten. Mit Legende nach Bereich gruppiert, je Gruppe Kürzel, Bereich und die Zahl der
+  abgeschlossenen Anforderungen. Ein Satz darüber nennt Commit und Datum des Testlaufs, einmal statt in jeder
+  Zeile. Ohne Einzelheiten fehlt die Spalte Seite, und über der Übersicht steht „Wortlaut im Freigabedokument
+  der Baseline“.
+- **Begründete Abweichungen**, dann die **Anforderungen im Einzelnen**: je Anforderung Bereich, Stufe, der
+  **Wortlaut** – Aussage, Nachweisarten in Worten und Szenarien wie im Freigabedokument – und die Belege – Tests
+  mit Name und Ergebnis, Nachweisdatensätze mit Ergebnis, geprüfter Version, Datum und Prüfer –, zuletzt die
+  Hinweise. Aus einem Bericht der Formatversion 1 steht statt des Wortlauts „Wortlaut nicht im Bericht“.
 - **Kopf- und Fußzeile:** ab Seite 2 oben Projekt und Abnahmefähigkeit; unten auf jeder Seite Tags, Commit,
   **Dokument-ID** und Seite, bei Vorbehalten davor „ENTWURF“ – so geht keine einzelne Seite als abnahmefähig
   durch. Die Dokument-ID sind die ersten zwölf Hexadezimalzeichen der Prüfsumme; sie verbindet jede Seite mit
@@ -384,28 +399,24 @@ kennt.
   Ergebnis, übersprungen, veraltet, mehrdeutig), gestrichelter Ring (optional): lesbar auch in Graustufen.
   Zeichen, die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
 
-**Gestaltung der PDF** in `nachweis.toml` – die Logos in `[projekt]` (oben), dazu:
+**Einstellungen des Prüfzeugnisses** in `nachweis.toml`, neben Logos und eigenen Zeilen in `[projekt]` (oben):
 
     [pruefzeugnis]
-    kopfzeile    = "Vertraulich"            # eigene Zeile oben auf jeder Seite; Klartext, höchstens 100 Zeichen
-    fusszeile    = "Bestellung 4500012345"  # eigene Zeile unten auf jeder Seite
-    nach_bereich = true                     # Übersicht nach Bereich gruppieren; wirkt nur mit [kuerzel]
-    einzelheiten = true                     # false: ohne „Anforderungen im Einzelnen“
+    nach_bereich = true    # Übersicht nach Bereich gruppieren; wirkt nur mit [kuerzel]
+    einzelheiten = true    # false: ohne „Anforderungen im Einzelnen“
+    interne      = true    # false: Auszug für den Kunden ohne interne Anforderungen
 
-Fehlt eine Einstellung, gilt die Vorgabe: keine Logos, keine eigenen Zeilen, gruppiert, mit Einzelheiten. Die
-Logos erscheinen nur auf dem Deckblatt, je in einem Feld von 50 × 16 mm ohne Verzerrung – Auftraggeber links,
-Auftragnehmer rechts, darunter die Rolle; zeigen beide auf ein Bild mit gleichem Inhalt, erscheint es einmal
-und ohne Rolle. Die festen Angaben der Kopf- und Fußzeile bleiben immer. Nichts davon steht im Bericht: Mit und
-ohne Gestaltung hat er dieselbe Prüfsumme. `python -m nachweis pruefen` meldet mit Datei und Zeile ein Logo,
-das fehlt oder kein PNG oder JPG ist, eine eigene Zeile, die kein Text ist, länger als 100 Zeichen oder mit
-Zeilenumbruch, und einen Schalter, der nicht `true` oder `false` ist. `abnahme` setzt die PDF dann ohne die
-fehlerhafte Angabe und nennt den Grund.
+Fehlt eine Einstellung, gilt die Vorgabe: gruppiert, mit Einzelheiten, mit internen Anforderungen. Gruppierung
+und Einzelheiten stehen nicht im Bericht: Mit und ohne sie hat er dieselbe Prüfsumme. **Auszug:** Mit
+`interne = false` lassen Bericht und PDF jede Anforderung mit `Sichtbarkeit: intern` weg und zählen nur die
+übrigen; das Deckblatt und `sichte` vermerken „Auszug ohne interne Anforderungen“, ohne deren Anzahl, der
+Bericht trägt `auszug: true`. Freigabedokument, Abnahmeprotokoll und Nachweismatrix bleiben vollständig.
 
 **Bericht `pruefzeugnis.json`:** UTF-8, Schlüssel sortiert, zwei Leerzeichen Einzug. Jedes Feld ist Pflicht.
 
 | Feld | Inhalt |
 |---|---|
-| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich` und `stand.tags`; `sichte` liest beide. |
+| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich`, `stand.tags`, `auszug` und den Wortlaut (`aussage`, `nachweisarten`, `szenarien`); `sichte` liest beide. |
 | `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
 | `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
 | `stand.baseline` | Name der Baseline oder „keine Baseline“ |
@@ -414,7 +425,8 @@ fehlerhafte Angabe und nennt den Grund.
 | `stand.zeitpunkt` | Zeitpunkt des Laufs, ISO 8601 mit Zeitzone |
 | `stand.entwurf` | `true`, wenn es einen Vorbehalt gibt – derselbe Fall wie der Vermerk „Entwurf – nicht abnahmefähig“ |
 | `stand.vorbehalte` | die Gründe als Sätze, wie im Abnahmeprotokoll; leer bei abnahmefähigem Stand |
-| `zusammenfassung.anzahl` | Zahl der Anforderungen |
+| `auszug` | `true` bei einem Auszug ohne interne Anforderungen (`interne = false`); sonst `false` |
+| `zusammenfassung.anzahl` | Zahl der Anforderungen, bei einem Auszug ohne die internen |
 | `zusammenfassung.erfuellt`, `.nicht_erfuellt`, `.nicht_geprueft`, `.begruendet`, `.optional` | Zahl je Ergebnis |
 | `anforderungen` | Liste, sortiert nach Kennung |
 | `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~SAF-0001` |
@@ -423,6 +435,11 @@ fehlerhafte Angabe und nennt den Grund.
 | `anforderungen[].bereich` | Bereich aus der Legende der Bereichskürzel (Abschnitt 2), etwa „Security“; leer ohne Legende |
 | `anforderungen[].stufe` | `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY` |
 | `anforderungen[].intern` | `true` bei `Sichtbarkeit: intern` |
+| `anforderungen[].aussage` | Aussage der Anforderung ohne Markdown-Zeichen; leer, wenn die Spezifikation sie nicht nennt |
+| `anforderungen[].nachweisarten` | verlangte Nachweisarten aus `Needs:`, etwa `["impl", "utest"]` |
+| `anforderungen[].szenarien` | Liste der Szenarien |
+| `….szenarien[].name`, `.schritte` | Name des Szenarios und Liste seiner Schritte |
+| `….schritte[].wort`, `.text` | Schlüsselwort (`GIVEN`, `WHEN`, `THEN`, `AND`) und Text des Schritts ohne Markdown-Zeichen |
 | `anforderungen[].ergebnis` | `erfüllt`, `nicht erfüllt`, `nicht geprüft`, `begründet nicht umgesetzt` oder `optional` |
 | `anforderungen[].belege` | Liste der Belege, wie in der Matrix; ohne Verlauf |
 | `….belege[].art` | `utest`, `itest`, `negtest`, `insp`, `meas`, `demo` oder `anal` |
@@ -448,7 +465,7 @@ Fälschung schützen das Release, das nur die Pflegenden ändern können, und de
 seine Stückliste übernimmt (Abschnitt 12).
 
 **Am Release:** `python -m nachweis ci --release-anhang DATEI` schreibt die Pfade aller Dokumente des Laufs –
-`pruefzeugnis.pdf`, `pruefzeugnis.json`, `abnahmeprotokoll.html`, `nachweismatrix.html` und `nachweismatrix.csv`,
+`pruefzeugnis.pdf`, `pruefzeugnis.json`, `abnahmeprotokoll.pdf`, `nachweismatrix.pdf` und `nachweismatrix.csv`,
 in dieser Reihenfolge – in `DATEI`, wenn sie an ein Release gehören: jeder Schritt von `ci` bestanden, der Stand ohne
 Vorbehalt – Baseline mit gültigem Freigabedatensatz, nichts uncommittet – und keine Anforderung offen. Sonst
 bleibt `DATEI` leer, und die Ausgabe nennt unter „Release-Anhang“ jeden Grund. Ein Release ohne Anhang ist kein

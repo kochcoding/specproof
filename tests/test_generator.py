@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from nachweis import generator, junit, matrix
+from hilfen import pdf_text
+from nachweis import generator, junit, matrix, pruefung
 
 SPEC = """# t Specification
 
@@ -70,9 +71,10 @@ def test_matrix_aus_projekt(tmp_path):
     assert [(z.kennung, z.ergebnis) for z in m.zeilen] == [("req~alarm", matrix.ERFUELLT), ("req~genau", matrix.ERFUELLT)]
     assert m.stand.baseline == "baseline/1.0" and not m.stand.entwurf
 
-    html, csv = generator.schreibe(m, tmp_path / "ausgabe", "Nachweismatrix Testprojekt")
-    assert html.is_file() and csv.is_file()
-    assert "Nachweismatrix Testprojekt" in html.read_text(encoding="utf-8")
+    konfig = pruefung.Konfiguration("openspec/specs", ("src",), titel="Nachweismatrix Testprojekt")
+    pdf_datei, csv = generator.schreibe(m, tmp_path / "ausgabe", konfig, [])
+    assert pdf_datei.name == "nachweismatrix.pdf" and csv.is_file()
+    assert "NACHWEISMATRIX TESTPROJEKT" in pdf_text(pdf_datei)
 
 
 def test_fehlende_junit_datei_ist_fehler(tmp_path):

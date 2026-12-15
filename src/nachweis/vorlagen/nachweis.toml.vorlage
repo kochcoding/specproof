@@ -19,25 +19,29 @@ ausgabe = "ausgabe"
 titel = "Nachweismatrix"
 
 [projekt]
-# Erscheinen in Freigabedokument und Abnahmeprotokoll; leer = Leerzeile zum Ausfüllen
+# Erscheinen auf der ersten Seite jedes Dokuments; leer = nicht angegeben
 name = ""
 auftraggeber = ""
 auftragnehmer = ""
 freigaben = "freigaben"
-# Logos auf dem Deckblatt des Prüfzeugnisses: PNG oder JPG im Repository, Pfad ab hier; leer = kein Logo.
+# Logos auf der ersten Seite jedes Dokuments: PNG oder JPG im Repository, Pfad ab hier; leer = kein Logo.
 # Zeigen beide auf dasselbe Bild – etwa in einem internen Projekt –, erscheint es einmal.
 logo_auftraggeber = ""
 logo_auftragnehmer = ""
-
-# Gestaltung des Prüfzeugnisses ausgabe/pruefzeugnis.pdf; der Bericht pruefzeugnis.json bleibt unberührt.
-[pruefzeugnis]
-# Eigene Zeile oben und unten auf jeder Seite, etwa "Vertraulich" oder eine Bestellnummer; höchstens 100 Zeichen
+# Eigene Zeile oben und unten auf jeder Seite jedes Dokuments, etwa "Vertraulich" oder eine Bestellnummer;
+# höchstens 100 Zeichen
 kopfzeile = ""
 fusszeile = ""
+
+# Gestaltung des Prüfzeugnisses ausgabe/pruefzeugnis.pdf
+[pruefzeugnis]
 # Übersicht nach Bereich gruppieren; wirkt nur mit dem Abschnitt [kuerzel]
 nach_bereich = true
-# Teil „Anforderungen im Einzelnen“ mit den Belegen je Anforderung; false = nur Deckblatt und Übersicht
+# Teil „Anforderungen im Einzelnen“ mit Wortlaut und Belegen je Anforderung; false = nur Deckblatt und Übersicht
 einzelheiten = true
+# Anforderungen mit „Sichtbarkeit: intern“ aufnehmen; false = Auszug für den Kunden, in PDF und Bericht.
+# Freigabedokument, Abnahmeprotokoll und Nachweismatrix bleiben vollständig.
+interne = true
 
 # Bereichskürzel: Jede Anforderung heißt <KÜRZEL>-<NNNN>, etwa req~SEC-0001~1 (docs/konventionen.md Abschnitt 2).
 # Die nächste freie Kennung nennt: python -m nachweis kennung SEC

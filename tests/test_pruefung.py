@@ -238,10 +238,11 @@ def test_dokumentation_bleibt_aussen_vor(tmp_path):
 def test_assembler_belegt_umsetzung_mit_echtem_openfasttrace(tmp_path):
     spec = stufen_spec(block("start", "MUST", "impl"))
     projekt = projekt_mit(tmp_path, spec, {"src/firmware/start.s": "\n" * 11 + f"; {verweis('impl->req~start~1')}\n"})
-    bericht = tmp_path / "ausgabe" / "trace.html"
-    ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt), bericht)
+    ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert ergebnis.ok, (ergebnis.befunde, ergebnis.oft_bericht)
-    assert "src-firmware-start.s-12" in bericht.read_text(encoding="utf-8")
+    # Gegenprobe: dieselbe Datei ohne Tag – die Umsetzung fehlt.
+    ohne = projekt_mit(tmp_path / "ohne", spec, {"src/firmware/start.s": "; kein Verweis\n"})
+    assert not pruefung.pruefe_projekt(ohne, echtes_oft(ohne)).ok
 
 
 def test_veraltete_anweisungen_sind_nur_ein_hinweis(projekt):

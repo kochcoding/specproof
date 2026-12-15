@@ -1,8 +1,15 @@
+"""Die Nachweismatrix als PDF im Querformat und als CSV."""
+
 import csv
 from dataclasses import replace
 
-from nachweis import ausgabe, matrix
+from pypdf import PdfReader
+
+from hilfen import pdf_seiten, pdf_text
+from nachweis import ausgabe, freigaben, generator, matrix
 from nachweis.stand import Stand
+
+GUELTIG = [freigaben.Baseline("baseline/1.0", "abc123def456")]
 
 
 def beispiel(entwurf: bool = False) -> matrix.Matrix:
@@ -30,10 +37,15 @@ def lies_csv(datei):
         return list(csv.reader(f, delimiter=";"))
 
 
-# [utest~test_html_und_csv_mit_denselben_zeilen~1->req~MAT-0006~4]
-def test_html_und_csv_mit_denselben_zeilen(tmp_path):
+def schreibe(m: matrix.Matrix, tmp_path, name: str = "m.pdf"):
+    """Die PDF wie im Lauf: Vorbehalte aus dem Stand, die Baseline gilt als freigegeben."""
+    return ausgabe.schreibe_pdf(m, tmp_path / name, vorbehalte=generator.vorbehalte(m.stand, GUELTIG))
+
+
+# [utest~test_pdf_und_csv_mit_denselben_zeilen~1->req~MAT-0006~5]
+def test_pdf_und_csv_mit_denselben_zeilen(tmp_path):
     m = beispiel()
-    ausgabe.schreibe_html(m, tmp_path / "m.html")
+    datei = schreibe(m, tmp_path)
     ausgabe.schreibe_csv(m, tmp_path / "m.csv")
     zeilen = lies_csv(tmp_path / "m.csv")
     assert zeilen[0] == ausgabe.SPALTEN
@@ -42,13 +54,25 @@ def test_html_und_csv_mit_denselben_zeilen(tmp_path):
         "req~alarm", "2", "Alarm über 28 °C", "Test", "Test: test_alarm – bestanden", "abc123def456", "2026-12-04", "erfüllt",
         "MUST", "", "", "",
     ]
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    for kennung in ("req~alarm", "req~messung", "req~export"):
-        assert kennung in text
-    assert "Messung: mp-01.toml – nicht bestanden (M. Muster)" in text
+    t = pdf_text(datei)
+    stellen = [t.index(k) for k in ("alarm Rev. 2", "messung Rev. 1", "export Rev. 1")]
+    assert stellen == sorted(stellen)
+    assert "Messung: mp-01.toml – nicht bestanden (M. Muster)" in t
+    assert "Genauigkeit <script>" in t  # Klartext, kein Markup
+    assert PdfReader(str(datei)).pages[0].mediabox.width > PdfReader(str(datei)).pages[0].mediabox.height  # quer
 
 
-# [utest~test_csv_oeffnet_in_excel~1->req~MAT-0006~4]
+# [utest~test_kennung_in_einer_spalte~1->req~MAT-0006~5]
+def test_kennung_in_einer_spalte(tmp_path):
+    m = mit_bereich()
+    t = pdf_text(schreibe(m, tmp_path))
+    assert "SAF-0001 Rev. 2 Alarm" in t and "req~" not in t
+    ausgabe.schreibe_csv(m, tmp_path / "m.csv")
+    kopf, *zeilen = lies_csv(tmp_path / "m.csv")
+    assert kopf[:2] == ["Kennung", "Revision"] and zeilen[1][:2] == ["req~SAF-0001", "2"]
+
+
+# [utest~test_csv_oeffnet_in_excel~1->req~MAT-0006~5]
 def test_csv_oeffnet_in_excel(tmp_path):
     ausgabe.schreibe_csv(beispiel(), tmp_path / "m.csv")
     roh = (tmp_path / "m.csv").read_bytes()
@@ -56,55 +80,46 @@ def test_csv_oeffnet_in_excel(tmp_path):
     assert b";" in roh.splitlines()[0]
 
 
-# [utest~test_zusammenfassung_oben~1->req~MAT-0006~4]
+# [utest~test_zusammenfassung_oben~1->req~MAT-0006~5]
 def test_zusammenfassung_oben(tmp_path):
-    ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    summe = text.index("3 Anforderungen")
-    assert summe < text.index("<table>")
-    for teil in ("1 erfüllt", "1 nicht erfüllt", "1 nicht geprüft"):
-        assert teil in text[summe:text.index("<table>")]
+    t = pdf_text(schreibe(beispiel(), tmp_path))
+    summe = t[t.index("3 Anforderungen je Ergebnis"):t.index("Anforderungen Kennung")].replace(" ", "")
+    for teil in ("1 erfüllt", "1 nicht erfüllt", "1 nicht geprüft", "0 begründet nicht umgesetzt", "0 optional"):
+        assert teil.replace(" ", "") in summe  # Kacheln: Zahl über Symbol und Wort
 
 
-# [utest~test_kopf_nennt_stand_ohne_entwurf~1->req~MAT-0005~2]
+# [utest~test_kopf_nennt_stand_ohne_entwurf~1->req~MAT-0005~3]
 def test_kopf_nennt_stand_ohne_entwurf(tmp_path):
-    ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    assert "baseline/1.0" in text and "abc123def456" in text and "2026-12-04T18:00:00+01:00" in text
-    assert ausgabe.ENTWURF not in text
+    datei = schreibe(beispiel(), tmp_path)
+    erste = pdf_seiten(datei)[0]
+    assert "Baseline baseline/1.0" in erste and "Commit abc123def456" in erste and "04.12.2026, 18:00 Uhr" in erste
+    assert ausgabe.ENTWURF not in pdf_text(datei) and "ENTWURF" not in pdf_text(datei)
 
 
-# [utest~test_kopf_nennt_den_tag_neben_dem_commit~1->req~MAT-0005~2]
+# [utest~test_kopf_nennt_den_tag_neben_dem_commit~1->req~MAT-0005~3]
 def test_kopf_nennt_den_tag_neben_dem_commit(tmp_path):
     m = beispiel()
-    ausgabe.schreibe_html(replace(m, stand=replace(m.stand, tags=("v1.0.0",))), tmp_path / "m.html")
-    assert "<dd>abc123def456 (v1.0.0)</dd>" in (tmp_path / "m.html").read_text(encoding="utf-8")
+    erste = pdf_seiten(schreibe(replace(m, stand=replace(m.stand, tags=("v1.0.0",))), tmp_path))[0]
+    assert "v1.0.0 Commit abc123def456" in erste
     # Gegenprobe: ohne Tag nur der Commit.
-    ausgabe.schreibe_html(m, tmp_path / "ohne.html")
-    assert "<dd>abc123def456</dd>" in (tmp_path / "ohne.html").read_text(encoding="utf-8")
+    erste = pdf_seiten(schreibe(m, tmp_path, "ohne.pdf"))[0]
+    assert "v1.0.0" not in erste and "Commit abc123def456" in erste and "ohne Tag" in erste
 
 
-# [utest~test_entwurf_ist_sichtbar_vermerkt~1->req~MAT-0005~2]
+# [utest~test_entwurf_ist_sichtbar_vermerkt~1->req~MAT-0005~3]
 def test_entwurf_ist_sichtbar_vermerkt(tmp_path):
-    ausgabe.schreibe_html(beispiel(entwurf=True), tmp_path / "m.html")
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    assert f'<div class="entwurf">{ausgabe.ENTWURF}' in text
-    assert text.index(ausgabe.ENTWURF) < text.index("<table>")
-
-
-def test_html_maskiert_eingaben(tmp_path):
-    ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    assert "<script>" not in text and "&lt;script&gt;" in text
+    seiten = pdf_seiten(schreibe(beispiel(entwurf=True), tmp_path))
+    assert ausgabe.ENTWURF in seiten[0]
+    assert seiten[0].index(ausgabe.ENTWURF) < seiten[0].index("Anforderungen Kennung")
+    assert all("ENTWURF" in s for s in seiten)
 
 
 # [utest~test_matrix_nennt_ursache_des_entwurfs~1->req~ABN-0007~1]
 def test_matrix_nennt_ursache_des_entwurfs(tmp_path):
     m = beispiel()
     m.stand = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("__pycache__/",))
-    ausgabe.schreibe_html(m, tmp_path / "m.html")
-    t = (tmp_path / "m.html").read_text(encoding="utf-8")
-    assert ausgabe.ENTWURF in t and "__pycache__/" in t
+    erste = pdf_seiten(schreibe(m, tmp_path))[0]
+    assert ausgabe.ENTWURF in erste and "__pycache__/" in erste
 
 
 # ---------------------------------------------------------------- Stufen und Verlauf (1.1.0)
@@ -131,7 +146,7 @@ def mit_stufen() -> matrix.Matrix:
     return m
 
 
-# [utest~test_bisherige_spalten_bleiben_vorn~1->req~MAT-0006~4]
+# [utest~test_bisherige_spalten_bleiben_vorn~1->req~MAT-0006~5]
 def test_bisherige_spalten_bleiben_vorn(tmp_path):
     ausgabe.schreibe_csv(mit_stufen(), tmp_path / "m.csv")
     kopf, *zeilen = lies_csv(tmp_path / "m.csv")
@@ -142,14 +157,71 @@ def test_bisherige_spalten_bleiben_vorn(tmp_path):
     assert nach_kennung["req~genau"][9] == "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden"
 
 
-# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~MAT-0006~4]
+# [utest~test_zeile_hoeher_als_eine_seite~1->req~MAT-0006~5]
+def test_zeile_hoeher_als_eine_seite(tmp_path):
+    # Fünf nicht erkannte Mutanten mit langer Beschreibung in der schmalen Spalte Mutation und viele Belege: Die
+    # Zeile ist höher als eine Querformatseite. Sie wird über die Seiten geteilt, statt den Satz abzubrechen.
+    belege = tuple(
+        matrix.Beleg("utest", f"test_fall_{i:02}", matrix.B_BESTANDEN, "abc123def456", "2026-12-04")
+        for i in range(30)
+    )
+    beschreibung = "ausgabe = schreibe(matrix, ordner, konfiguration, gruende, gestaltung) → " * 2
+    mutanten = " | ".join(
+        ["11 von 125 erkannt (gesamte Testsuite, 15.12.2026)"]
+        + [f"nicht erkannt: src/nachweis/generator.py:{200 + z} {beschreibung[:120]} – überlebt" for z in range(5)]
+        + ["… und 109 weitere nicht erkannt, vollständig in nachweise/mutation.json"]
+    )
+    m = beispiel()
+    m.zeilen = [replace(m.zeilen[0], belege=belege, mutation=mutanten), *m.zeilen[1:]]
+    seiten = pdf_seiten(schreibe(m, tmp_path))
+    zusammen = " ".join(seiten).replace(" ", "")
+    # Der Seitenwechsel kann in den Pfad fallen („src/nach“ | „weis/generator.py:202“); Datei und Zeile bleiben
+    # auf einer Zeile.
+    for z in range(5):
+        assert f"generator.py:{200 + z}" in zusammen
+    assert "test_fall_29" in zusammen and "109weiterenichterkannt" in zusammen
+    # Die Zeile steht auf mehr als einer Seite, jede mit dem Tabellenkopf.
+    mit_zeile = [s for s in seiten if "test_fall" in s.replace(" ", "")]
+    assert len(mit_zeile) > 1
+    assert all("Kennung Titel Methode Beleg" in s for s in mit_zeile)
+
+
+# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~MAT-0006~5]
 def test_zusammenfassung_mit_allen_fuenf_ergebnissen(tmp_path):
-    ausgabe.schreibe_html(mit_stufen(), tmp_path / "m.html")
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    summe = text[text.index("6 Anforderungen"):text.index("<table>")]
+    t = pdf_text(schreibe(mit_stufen(), tmp_path))
+    summe = t[t.index("6 Anforderungen je Ergebnis"):t.index("Anforderungen Kennung")].replace(" ", "")
     for teil in ("2 erfüllt", "1 nicht erfüllt", "1 nicht geprüft", "1 begründet nicht umgesetzt", "1 optional"):
-        assert teil in summe
-    assert "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden" in text
+        assert teil.replace(" ", "") in summe
+    assert "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden" in t
+
+
+# [utest~test_lange_zeilen_brechen_um~1->req~MAT-0006~5]
+def test_lange_zeilen_brechen_um(tmp_path):
+    belege = tuple(
+        matrix.Beleg("utest", f"test_sehr_langer_name_fuer_einen_einzelnen_testfall_{i:02}", matrix.B_BESTANDEN,
+                     "abc123def456", "2026-12-04")
+        for i in range(12)
+    )
+    mutanten = " | ".join(
+        ["7 von 12 erkannt (gesamte Testsuite, 14.12.2026)"]
+        + [f"nicht erkannt: src/temperaturlogger.py:{z} – Vergleich umgekehrt (kein Test prüft die Grenze)" for z in range(5)]
+    )
+    m = beispiel()
+    m.zeilen = [
+        replace(m.zeilen[0], belege=belege, mutation=mutanten),
+        *[matrix.Zeile(f"req~f{i:02}", "1", f"Füllzeile {i}", ("Test",), belege, matrix.ERFUELLT) for i in range(12)],
+    ]
+    seiten = pdf_seiten(schreibe(m, tmp_path))
+    t = " ".join(seiten)
+    # Nichts abgeschnitten: jeder Testname und jede nicht erkannte Stelle steht ganz im Text (Umbrüche entfernt).
+    zusammen = t.replace(" ", "")
+    for b in belege:
+        assert b.bezeichnung in zusammen
+    for z in range(5):
+        assert f"src/temperaturlogger.py:{z}" in zusammen
+    tabellenseiten = [s for s in seiten if "Füllzeile" in s]
+    assert len(tabellenseiten) > 1
+    assert all("Kennung Titel Methode Beleg" in s for s in tabellenseiten)
 
 
 # ---------------------------------------------------------------- Bereich (1.5.0)
@@ -165,23 +237,22 @@ def mit_bereich() -> matrix.Matrix:
     return m
 
 
-# [utest~test_bereich_aus_der_legende_in_html_und_csv~1->req~MAT-0006~4]
-def test_bereich_aus_der_legende_in_html_und_csv(tmp_path):
-    ausgabe.schreibe_html(mit_bereich(), tmp_path / "m.html")
+# [utest~test_bereich_aus_der_legende_in_pdf_und_csv~1->req~MAT-0006~5]
+def test_bereich_aus_der_legende_in_pdf_und_csv(tmp_path):
+    datei = schreibe(mit_bereich(), tmp_path)
     ausgabe.schreibe_csv(mit_bereich(), tmp_path / "m.csv")
     kopf, *zeilen = lies_csv(tmp_path / "m.csv")
     assert kopf[-1] == "Bereich" and [(z[0], z[-1]) for z in zeilen] == [("req~SEC-0001", "Security"), ("req~SAF-0001", "Safety")]
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    assert "<th>Bereich</th>" in text and "<td>Security</td>" in text and "<td>Safety</td>" in text
+    t = pdf_text(datei)
+    assert "Mutation Bereich" in t
+    assert t[t.index("SEC-0001 Rev. 1"):].split("SAF-0001")[0].rstrip().endswith("Security")
+    assert t.rstrip().split("Dieselben Zeilen")[0].rstrip().endswith("Safety")
 
 
-# [utest~test_ohne_legende_keine_spalte_bereich_im_html~1->req~MAT-0006~4]
-def test_ohne_legende_keine_spalte_bereich_im_html(tmp_path):
-    ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
+# [utest~test_ohne_legende_keine_spalte_bereich_in_der_pdf~1->req~MAT-0006~5]
+def test_ohne_legende_keine_spalte_bereich_in_der_pdf(tmp_path):
+    datei = schreibe(beispiel(), tmp_path)
     ausgabe.schreibe_csv(beispiel(), tmp_path / "m.csv")
     kopf, *zeilen = lies_csv(tmp_path / "m.csv")
     assert kopf[-1] == "Bereich" and all(z[-1] == "" for z in zeilen)
-    text = (tmp_path / "m.html").read_text(encoding="utf-8")
-    assert "Bereich" not in text
-    zeile = text[text.index("<td class=\"k\">req~alarm"):]
-    assert zeile[:zeile.index("</tr>")].count("<td") == len(ausgabe.SPALTEN) - 1
+    assert "Bereich" not in pdf_text(datei)

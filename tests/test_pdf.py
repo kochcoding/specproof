@@ -72,12 +72,12 @@ def mit_tag(s: Stand = SAUBER, *tags: str) -> Stand:
 # ---------------------------------------------------------------- Aufbau und Deckblatt
 
 
-# [utest~test_pdf_im_selben_lauf_mit_deckblatt~1->req~PRZ-0005~3]
+# [utest~test_pdf_im_selben_lauf_mit_deckblatt~1->req~PRZ-0005~4]
 def test_pdf_im_selben_lauf_mit_deckblatt(tmp_path):
     m, _, dateien = abnahme_im_projekt(tmp_path, {"describe": "baseline/1.0\n", "tag": "v1.0.0\n"})
     namen = [d.name for d in dateien]
-    assert namen[-2:] == ["pruefzeugnis.pdf", "pruefzeugnis.json"] and all(d.is_file() for d in dateien)
-    deckblatt = flach(seiten(dateien[-2])[0])
+    assert namen[:2] == ["pruefzeugnis.pdf", "pruefzeugnis.json"] and all(d.is_file() for d in dateien)
+    deckblatt = flach(seiten(dateien[0])[0])
     for angabe in ("PRÜFZEUGNIS", "Baseline baseline/1.0", "v1.0.0", f"Commit {m.stand.commit}",
                    f"nachweis {__version__}", "Ergebnis je Anforderung", "Offene Punkte"):
         assert angabe in deckblatt, angabe
@@ -86,7 +86,7 @@ def test_pdf_im_selben_lauf_mit_deckblatt(tmp_path):
         assert erklaerung in deckblatt, erklaerung
 
 
-# [utest~test_urteil_in_zwei_aussagen~1->req~PRZ-0005~3]
+# [utest~test_urteil_in_zwei_aussagen~1->req~PRZ-0005~4]
 def test_urteil_in_zwei_aussagen(tmp_path):
     m = viele_anforderungen(SAUBER, 6)
     m.zeilen[2] = replace(m.zeilen[2], ergebnis=matrix.NICHT_ERFUELLT)
@@ -101,7 +101,7 @@ def test_urteil_in_zwei_aussagen(tmp_path):
     assert "Abnahmefähiger Stand" not in deckblatt
 
 
-# [utest~test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe~1->req~PRZ-0005~3]
+# [utest~test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe~1->req~PRZ-0005~4]
 def test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe(tmp_path):
     entwurf = Stand("baseline/1.0", "abc123def456", "2026-12-14T10:00:00+01:00", True, ("nachweise/neu.toml",))
     gruende = generator.vorbehalte(entwurf, GUELTIG)
@@ -123,7 +123,7 @@ def test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe(tmp_path):
     assert all(pdf.ABNAHMEFAEHIG_KOPF in text for text in ohne[1:])
 
 
-# [utest~test_soll_und_ist_mit_tag~1->req~PRZ-0005~3]
+# [utest~test_soll_und_ist_mit_tag~1->req~PRZ-0005~4]
 def test_soll_und_ist_mit_tag(tmp_path):
     daten, texte = pdf_aus(viele_anforderungen(mit_tag(SAUBER, "v1.0.0")), [], tmp_path / "p.pdf")
     deckblatt = flach(texte[0])
@@ -139,7 +139,7 @@ def test_soll_und_ist_mit_tag(tmp_path):
     assert "SOLL keine Baseline" in flach(texte[0])
 
 
-# [utest~test_lesbarer_zeitpunkt~1->req~PRZ-0005~3]
+# [utest~test_lesbarer_zeitpunkt~1->req~PRZ-0005~4]
 def test_lesbarer_zeitpunkt(tmp_path):
     s = replace(SAUBER, zeitpunkt="2026-12-15T14:43:10+01:00")
     _, texte = pdf_aus(viele_anforderungen(s, 3), [], tmp_path / "p.pdf")
@@ -151,7 +151,7 @@ def test_lesbarer_zeitpunkt(tmp_path):
     assert pdf.zeitpunkt("t") == ("t", "")  # unlesbar: unverändert
 
 
-# [utest~test_offene_punkte_auf_dem_deckblatt~1->req~PRZ-0005~3]
+# [utest~test_offene_punkte_auf_dem_deckblatt~1->req~PRZ-0005~4]
 def test_offene_punkte_auf_dem_deckblatt(tmp_path):
     _, texte = pdf_aus(beispiel_matrix(), [], tmp_path / "p.pdf")
     deckblatt = flach(texte[0])
@@ -168,22 +168,22 @@ def test_offene_punkte_auf_dem_deckblatt(tmp_path):
     assert "Keine – jede Anforderung ist erfüllt" in flach(texte[0])
 
 
-# [utest~test_uebersicht_nach_bereich~1->req~PRZ-0005~3]
+# [utest~test_uebersicht_nach_bereich~1->req~PRZ-0005~4]
 def test_uebersicht_nach_bereich(tmp_path):
     _, texte = pdf_aus(mit_bereichen(), [], tmp_path / "p.pdf")
     text = flach(" ".join(texte))
     uebersicht = text[text.index("Übersicht"):text.index("Begründete Abweichungen")]
     assert text.index("Übersicht") < text.index("Anforderungen im Einzelnen")
     assert "geordnet nach Bereich" in uebersicht
-    assert "FNC Funktion 1 von 2 abgeschlossen FNC-0001 Rev. 1 Messung MUST 1 erfüllt" in uebersicht
-    assert "SAF Safety 1 von 1 abgeschlossen SAF-0001 Rev. 1 Alarm MUST 2 erfüllt" in uebersicht
-    assert "Ohne Bereich 1 von 1 abgeschlossen alarm Rev. 1 Ohne Kürzel MAY 0 optional" in uebersicht
+    assert "FNC Funktion 1 von 2 abgeschlossen FNC-0001 Rev. 1 Messung MUST Test 3 erfüllt" in uebersicht
+    assert "SAF Safety 1 von 1 abgeschlossen SAF-0001 Rev. 1 Alarm MUST Test, Inspektion 3 erfüllt" in uebersicht
+    assert "Ohne Bereich 1 von 1 abgeschlossen alarm Rev. 1 Ohne Kürzel MAY – 3 optional" in uebersicht
     # Gegenprobe: ohne Bereiche keine Gruppen.
     _, texte = pdf_aus(beispiel_matrix(), [], tmp_path / "q.pdf")
     assert "abgeschlossen" not in flach(texte[1]) and "geordnet nach Bereich" not in flach(texte[1])
 
 
-# [utest~test_bereich_je_anforderung_in_der_pdf~1->req~PRZ-0005~3]
+# [utest~test_bereich_je_anforderung_in_der_pdf~1->req~PRZ-0005~4]
 def test_bereich_je_anforderung_in_der_pdf(tmp_path):
     m = matrix.Matrix(
         SAUBER,
@@ -201,7 +201,7 @@ def test_bereich_je_anforderung_in_der_pdf(tmp_path):
     assert "Bereich" not in alarm and "Stufe MUST" in alarm
 
 
-# [utest~test_belege_aus_tests_nur_name_und_ergebnis~1->req~PRZ-0005~3]
+# [utest~test_belege_aus_tests_nur_name_und_ergebnis~1->req~PRZ-0005~4]
 def test_belege_aus_tests_nur_name_und_ergebnis(tmp_path):
     _, texte = pdf_aus(mit_bereichen(mit_tag()), [], tmp_path / "p.pdf")
     text = flach(" ".join(texte))
@@ -214,7 +214,7 @@ def test_belege_aus_tests_nur_name_und_ergebnis(tmp_path):
     assert einzeln.count("abc123def456") == len(texte) - 2  # nur in der Fußzeile
 
 
-# [utest~test_eine_schreibweise_der_kennung~1->req~PRZ-0005~3]
+# [utest~test_eine_schreibweise_der_kennung~1->req~PRZ-0005~4]
 def test_eine_schreibweise_der_kennung(tmp_path):
     _, texte = pdf_aus(mit_bereichen(), [], tmp_path / "p.pdf")
     text = " ".join(texte)
@@ -223,7 +223,7 @@ def test_eine_schreibweise_der_kennung(tmp_path):
     assert pdf.lesbar("req~SAF-0001~1, req~alarm und req~x.y-z~12.") == "SAF-0001 Rev. 1, alarm und x.y-z Rev. 12."
 
 
-# [utest~test_pruefsumme_des_berichts_auf_dem_deckblatt~1->req~PRZ-0005~3]
+# [utest~test_pruefsumme_des_berichts_auf_dem_deckblatt~1->req~PRZ-0005~4]
 def test_pruefsumme_des_berichts_auf_dem_deckblatt(tmp_path):
     abnahme_im_projekt(tmp_path, {})
     daten = json.loads((tmp_path / "aus" / "pruefzeugnis.json").read_text(encoding="utf-8"))
@@ -234,7 +234,7 @@ def test_pruefsumme_des_berichts_auf_dem_deckblatt(tmp_path):
     assert all(f"Dokument-ID {dokument_id}" in t for t in texte)
 
 
-# [utest~test_deutsche_zeichen_in_der_pdf~1->req~PRZ-0005~3]
+# [utest~test_deutsche_zeichen_in_der_pdf~1->req~PRZ-0005~4]
 def test_deutsche_zeichen_in_der_pdf(tmp_path):
     titel = "Größe „Messwert“ – Übertemperatur ±0,5 K bei 28 °C → Alarm"
     m = matrix.Matrix(SAUBER, [matrix.Zeile("req~gross", "1", titel, ("Test",), (), matrix.NICHT_GEPRUEFT)])
@@ -244,7 +244,7 @@ def test_deutsche_zeichen_in_der_pdf(tmp_path):
     assert "→" not in text
 
 
-# [utest~test_jedes_zeichen_der_spezifikationen_ist_darstellbar~1->req~PRZ-0005~3]
+# [utest~test_jedes_zeichen_der_spezifikationen_ist_darstellbar~1->req~PRZ-0005~4]
 def test_jedes_zeichen_der_spezifikationen_ist_darstellbar():
     dateien = [
         *WURZEL.glob("openspec/specs/*/spec.md"),
@@ -259,7 +259,7 @@ def test_jedes_zeichen_der_spezifikationen_ist_darstellbar():
     assert pdf.nicht_darstellbar("ok ✓ → ä") == {"✓"}
 
 
-# [utest~test_pdf_aus_bericht_der_formatversion_1~1->req~PRZ-0005~3]
+# [utest~test_pdf_aus_bericht_der_formatversion_1~1->req~PRZ-0005~4]
 def test_pdf_aus_bericht_der_formatversion_1(tmp_path):
     """Die Beispiel-PDF wird aus ihrem Bericht der Formatversion 1 neu gesetzt; ohne Feld kein Bereich, kein Tag."""
     daten = json.loads((WURZEL / "beispiel/nachweise/in-02-sensormodul-pruefzeugnis.json").read_text(encoding="utf-8"))
@@ -303,7 +303,7 @@ def test_fuenf_ergebnisse_fuenf_formen(tmp_path):
     _, texte = pdf_aus(m, [], tmp_path / "p.pdf")
     uebersicht = flach(texte[1])
     for i, e in enumerate(FUENF):
-        assert f"r{i} Rev. 1 R{i} MUST 0 {e}" in uebersicht, e
+        assert f"r{i} Rev. 1 R{i} MUST – 3 {e}" in uebersicht, e
 
 
 # [utest~test_unbekanntes_ergebnis_mit_kreuz~1->req~PRZ-0007~1]
@@ -336,7 +336,7 @@ def x_von(datei: Path, wort: str) -> float:
     return lage
 
 
-# [utest~test_ohne_einstellungen~1->req~PRZ-0008~1]
+# [utest~test_ohne_einstellungen~1->req~PRZ-0008~2]
 def test_ohne_einstellungen(tmp_path):
     _, texte = pdf_aus(mit_bereichen(), [], tmp_path / "p.pdf")
     assert bilder_je_seite(tmp_path / "p.pdf") == [0] * len(texte)
@@ -345,7 +345,7 @@ def test_ohne_einstellungen(tmp_path):
     assert "AUFTRAGGEBER" not in text
 
 
-# [utest~test_zwei_logos_auf_dem_deckblatt~1->req~PRZ-0008~1]
+# [utest~test_zwei_logos_auf_dem_deckblatt~1->req~PRZ-0008~2]
 def test_zwei_logos_auf_dem_deckblatt(tmp_path):
     form = gestaltung.Gestaltung(png(tmp_path / "ag.png", "navy"), png(tmp_path / "an.png", "darkgreen"))
     _, texte = pdf_aus(viele_anforderungen(SAUBER), [], tmp_path / "p.pdf", form)
@@ -356,7 +356,7 @@ def test_zwei_logos_auf_dem_deckblatt(tmp_path):
     assert bilder_je_seite(tmp_path / "q.pdf")[0] == 1 and "AUFTRAGNEHMER" in texte[0] and "AUFTRAGGEBER" not in texte[0]
 
 
-# [utest~test_dasselbe_logo_einmal_ohne_rolle~1->req~PRZ-0008~1]
+# [utest~test_dasselbe_logo_einmal_ohne_rolle~1->req~PRZ-0008~2]
 def test_dasselbe_logo_einmal_ohne_rolle(tmp_path):
     a, b = png(tmp_path / "a/logo.png"), png(tmp_path / "b/firma.png")
     assert a.read_bytes() == b.read_bytes()
@@ -365,7 +365,7 @@ def test_dasselbe_logo_einmal_ohne_rolle(tmp_path):
     assert "AUFTRAGGEBER" not in texte[0] and "AUFTRAGNEHMER" not in texte[0]
 
 
-# [utest~test_gleicher_name_einmal_genannt~1->req~PRZ-0008~1]
+# [utest~test_gleicher_name_einmal_genannt~1->req~PRZ-0008~2]
 def test_gleicher_name_einmal_genannt(tmp_path):
     intern = Projekt("Werkzeug", "Muster GmbH", "Muster GmbH")
     _, texte = pdf_aus(viele_anforderungen(SAUBER, 3), [], tmp_path / "p.pdf", projekt=intern)
@@ -374,7 +374,7 @@ def test_gleicher_name_einmal_genannt(tmp_path):
     assert "Auftraggeber und Auftragnehmer nicht angegeben" in texte[0]
 
 
-# [utest~test_eigene_kopf_und_fusszeile_auf_jeder_seite~1->req~PRZ-0008~1]
+# [utest~test_eigene_kopf_und_fusszeile_auf_jeder_seite~1->req~PRZ-0008~2]
 def test_eigene_kopf_und_fusszeile_auf_jeder_seite(tmp_path):
     entwurf = replace(SAUBER, entwurf=True)
     form = gestaltung.Gestaltung(kopfzeile="Vertraulich – nur für den Auftraggeber", fusszeile="Bestellung 4711")
@@ -386,7 +386,7 @@ def test_eigene_kopf_und_fusszeile_auf_jeder_seite(tmp_path):
         assert f"ENTWURF Commit abc123def456 · Dokument-ID {pdf.dokument_id(daten)} Seite {nummer} von" in text
 
 
-# [utest~test_ohne_einzelheiten~1->req~PRZ-0008~1]
+# [utest~test_ohne_einzelheiten~1->req~PRZ-0008~2]
 def test_ohne_einzelheiten(tmp_path):
     form = gestaltung.Gestaltung(einzelheiten=False)
     _, texte = pdf_aus(beispiel_matrix(), [], tmp_path / "p.pdf", form)
@@ -398,15 +398,15 @@ def test_ohne_einzelheiten(tmp_path):
     assert "Anforderungen im Einzelnen" in flach(" ".join(pdf_aus(beispiel_matrix(), [], tmp_path / "q.pdf")[1]))
 
 
-# [utest~test_ohne_gruppierung~1->req~PRZ-0008~1]
+# [utest~test_ohne_gruppierung~1->req~PRZ-0008~2]
 def test_ohne_gruppierung(tmp_path):
     _, texte = pdf_aus(mit_bereichen(), [], tmp_path / "p.pdf", gestaltung.Gestaltung(nach_bereich=False))
     uebersicht = flach(texte[1])
     assert "abgeschlossen" not in uebersicht and "geordnet nach Bereich" not in uebersicht
-    assert "FNC-0001 Rev. 1 Messung MUST 1 erfüllt FNC-0002 Rev. 2 Export" in uebersicht
+    assert "FNC-0001 Rev. 1 Messung MUST Test 3 erfüllt FNC-0002 Rev. 2 Export" in uebersicht
 
 
-# [utest~test_bericht_unveraendert_durch_gestaltung~1->req~PRZ-0008~1]
+# [utest~test_bericht_unveraendert_durch_gestaltung~1->req~PRZ-0008~2]
 def test_bericht_unveraendert_durch_gestaltung(tmp_path, monkeypatch):
     fest = dt.datetime(2026, 12, 15, 14, 43, tzinfo=dt.timezone(dt.timedelta(hours=1)))
     original = stand.ermittle
@@ -417,9 +417,8 @@ def test_bericht_unveraendert_durch_gestaltung(tmp_path, monkeypatch):
     mit_gestaltung = tmp_path / "mit"
     png(mit_gestaltung / "logos/ag.png")
     (mit_gestaltung / "nachweis.toml").write_text(
-        '[projekt]\nlogo_auftraggeber = "logos/ag.png"\n\n'
-        '[pruefzeugnis]\nkopfzeile = "Vertraulich"\nfusszeile = "Bestellung 4711"\nnach_bereich = false\n'
-        "einzelheiten = false\n",
+        '[projekt]\nlogo_auftraggeber = "logos/ag.png"\nkopfzeile = "Vertraulich"\nfusszeile = "Bestellung 4711"\n\n'
+        "[pruefzeugnis]\nnach_bereich = false\neinzelheiten = false\ninterne = true\n",
         encoding="utf-8",
     )
     abnahme_im_projekt(mit_gestaltung, {})
@@ -427,3 +426,177 @@ def test_bericht_unveraendert_durch_gestaltung(tmp_path, monkeypatch):
     assert mit == ohne and mit["pruefsumme"] == ohne["pruefsumme"]
     assert bilder_je_seite(mit_gestaltung / "aus" / "pruefzeugnis.pdf")[0] == 1  # die Gestaltung wirkt
     assert "Vertraulich" in seiten(mit_gestaltung / "aus" / "pruefzeugnis.pdf")[0]
+
+
+# ---------------------------------------------------------------- Nachweis und Seite (PRZ-0005~4)
+
+
+def verweise(datei: Path) -> list[tuple[int, int]]:
+    """Je Verweis in der PDF: (Seite des Verweises, Zielseite), beide ab 1 gezählt."""
+    leser = PdfReader(str(datei))
+    nummer = {seite.indirect_reference.idnum: i for i, seite in enumerate(leser.pages, 1)}
+    paare = []
+    for i, seite in enumerate(leser.pages, 1):
+        for verweis in seite.get("/Annots") or []:
+            verweis = verweis.get_object()
+            if verweis.get("/Subtype") == "/Link" and "/Dest" in verweis:
+                paare.append((i, nummer[verweis["/Dest"][0].idnum]))
+    return paare
+
+
+# [utest~test_nachweis_und_seite_in_der_uebersicht~1->req~PRZ-0005~4]
+def test_nachweis_und_seite_in_der_uebersicht(tmp_path):
+    zwei = tuple(matrix.Beleg("utest", f"test_{n}", matrix.B_BESTANDEN, SAUBER.commit, "2026-12-14") for n in ("a", "b"))
+    messung = matrix.Beleg("meas", "mp-01.toml", matrix.B_BESTANDEN, "v1", "2026-12-10", "M. Muster")
+    m = matrix.Matrix(
+        SAUBER,
+        [
+            matrix.Zeile("req~SAF-0001", "1", "Alarm", ("Test",), zwei, matrix.ERFUELLT),
+            matrix.Zeile("req~SAF-0002", "1", "Grenze", ("Test", "Messung"), (*zwei, messung), matrix.ERFUELLT),
+        ],
+    )
+    _, texte = pdf_aus(m, [], tmp_path / "p.pdf")
+    uebersicht = flach(texte[1])
+    assert "Kennung Anforderung Stufe Nachweis Seite Ergebnis" in uebersicht
+    assert "SAF-0001 Rev. 1 Alarm MUST 2 Tests 3 erfüllt" in uebersicht
+    assert "SAF-0002 Rev. 1 Grenze MUST 2 Tests, Messung 3 erfüllt" in uebersicht
+    assert "SAF-0001 Rev. 1 Alarm" in flach(texte[2])
+    # Ein Klick auf die Seitenzahl führt zu den Einzelheiten.
+    assert verweise(tmp_path / "p.pdf") == [(2, 3), (2, 3)]
+    assert pdf.nachweis_text([]) == "–"
+    assert pdf.nachweis_text([{"art": "anal", "ergebnis": matrix.B_UNUMSETZBAR}]) == "Begründung"
+
+
+# [utest~test_seiten_stimmen_bei_vielen_anforderungen~1->req~PRZ-0005~4]
+def test_seiten_stimmen_bei_vielen_anforderungen(tmp_path):
+    _, texte = pdf_aus(viele_anforderungen(SAUBER, 40), [], tmp_path / "p.pdf")
+    for von, nach in verweise(tmp_path / "p.pdf"):
+        assert von < nach <= len(texte)
+    ziele = dict(enumerate(texte, 1))
+    for i in (0, 20, 39):
+        (seite,) = [n for n, t in ziele.items() if f"a{i:02} Rev. 1 Anforderung Nummer {i}" in flach(t) and n > 2]
+        assert f"a{i:02} Rev. 1 Anforderung Nummer {i} MUST Test {seite} erfüllt" in flach(" ".join(texte))
+
+
+# [utest~test_uebersicht_ohne_einzelheiten_ohne_seite~1->req~PRZ-0005~4]
+def test_uebersicht_ohne_einzelheiten_ohne_seite(tmp_path):
+    _, texte = pdf_aus(mit_bereichen(), [], tmp_path / "p.pdf", gestaltung.Gestaltung(einzelheiten=False))
+    text = flach(" ".join(texte))
+    assert "Kennung Anforderung Stufe Nachweis Ergebnis" in text and "Seite Ergebnis" not in text
+    assert pdf.WORTLAUT_IM_FREIGABEDOKUMENT in text
+    assert "FNC-0001 Rev. 1 Messung MUST Test erfüllt" in text
+    assert verweise(tmp_path / "p.pdf") == []
+
+
+# ---------------------------------------------------------------- Wortlaut (PRZ-0010)
+
+
+def mit_wortlaut(datei: Path, form: gestaltung.Gestaltung = gestaltung.Gestaltung(), interne: bool = True):
+    from test_pruefzeugnis import SPEC
+
+    from nachweis import kennungen
+
+    anforderungen = kennungen.lies_anforderungen(SPEC, Path("openspec/specs/t/spec.md"))
+    test = matrix.Beleg("utest", "test_alarm", matrix.B_BESTANDEN, SAUBER.commit, "2026-12-14")
+    m = matrix.Matrix(
+        SAUBER,
+        [
+            matrix.Zeile("req~alarm", "1", "Alarm", ("Test",), (test,), matrix.ERFUELLT),
+            matrix.Zeile("req~hilfe", "1", "Interne Prüfhilfe", ("Messung",), (), matrix.NICHT_GEPRUEFT, intern=True),
+        ],
+    )
+    daten = pruefzeugnis.bericht(m, PROJEKT, [], __version__, anforderungen, interne)
+    return daten, [flach(t) for t in seiten(pdf.schreibe(daten, datei, form))]
+
+
+# [utest~test_wortlaut_in_den_einzelheiten~1->req~PRZ-0010~1]
+def test_wortlaut_in_den_einzelheiten(tmp_path):
+    _, texte = mit_wortlaut(tmp_path / "p.pdf")
+    einzeln = " ".join(texte)
+    einzeln = einzeln[einzeln.index("Anforderungen im Einzelnen"):]
+    alarm = einzeln[einzeln.index("alarm Rev. 1 Alarm"):einzeln.index("hilfe Rev. 1")]
+    for teil in ("Das System speichert den Wert.", "Nachweis: Umsetzung, automatischer Test", "Szenario: S",
+                 "WHEN a", "THEN b", "BELEGE"):
+        assert teil in alarm, teil
+    assert alarm.index("THEN b") < alarm.index("BELEGE") < alarm.index("test_alarm")
+    assert pdf.WORTLAUT_FEHLT not in einzeln
+
+
+# [utest~test_wortlaut_im_bericht~1->req~PRZ-0010~1]
+def test_wortlaut_im_bericht(tmp_path):
+    daten, _ = mit_wortlaut(tmp_path / "p.pdf")
+    alarm = daten["anforderungen"][0]
+    assert alarm["aussage"] == "Das System speichert den Wert."
+    assert alarm["nachweisarten"] == ["impl", "utest"]
+    assert alarm["szenarien"] == [{"name": "S", "schritte": [{"wort": "WHEN", "text": "a"}, {"wort": "THEN", "text": "b"}]}]
+    # Die Prüfsumme deckt den Wortlaut ab.
+    ohne_pruefsumme = {k: v for k, v in daten.items() if k != "pruefsumme"}
+    ohne_pruefsumme["anforderungen"][0]["aussage"] = "Anders."
+    assert pruefzeugnis.pruefsumme(ohne_pruefsumme) != daten["pruefsumme"]
+    # Im Lauf entsteht der Bericht mit Wortlaut.
+    abnahme_im_projekt(tmp_path / "lauf", {})
+    lauf = json.loads((tmp_path / "lauf/aus/pruefzeugnis.json").read_text(encoding="utf-8"))
+    assert all(a["aussage"] and a["nachweisarten"] and a["szenarien"] for a in lauf["anforderungen"])
+
+
+# [utest~test_wortlaut_fehlt_im_bericht_der_formatversion_1~1->req~PRZ-0010~1]
+def test_wortlaut_fehlt_im_bericht_der_formatversion_1(tmp_path):
+    daten = json.loads((WURZEL / "beispiel/nachweise/in-02-sensormodul-pruefzeugnis.json").read_text(encoding="utf-8"))
+    text = flach(" ".join(seiten(pdf.schreibe(daten, tmp_path / "alt.pdf"))))
+    assert text.count(pdf.WORTLAUT_FEHLT) == len(daten["anforderungen"])
+
+
+# [utest~test_ohne_einzelheiten_kein_wortlaut_in_der_pdf~1->req~PRZ-0010~1]
+def test_ohne_einzelheiten_kein_wortlaut_in_der_pdf(tmp_path):
+    daten, texte = mit_wortlaut(tmp_path / "p.pdf", gestaltung.Gestaltung(einzelheiten=False))
+    assert "Das System speichert den Wert." not in " ".join(texte) and "WHEN" not in " ".join(texte)
+    assert daten["anforderungen"][0]["aussage"] == "Das System speichert den Wert."
+
+
+# ---------------------------------------------------------------- Auszug (PRZ-0011)
+
+
+# [utest~test_auszug_fuer_den_kunden~1->req~PRZ-0011~1]
+def test_auszug_fuer_den_kunden(tmp_path):
+    m = beispiel_matrix()
+    assert len(m.zeilen) == 5 and sum(z.intern for z in m.zeilen) == 1
+    daten = pruefzeugnis.bericht(m, PROJEKT, [], __version__, interne=False)
+    texte = [flach(t) for t in seiten(pdf.schreibe(daten, tmp_path / "p.pdf"))]
+    assert daten["auszug"] is True and daten["zusammenfassung"]["anzahl"] == 4 and len(daten["anforderungen"]) == 4
+    assert "hilfe" not in " ".join(texte) and "Interne Prüfhilfe" not in " ".join(texte)
+    assert pruefzeugnis.AUSZUG in texte[0] and "4 Anforderungen" in " ".join(texte)
+    assert "1 intern" not in texte[0] and "interne Anforderung" not in texte[0].replace(pruefzeugnis.AUSZUG, "")
+
+
+# [utest~test_ohne_einstellung_alle_mit_kennzeichnung~1->req~PRZ-0011~1]
+def test_ohne_einstellung_alle_mit_kennzeichnung(tmp_path):
+    daten, texte = pdf_aus(beispiel_matrix(), [], tmp_path / "p.pdf")
+    text = flach(" ".join(texte))
+    assert daten["auszug"] is False and daten["zusammenfassung"]["anzahl"] == 5
+    assert "hilfe Rev. 1 Interne Prüfhilfe (intern)" in text and pruefzeugnis.AUSZUG not in text
+
+
+# [utest~test_auszug_nur_im_pruefzeugnis~1->req~PRZ-0011~1]
+def test_auszug_nur_im_pruefzeugnis(tmp_path):
+    (tmp_path / "nachweis.toml").write_text("[pruefzeugnis]\ninterne = false\n", encoding="utf-8")
+    m, _, dateien = abnahme_im_projekt(tmp_path, {})
+    namen = {d.name: d for d in dateien}
+    assert "hilfe" not in flach(" ".join(seiten(namen["pruefzeugnis.pdf"])))
+    for name in ("abnahmeprotokoll.pdf", "nachweismatrix.pdf"):
+        assert "hilfe Rev. 1" in flach(" ".join(seiten(namen[name]))), name
+    assert "req~hilfe" in namen["nachweismatrix.csv"].read_text(encoding="utf-8-sig")
+    # Das Freigabedokument liest die Spezifikation und kennt keine Einstellung dafür.
+    datei = generator.freigabe(tmp_path, lambda args: __import__("subprocess").CompletedProcess(args, 0, "", ""),
+                               "baseline/1.1", tmp_path / "aus")[0]
+    assert "hilfe Rev. 1 Interne Prüfhilfe" in flach(" ".join(seiten(datei)))
+
+
+# [utest~test_auszug_im_bericht_erkennbar~1->req~PRZ-0011~1]
+def test_auszug_im_bericht_erkennbar(tmp_path, capsys):
+    from nachweis.__main__ import main
+
+    for interne in (False, True):
+        daten = pruefzeugnis.bericht(beispiel_matrix(), PROJEKT, [], __version__, interne=interne)
+        datei = pruefzeugnis.schreibe(daten, tmp_path / f"{interne}.json")
+        assert main(["sichte", str(datei)]) == 0
+        assert (pruefzeugnis.AUSZUG in capsys.readouterr().out) is not interne

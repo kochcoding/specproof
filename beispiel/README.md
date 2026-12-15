@@ -63,19 +63,19 @@ Ergebnis: vier Anforderungen erfüllt, eine begründet nicht umgesetzt, eine opt
 Abnahmeprotokoll und Prüfzeugnis in `ausgabe/` sind noch Entwürfe, denn es gibt keine Baseline: Der
 Auftraggeber hat den Anforderungsstand nicht freigegeben.
 
-**3. Freigabe.** Das Freigabedokument führt alle Anforderungen lesbar auf – Verbindlichkeit, Aussage,
-Nachweisarten und Szenarien:
+**3. Freigabe.** Das Freigabedokument führt alle Anforderungen im Wortlaut auf – Verbindlichkeit, Aussage,
+Nachweisarten und Szenarien – und hat ein Unterschriftsfeld für den Auftraggeber:
 
 ```bash
 python -m nachweis freigabe --baseline baseline/1.0
 ```
 
-Der Auftraggeber unterschreibt `ausgabe/freigabe-baseline-1.0.html`. Im Beispiel steht die erzeugte Datei
+Der Auftraggeber unterschreibt `ausgabe/freigabe-baseline-1.0.pdf`. Im Beispiel steht die erzeugte Datei
 für das unterschriebene Dokument:
 
 ```bash
 mkdir freigaben
-cp ausgabe/freigabe-baseline-1.0.html freigaben/baseline-1.0-unterschrieben.html
+cp ausgabe/freigabe-baseline-1.0.pdf freigaben/baseline-1.0-unterschrieben.pdf
 ```
 
 Daneben kommt der Freigabedatensatz `freigaben/baseline-1.0.toml`. Er nennt den freigegebenen Commit aus
@@ -86,7 +86,7 @@ baseline        = "baseline/1.0"
 commit          = "<Commit aus Schritt 1>"
 datum           = 2026-12-05
 freigegeben_von = "M. Muster, Muster GmbH"
-dokument        = "baseline-1.0-unterschrieben.html"
+dokument        = "baseline-1.0-unterschrieben.pdf"
 ```
 
 Freigabe einchecken, dann setzt ein Mensch den Tag auf den freigegebenen Commit, also den vor dem
@@ -104,13 +104,14 @@ git tag -a baseline/1.0 -m "Freigabe baseline/1.0" HEAD~1
 python -m nachweis ci
 ```
 
-Ergebnis: vier erfüllt, kein Entwurfsvermerk. `ausgabe/abnahmeprotokoll.html` und
-`ausgabe/nachweismatrix.html` sind abnahmefähig. Das Protokoll führt `req~PFM-0001` unter „Begründete
+Ergebnis: vier erfüllt, kein Entwurfsvermerk. `ausgabe/abnahmeprotokoll.pdf` und
+`ausgabe/nachweismatrix.pdf` sind abnahmefähig, daneben `ausgabe/nachweismatrix.csv` zum Auswerten. Das Protokoll führt `req~PFM-0001` unter „Begründete
 Abweichungen“ mit der Begründung aus der Analyse und nennt „1 optionale Anforderung nicht umgesetzt“.
 
 Im selben Lauf entsteht das Prüfzeugnis: `ausgabe/pruefzeugnis.pdf` für Menschen, `ausgabe/pruefzeugnis.json`
-für Werkzeuge. Auf dem Deckblatt stehen die Logos von Auftraggeber und Auftragnehmer aus `docs/logos/`,
-eingetragen in `nachweis.toml` unter `[projekt]`. Hinge es an einem Release, wäre es für das nächste System, was das Prüfzeugnis des
+für Werkzeuge. Es nennt je Anforderung den Wortlaut und die Belege; die Übersicht sagt, wie jede belegt ist
+und auf welcher Seite sie steht. Auf der ersten Seite jedes Dokuments stehen die Logos von Auftraggeber und
+Auftragnehmer aus `docs/logos/`, eingetragen in `nachweis.toml` unter `[projekt]`. Hinge es an einem Release, wäre es für das nächste System, was das Prüfzeugnis des
 Sensormoduls für den Temperaturlogger ist:
 
 ```bash
@@ -119,14 +120,8 @@ python -m nachweis sichte ausgabe/pruefzeugnis.json
 
 Ergebnis: „Prüfsumme: passt“ und „Abnahmefähig: ja“.
 
-**5. Export.** Alle Anforderungen mit ihren Nachweisen als ein Dokument – Deckblatt, Übersicht, Tabelle und
-Anhang je Anforderung:
-
-```bash
-python -m nachweis export
-```
-
-Ergebnis: `ausgabe/export.html` und im selben Lauf die Nachweismatrix. Mit `--ohne-intern` fehlen
+**5. Dokumente.** In `ausgabe/` liegen jetzt vier PDF: Freigabedokument, Abnahmeprotokoll, Nachweismatrix und
+Prüfzeugnis. Mit `interne = false` unter `[pruefzeugnis]` wäre das Prüfzeugnis ein Auszug für den Kunden ohne
 Anforderungen mit der Zeile `Sichtbarkeit: intern` – das Beispiel hat keine.
 
 **6. Mutation.** Ein Mutationslauf zeigt, ob die Tests eine Änderung am Code bemerken. Er läuft nicht bei
@@ -159,7 +154,7 @@ Jeder Versuch beginnt mit dem Stand aus Schritt 4 und endet mit `python -m pytes
 | Die Analyse `an-01-knopfzelle.toml` löschen | `req~PFM-0001` ist offen („nicht geprüft“), die Prüfung meldet eine Lücke |
 | Bei `req~PFM-0001` die Verbindlichkeit auf `MUST` setzen (nur zum Ausprobieren, ohne neue Revision) | „nicht erfüllt“: Eine Muss-Anforderung lässt sich nicht wegbegründen |
 | Eine Funktion mit `# [impl->req~USE-0001~1]` ergänzen, ohne Test | `req~USE-0001` ist „nicht geprüft“: Umgesetzt braucht auch eine `MAY`-Anforderung einen bestandenen Test |
-| In der Spezifikation die Grenze auf 30 °C ändern und die Kennung auf `req~SAF-0001~2` erhöhen | Die Verweise auf `~1` sind veraltet, bis Code und Tests nachgezogen sind; `python -m nachweis aenderungen --von baseline/1.0` zeigt die Änderung 1 → 2 |
+| In der Spezifikation die Grenze auf 30 °C ändern und die Kennung auf `req~SAF-0001~2` erhöhen | Die Verweise auf `~1` sind veraltet, bis Code und Tests nachgezogen sind; `python -m nachweis freigabe --baseline baseline/1.1` nennt die Änderung Rev. 1 → Rev. 2 |
 | Eine neue Datei anlegen, ohne sie einzuchecken | Alle Dokumente sind Entwurf und nennen die Datei |
 | Nach Schritt 6 in `alarm` den Docstring ändern | Die Spalte Mutation meldet „veraltet: Code oder Tests geändert seit dem Lauf“ bis zum nächsten Mutationslauf; das Ergebnis bleibt „erfüllt“ |
 | In `nachweise/in-02-sensormodul-pruefzeugnis.json` ein Ergebnis von Hand ändern, etwa „nicht erfüllt“ statt „erfüllt“ | `python -m nachweis sichte` meldet „Prüfsumme: passt NICHT“ und endet mit 1: Der Bericht ist nicht mehr der, den das Sensormodul erzeugt hat |

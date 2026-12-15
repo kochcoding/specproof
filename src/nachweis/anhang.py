@@ -15,7 +15,7 @@ from .matrix import Zeile
 
 
 # Die Dokumente aus ``generator.abnahme``, in dieser Reihenfolge an das Release: zuerst das Prüfzeugnis.
-DATEIEN = ("pruefzeugnis.pdf", "pruefzeugnis.json", "abnahmeprotokoll.html", "nachweismatrix.html", "nachweismatrix.csv")
+DATEIEN = ("pruefzeugnis.pdf", "pruefzeugnis.json", "abnahmeprotokoll.pdf", "nachweismatrix.pdf", "nachweismatrix.csv")
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class Entscheidung:
     gruende: tuple[str, ...] = ()
 
 
-# [impl->req~EIN-0014~2]
+# [impl->req~EIN-0014~3]
 def entscheide(fehlgeschlagen: list[str], vorbehalte: list[str], offene: list[Zeile]) -> Entscheidung:
     """``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` (keine Baseline, Baseline ohne gültigen
     Freigabedatensatz, nicht committete Änderungen mit Pfaden). Treffen mehrere Gründe zu, stehen alle darin."""
@@ -35,7 +35,7 @@ def entscheide(fehlgeschlagen: list[str], vorbehalte: list[str], offene: list[Ze
     return Entscheidung(not gruende, tuple(gruende))
 
 
-# [impl->req~EIN-0014~2]
+# [impl->req~EIN-0014~3]
 def schreibe(entscheidung: Entscheidung, datei: Path, anhaenge: list[Path]) -> Path:
     """Je Zeile ein Pfad, wenn angehängt wird; sonst eine leere Datei."""
     datei.parent.mkdir(parents=True, exist_ok=True)

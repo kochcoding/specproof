@@ -1,16 +1,18 @@
-"""Gestaltung der PDF ``pruefzeugnis.pdf`` aus ``nachweis.toml``: Logos, eigene Kopf- und Fußzeile, zwei Schalter.
+"""Gestaltung der Dokumente als PDF aus ``nachweis.toml``: Logos und eigene Kopf- und Fußzeile für alle Dokumente,
+drei Schalter für das Prüfzeugnis.
 
     [projekt]
     logo_auftraggeber  = "docs/logos/muster-gmbh.png"   # PNG oder JPG, Pfad ab der Wurzel
     logo_auftragnehmer = "docs/logos/beispiel.png"
+    kopfzeile          = ""   # eine Zeile Klartext auf jeder Seite jedes Dokuments, höchstens 100 Zeichen
+    fusszeile          = ""
 
     [pruefzeugnis]
-    kopfzeile    = ""      # eine Zeile Klartext auf jeder Seite, höchstens 100 Zeichen
-    fusszeile    = ""
     nach_bereich = true    # Übersicht nach Bereich gruppieren; wirkt nur mit Legende [kuerzel]
     einzelheiten = true    # Teil „Anforderungen im Einzelnen“
+    interne      = true    # false: Auszug ohne Anforderungen mit „Sichtbarkeit: intern“ (Bericht und PDF)
 
-Nichts davon steht im Bericht: Mit und ohne Gestaltung hat er dieselbe Prüfsumme. ``pruefe`` liefert die Befunde
+Bis auf ``interne`` steht nichts davon im Bericht: Mit und ohne Gestaltung hat er dieselbe Prüfsumme. ``pruefe`` liefert die Befunde
 für ``python -m nachweis pruefen``; ``anwenden`` liefert die Gestaltung für die PDF ohne fehlerhafte Angaben und
 nennt dazu die Gründe – eine fehlerhafte Einstellung lässt die Abnahme nicht scheitern.
 """
@@ -25,9 +27,9 @@ from .kennungen import Befund
 
 ABSCHNITT = "pruefzeugnis"
 LOGOS = ("logo_auftraggeber", "logo_auftragnehmer")  # im Abschnitt [projekt]
-ZEILEN = ("kopfzeile", "fusszeile")
-SCHALTER = ("nach_bereich", "einzelheiten")
-SCHLUESSEL = (*ZEILEN, *SCHALTER)  # die Schlüssel von [pruefzeugnis]
+ZEILEN = ("kopfzeile", "fusszeile")  # im Abschnitt [projekt]
+SCHALTER = ("nach_bereich", "einzelheiten", "interne")
+SCHLUESSEL = SCHALTER  # die Schlüssel von [pruefzeugnis]
 HOECHSTENS_ZEICHEN = 100
 # Kennung am Dateianfang: PNG nach ISO/IEC 15948, JPEG (JFIF, Exif und roh) mit dem Marker SOI und einem weiteren.
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -44,13 +46,14 @@ class Einstellungen:
     fusszeile: object = ""
     nach_bereich: object = True
     einzelheiten: object = True
+    interne: object = True
     tabelle: bool = True  # False, wenn ``pruefzeugnis`` in der Datei keine Tabelle ist
     unbekannt: tuple[str, ...] = ()  # Schlüssel in [pruefzeugnis], die es nicht gibt
 
 
 @dataclass(frozen=True)
 class Gestaltung:
-    """Geprüfte Gestaltung für die PDF; ``None`` heißt: kein Logo."""
+    """Geprüfte Gestaltung der Dokumente; ``None`` heißt: kein Logo."""
 
     logo_auftraggeber: Path | None = None
     logo_auftragnehmer: Path | None = None
@@ -58,6 +61,7 @@ class Gestaltung:
     fusszeile: str = ""
     nach_bereich: bool = True
     einzelheiten: bool = True
+    interne: bool = True
 
 
 def aus_toml(inhalt: dict) -> Einstellungen:
@@ -69,7 +73,7 @@ def aus_toml(inhalt: dict) -> Einstellungen:
     roh = roh if tabelle else {}
     vorgabe = Einstellungen()
     return Einstellungen(
-        **{s: projekt.get(s, getattr(vorgabe, s)) for s in LOGOS},
+        **{s: projekt.get(s, getattr(vorgabe, s)) for s in (*LOGOS, *ZEILEN)},
         **{s: roh.get(s, getattr(vorgabe, s)) for s in SCHLUESSEL},
         tabelle=tabelle,
         unbekannt=tuple(sorted(str(k) for k in roh if k not in SCHLUESSEL)),
@@ -115,7 +119,7 @@ def _bewerte(e: Einstellungen, wurzel: Path) -> tuple[Gestaltung, list[tuple[str
     for s in ZEILEN:
         werte[s], grund = _zeile_text(getattr(e, s))
         if grund:
-            fehler.append((ABSCHNITT, s, f"„{s}“ {grund}"))
+            fehler.append(("projekt", s, f"„{s}“ {grund}"))
     for s in SCHALTER:
         wert = getattr(e, s)
         if isinstance(wert, bool):
@@ -143,9 +147,9 @@ def _zeile(text: str, abschnitt: str, schluessel: str) -> int:
     return kopf
 
 
-# [impl->req~PRZ-0009~1]
+# [impl->req~PRZ-0009~2]
 def pruefe(e: Einstellungen, wurzel: Path, datei: Path) -> list[Befund]:
-    """Befunde zu den Einstellungen der PDF, mit Datei und Zeile."""
+    """Befunde zu den Einstellungen der Dokumente, mit Datei und Zeile."""
     _, fehler = _bewerte(e, wurzel)
     text = datei.read_text(encoding="utf-8") if datei.is_file() else ""
     return [Befund(datei, _zeile(text, abschnitt, s), grund) for abschnitt, s, grund in fehler]
@@ -158,9 +162,9 @@ def hinweise(e: Einstellungen) -> list[str]:
     ]
 
 
-# [impl->req~PRZ-0009~1]
+# [impl->req~PRZ-0009~2]
 def anwenden(e: Einstellungen, wurzel: Path) -> tuple[Gestaltung, list[str]]:
-    """Die Gestaltung für die PDF; fehlerhafte Angaben fallen weg, die Gründe stehen in der Liste."""
+    """Die Gestaltung der Dokumente; fehlerhafte Angaben fallen weg, die Gründe stehen in der Liste."""
     gestaltung, fehler = _bewerte(e, wurzel)
     gruende = [grund for _, _, grund in fehler]
     for s in LOGOS:  # Die Kennung am Anfang passt; ob sich das Bild lesen lässt, zeigt erst ReportLab.
@@ -168,7 +172,7 @@ def anwenden(e: Einstellungen, wurzel: Path) -> tuple[Gestaltung, list[str]]:
         if datei is not None and not _lesbar(datei):
             gestaltung = replace(gestaltung, **{s: None})
             gruende.append(f"„{s}“: Logo „{getattr(e, s)}“ lässt sich nicht lesen")
-    return gestaltung, [f"{grund} – die PDF entsteht ohne diese Angabe" for grund in gruende]
+    return gestaltung, [f"{grund} – die Dokumente entstehen ohne diese Angabe" for grund in gruende]
 
 
 def _lesbar(datei: Path) -> bool:

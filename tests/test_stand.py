@@ -20,18 +20,18 @@ def falsches_git(status="", tag="baseline/1.0", commit="abc123def456", tags=""):
     return git
 
 
-# [utest~test_sauberer_stand_ohne_entwurf~1->req~MAT-0005~2]
+# [utest~test_sauberer_stand_ohne_entwurf~1->req~MAT-0005~3]
 def test_sauberer_stand_ohne_entwurf():
     s = stand.ermittle(falsches_git(), jetzt=JETZT)
     assert s == stand.Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", False)
 
 
-# [utest~test_nicht_committete_aenderungen_machen_entwurf~1->req~MAT-0005~2]
+# [utest~test_nicht_committete_aenderungen_machen_entwurf~1->req~MAT-0005~3]
 def test_nicht_committete_aenderungen_machen_entwurf():
     assert stand.ermittle(falsches_git(status=" M src/x.py\n"), jetzt=JETZT).entwurf
 
 
-# [utest~test_ohne_git_ist_es_ein_entwurf~1->req~MAT-0005~2]
+# [utest~test_ohne_git_ist_es_ein_entwurf~1->req~MAT-0005~3]
 def test_ohne_git_ist_es_ein_entwurf():
     def kein_git(args):
         return subprocess.CompletedProcess(["git", *args], 128, "", "not a git repository")
@@ -71,7 +71,7 @@ def test_umbenennung_und_sonderzeichen_im_pfad():
     assert stand.ermittle(falsches_git(status=status), jetzt=JETZT).aenderungen == ("neu.py", "änderung.txt")
 
 
-# [utest~test_tags_am_commit_ohne_baselines~1->req~MAT-0005~2, req~PRZ-0001~3]
+# [utest~test_tags_am_commit_ohne_baselines~1->req~MAT-0005~3, req~PRZ-0001~3]
 def test_tags_am_commit_ohne_baselines():
     s = stand.ermittle(falsches_git(tags="v1.0.0\nbaseline/1.0\nrelease-1\n"), jetzt=JETZT)
     assert s.tags == ("release-1", "v1.0.0")
