@@ -12,12 +12,14 @@ junit = ["ausgabe/junit.xml"]
 # Manuelle Nachweise (TOML, siehe docs/konventionen.md Abschnitt 5)
 nachweise = "nachweise"
 ausgabe = "ausgabe"
-titel = "Nachweismatrix requirementManagement"
+titel = "Nachweismatrix nachweis"
 
-# Angaben für Freigabedokument und Abnahmeprotokoll (siehe docs/konventionen.md Abschnitt 8).
-# Fehlende Angaben erscheinen als Leerzeile zum Ausfüllen.
+# Angaben für alle Dokumente (siehe docs/konventionen.md Abschnitt 8): Produkt und Autor wie in pyproject.toml.
+# Ein internes Projekt: Auftraggeber und Auftragnehmer sind dieselben.
 [projekt]
-name = "requirementManagement"
+name = "nachweis"
+auftraggeber = "kochcoding"
+auftragnehmer = "kochcoding"
 freigaben = "freigaben"
 
 # Bereichskürzel (docs/konventionen.md Abschnitt 2): Bereiche nach Themen, je Ordner der Spezifikation eins.
