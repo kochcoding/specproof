@@ -7,7 +7,7 @@ import html
 from pathlib import Path
 
 from . import __version__, kennungen
-from .stand import entwurfsgrund
+from .stand import commit_mit_tags, entwurfsgrund
 from .matrix import BEGRUENDET, ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, OPTIONAL, Beleg, Matrix, METHODEN, Zeile
 
 # Neue Spalten nur hinten anfügen: Programme lesen die CSV früherer Versionen nach Spaltenposition.
@@ -102,7 +102,7 @@ def _klasse(ergebnis: str) -> str:
 
 # [impl->req~MAT-0006~4]
 # [impl->req~MUT-0012~2]
-# [impl->req~MAT-0005~1]
+# [impl->req~MAT-0005~2]
 # [impl->req~EIN-0006~1]
 # [impl->req~ABN-0007~1]
 def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") -> None:
@@ -120,7 +120,7 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
     teile.append(
         '<dl class="kopf">'
         f"<dt>Baseline</dt><dd>{e(s.baseline)}</dd>"
-        f"<dt>Geprüfter Commit</dt><dd>{e(s.commit)}</dd>"
+        f"<dt>Geprüfter Commit</dt><dd>{e(commit_mit_tags(s))}</dd>"
         f"<dt>Erstellt</dt><dd>{e(s.zeitpunkt)}</dd>"
         f"<dt>Erzeugt mit</dt><dd>nachweis {e(__version__)}</dd></dl>"
     )

@@ -19,7 +19,7 @@ from pathlib import Path
 from . import matrix
 from .dokumente import Projekt
 
-FORMAT = 2  # 1: bis 1.4.0; 2: ab 1.5.0, je Anforderung der Bereich
+FORMAT = 2  # 1: bis 1.4.0; 2: ab 1.5.0, je Anforderung der Bereich und die Tags des geprüften Commits
 BEKANNTE_FORMATE = (1, 2)
 DATEI = "pruefzeugnis.json"
 VERFAHREN = "sha256:"
@@ -59,11 +59,16 @@ FELDER_1 = (
     "hinweise",
     "pruefsumme",
 )
-# Format 2 hat dieselben Felder und dazu je Anforderung den Bereich aus der Legende der Bereichskürzel.
-FELDER = (*FELDER_1[: FELDER_1.index("anforderungen[].titel") + 1], "anforderungen[].bereich",
-          *FELDER_1[FELDER_1.index("anforderungen[].titel") + 1:])
+# Format 2 hat dieselben Felder und dazu die Tags des geprüften Commits und je Anforderung den Bereich aus der
+# Legende der Bereichskürzel.
+def _danach(felder: tuple[str, ...], nach: str, neu: str) -> tuple[str, ...]:
+    i = felder.index(nach) + 1
+    return (*felder[:i], neu, *felder[i:])
+
+
+FELDER = _danach(_danach(FELDER_1, "stand.commit", "stand.tags"), "anforderungen[].titel", "anforderungen[].bereich")
 FELDER_JE_FORMAT = {1: FELDER_1, 2: FELDER}
-LISTEN = {"stand.vorbehalte", "anforderungen", "anforderungen[].belege", "hinweise"}
+LISTEN = {"stand.tags", "stand.vorbehalte", "anforderungen", "anforderungen[].belege", "hinweise"}
 
 
 class PruefzeugnisFehler(ValueError):
@@ -82,7 +87,7 @@ def _beleg(b: matrix.Beleg) -> dict:
     }
 
 
-# [impl->req~PRZ-0001~2]
+# [impl->req~PRZ-0001~3]
 # [impl->req~PRZ-0002~1]
 def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: str) -> dict:
     """Der Bericht mit Prüfsumme. ``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` – derselbe Wortlaut
@@ -95,6 +100,7 @@ def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: 
         "stand": {
             "baseline": m.stand.baseline,
             "commit": m.stand.commit,
+            "tags": list(m.stand.tags),
             "zeitpunkt": m.stand.zeitpunkt,
             "entwurf": bool(vorbehalte),
             "vorbehalte": list(vorbehalte),
@@ -150,7 +156,7 @@ def _mangel(daten: dict, felder: tuple[str, ...]) -> str | None:
     return None
 
 
-# [impl->req~PRZ-0004~2]
+# [impl->req~PRZ-0004~3]
 def lies(datei: Path) -> dict:
     """Liest einen Bericht der Formatversion 1 oder 2 und prüft die Pflichtfelder seiner Version;
     ``PruefzeugnisFehler`` mit Datei und Grund, wenn es keiner in bekannter Formatversion ist."""
@@ -181,6 +187,18 @@ def lies(datei: Path) -> dict:
     return daten
 
 
+KEIN_TAG = "kein Tag"
+TAG_NICHT_IM_BERICHT = "Tag nicht im Bericht, Formatversion 1"
+
+
+def tag_text(daten: dict) -> str:
+    """Die Tags des geprüften Commits als Text: „v1.0.0“, „kein Tag“ oder bei Formatversion 1 der Hinweis,
+    dass der Bericht keine Tags enthält."""
+    if "tags" not in daten["stand"]:
+        return TAG_NICHT_IM_BERICHT
+    return ", ".join(daten["stand"]["tags"]) or KEIN_TAG
+
+
 @dataclass(frozen=True)
 class Sichtung:
     zeilen: list[str]
@@ -191,7 +209,7 @@ def _methode(art: str) -> str:
     return matrix.METHODEN.get(art, art)
 
 
-# [impl->req~PRZ-0004~2]
+# [impl->req~PRZ-0004~3]
 # [impl->req~PRZ-0003~1]
 def sichte(daten: dict) -> Sichtung:
     """Die Angaben eines gelesenen Berichts in fester Reihenfolge. Passt die Prüfsumme nicht, folgen sie trotzdem,
@@ -206,7 +224,7 @@ def sichte(daten: dict) -> Sichtung:
         zeilen.append(f"Prüfsumme: passt ({angegeben})")
     else:
         zeilen.append(f"Prüfsumme: passt NICHT – im Bericht {angegeben}, berechnet {berechnet}")
-    zeilen.append(f"Stand: Baseline {s['baseline']} · Commit {s['commit']} · {s['zeitpunkt']}")
+    zeilen.append(f"Stand: Baseline {s['baseline']} · Commit {s['commit']} ({tag_text(daten)}) · {s['zeitpunkt']}")
     if s["entwurf"] or s["vorbehalte"]:
         zeilen.append("Abnahmefähig: nein")
         zeilen += [f"  - {v}" for v in s["vorbehalte"]]

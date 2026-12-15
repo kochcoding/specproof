@@ -14,6 +14,7 @@ import tomllib
 from pathlib import Path
 
 from hilfen import GitRepo
+from pypdf import PdfReader
 from nachweis import grundausstattung, kennungen, kuerzel, manuell, mutation, pruefung, pruefzeugnis
 
 REPO = Path(__file__).resolve().parents[1]
@@ -112,6 +113,9 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     abweichungen = protokoll[protokoll.index("<h2>Begründete Abweichungen</h2>"):protokoll.index("Weitere Mängel")]
     assert "req~PFM-0001~1" in abweichungen and "sieben Monate" in abweichungen
     assert "1 optionale Anforderung nicht umgesetzt" in abweichungen
+    deckblatt = PdfReader(projekt / "ausgabe/pruefzeugnis.pdf").pages[0]
+    assert len(deckblatt.images) == 2  # Logos von Auftraggeber und Auftragnehmer
+    assert "Muster GmbH" in deckblatt.extract_text() and "ENTWURF" not in deckblatt.extract_text()
 
     # 5. Export
     export = _befehl(projekt, "python -m nachweis export")
@@ -235,4 +239,9 @@ def test_beispiel_im_skill_passt_zum_bericht_des_bestandteils():
     beispiel = skill[skill.index("Beispiel – das Prüfzeugnis des Sensormoduls"):skill.index("## Befehle")]
     sensormodul = stueckliste()["sensormodul"]
     assert sensormodul["pruefsumme"] == daten["pruefsumme"]
-    assert f"Bestandteil:              sensormodul {sensormodul['version']} (Commit {daten['stand']['commit']})" in beispiel
+    assert f"Bestandteil:              sensormodul {sensormodul['version']} (Commit {daten['stand']['commit']}, " \
+        f"kein Tag)" in beispiel
+    # Formatversion 1 kennt keinen Tag: Die Version der Stückliste ist nicht belegt.
+    assert "(Tag nicht im Bericht, Formatversion 1)" in sichtung.zeilen[2]
+    assert "Stückliste:               weicht ab: Version nicht belegt" in beispiel
+    assert f"Auffälligkeiten:          Bericht nennt keinen Tag (Formatversion 1, erzeugt mit {daten['erzeugt_mit']})" in beispiel

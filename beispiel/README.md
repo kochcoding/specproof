@@ -109,7 +109,8 @@ Ergebnis: vier erfüllt, kein Entwurfsvermerk. `ausgabe/abnahmeprotokoll.html` u
 Abweichungen“ mit der Begründung aus der Analyse und nennt „1 optionale Anforderung nicht umgesetzt“.
 
 Im selben Lauf entsteht das Prüfzeugnis: `ausgabe/pruefzeugnis.pdf` für Menschen, `ausgabe/pruefzeugnis.json`
-für Werkzeuge. Hinge es an einem Release, wäre es für das nächste System, was das Prüfzeugnis des
+für Werkzeuge. Auf dem Deckblatt stehen die Logos von Auftraggeber und Auftragnehmer aus `docs/logos/`,
+eingetragen in `nachweis.toml` unter `[projekt]`. Hinge es an einem Release, wäre es für das nächste System, was das Prüfzeugnis des
 Sensormoduls für den Temperaturlogger ist:
 
 ```bash

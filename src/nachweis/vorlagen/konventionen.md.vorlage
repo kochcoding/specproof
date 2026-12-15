@@ -333,10 +333,12 @@ Anforderungen“, ohne deren Anzahl. Nachweismatrix, Freigabedokument und Abnahm
 Projektangaben für die Dokumente stehen in `nachweis.toml`:
 
     [projekt]
-    name          = "Temperaturlogger"
-    auftraggeber  = "Muster GmbH"
-    auftragnehmer = "…"
-    freigaben     = "freigaben"   # Ordner der Freigabedatensätze (Vorgabe)
+    name               = "Temperaturlogger"
+    auftraggeber       = "Muster GmbH"
+    auftragnehmer      = "…"
+    freigaben          = "freigaben"                    # Ordner der Freigabedatensätze (Vorgabe)
+    logo_auftraggeber  = "docs/logos/muster-gmbh.png"   # nur Prüfzeugnis-PDF; PNG oder JPG, leer = keins
+    logo_auftragnehmer = "docs/logos/…png"
 
 Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
 
@@ -347,34 +349,68 @@ maschinenlesbaren Bericht `ausgabe/pruefzeugnis.json` für Werkzeuge und KI-Assi
 `ausgabe/pruefzeugnis.pdf` für Menschen. Beide nennen denselben Stand wie Abnahmeprotokoll und Matrix. Das
 Prüfzeugnis ist ein eigenes Dokument: Es bezeugt, was ein Release belegt hat – Stand, Ergebnis und je
 Anforderung die Belege –, ohne Szenarien und ohne Unterschriftsfelder. Es enthält alle Anforderungen, interne
-sind als intern gekennzeichnet; den Auszug für Kunden liefert weiterhin `export --ohne-intern`.
+sind als intern gekennzeichnet; den Auszug für Kunden liefert weiterhin `export --ohne-intern`. Alle Dokumente
+nennen neben dem Commit seine Tags, etwa „Commit 4c1da1885630 (v1.0.0)“; Baselines zählen nicht als Tag.
 
     python -m nachweis sichte ausgabe/pruefzeugnis.json
 
 prüft einen Bericht und gibt seine Angaben in fester Reihenfolge aus: Projekt, Werkzeug- und Formatversion,
-Prüfsumme, Stand, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen, begründete
+Prüfsumme, Stand mit Tags, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen, begründete
 Abweichungen und Hinweise. Rückgabewert 0: Prüfsumme passt; 1: passt nicht – die Angaben folgen trotzdem; 2: die
 Datei fehlt, ist kein JSON, ein Pflichtfeld fehlt oder die Formatversion ist neuer als die, die das Werkzeug
 kennt.
 
-**PDF `pruefzeugnis.pdf`:** A4, Schrift Vera eingebettet. Das Deckblatt nennt Projekt, Auftraggeber,
-Auftragnehmer, Baseline, Commit, Zeitpunkt, ob der Stand abnahmefähig ist, die Werkzeugversion und die Prüfsumme
-des Berichts aus demselben Lauf; so gehören PDF und Bericht erkennbar zusammen. Bei Vorbehalten steht darauf der
-Kasten „Entwurf – nicht abnahmefähig“ mit den Gründen, Wortlaut wie im Abnahmeprotokoll. Es folgen die
-Zusammenfassung, die offenen Punkte, die begründeten Abweichungen, je Anforderung Verbindlichkeit, Ergebnis und
-Belege (Art, Name, Ergebnis, Version, Datum, Prüfer) und die Hinweise. Die Fußzeile jeder Seite nennt Projekt,
-Commit und Seite, bei Vorbehalten davor „Entwurf“ – so geht keine einzelne Seite als abnahmefähig durch. Zeichen,
-die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
+**PDF `pruefzeugnis.pdf`:** A4, Schrift Vera eingebettet.
+
+- **Deckblatt:** Logos, Projekt, Auftraggeber und Auftragnehmer, dann das Urteil in zwei getrennten Aussagen –
+  sind die Anforderungen abgeschlossen („Alle 6 Anforderungen abgeschlossen“, „1 von 6 Anforderungen offen“),
+  und ist der Stand abnahmefähig („Abnahmefähiger Stand“ oder „Entwurf – nicht abnahmefähig“ mit den Gründen,
+  Wortlaut wie im Abnahmeprotokoll). Darunter Soll (Baseline), Ist (Tags und Commit, sonst „ohne Tag“) und der
+  Zeitpunkt („15.12.2026, 14:43 Uhr“, Zeitzone), je Ergebnis eine Zahl, die offenen Punkte (höchstens acht,
+  alle stehen in der Übersicht) und die Prüfsumme des Berichts aus demselben Lauf.
+- **Übersicht:** eine Zeile je Anforderung mit Kennung, Titel, Stufe, Zahl der Belege und Ergebnis; mit Legende
+  nach Bereich gruppiert, je Gruppe Kürzel, Bereich und die Zahl der abgeschlossenen Anforderungen. Ein Satz
+  darüber nennt Commit und Datum des Testlaufs, einmal statt in jeder Zeile.
+- **Begründete Abweichungen**, dann die **Anforderungen im Einzelnen**: je Anforderung Bereich, Stufe und die
+  Belege – Tests mit Name und Ergebnis, Nachweisdatensätze mit Ergebnis, geprüfter Version, Datum und Prüfer –,
+  zuletzt die Hinweise.
+- **Kopf- und Fußzeile:** ab Seite 2 oben Projekt und Abnahmefähigkeit; unten auf jeder Seite Tags, Commit,
+  **Dokument-ID** und Seite, bei Vorbehalten davor „ENTWURF“ – so geht keine einzelne Seite als abnahmefähig
+  durch. Die Dokument-ID sind die ersten zwölf Hexadezimalzeichen der Prüfsumme; sie verbindet jede Seite mit
+  dem Bericht.
+- **Schreibweisen:** Kennungen stehen als „SAF-0001 Rev. 1“, auch in Hinweisen. Jedes Ergebnis steht als Wort
+  und mit einem Symbol, dessen Form es unterscheidet – voller Kreis mit Haken (erfüllt, bestanden), mit Kreuz
+  (nicht erfüllt, nicht bestanden, unbekannt), mit Strich (begründet nicht umgesetzt), Ring (nicht geprüft, kein
+  Ergebnis, übersprungen, veraltet, mehrdeutig), gestrichelter Ring (optional): lesbar auch in Graustufen.
+  Zeichen, die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
+
+**Gestaltung der PDF** in `nachweis.toml` – die Logos in `[projekt]` (oben), dazu:
+
+    [pruefzeugnis]
+    kopfzeile    = "Vertraulich"            # eigene Zeile oben auf jeder Seite; Klartext, höchstens 100 Zeichen
+    fusszeile    = "Bestellung 4500012345"  # eigene Zeile unten auf jeder Seite
+    nach_bereich = true                     # Übersicht nach Bereich gruppieren; wirkt nur mit [kuerzel]
+    einzelheiten = true                     # false: ohne „Anforderungen im Einzelnen“
+
+Fehlt eine Einstellung, gilt die Vorgabe: keine Logos, keine eigenen Zeilen, gruppiert, mit Einzelheiten. Die
+Logos erscheinen nur auf dem Deckblatt, je in einem Feld von 50 × 16 mm ohne Verzerrung – Auftraggeber links,
+Auftragnehmer rechts, darunter die Rolle; zeigen beide auf ein Bild mit gleichem Inhalt, erscheint es einmal
+und ohne Rolle. Die festen Angaben der Kopf- und Fußzeile bleiben immer. Nichts davon steht im Bericht: Mit und
+ohne Gestaltung hat er dieselbe Prüfsumme. `python -m nachweis pruefen` meldet mit Datei und Zeile ein Logo,
+das fehlt oder kein PNG oder JPG ist, eine eigene Zeile, die kein Text ist, länger als 100 Zeichen oder mit
+Zeilenumbruch, und einen Schalter, der nicht `true` oder `false` ist. `abnahme` setzt die PDF dann ohne die
+fehlerhafte Angabe und nennt den Grund.
 
 **Bericht `pruefzeugnis.json`:** UTF-8, Schlüssel sortiert, zwei Leerzeichen Einzug. Jedes Feld ist Pflicht.
 
 | Feld | Inhalt |
 |---|---|
-| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich`; `sichte` liest beide. |
+| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich` und `stand.tags`; `sichte` liest beide. |
 | `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
 | `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
 | `stand.baseline` | Name der Baseline oder „keine Baseline“ |
 | `stand.commit` | Commit, 12 Zeichen |
+| `stand.tags` | Liste der Tags am Commit ohne Baselines, sortiert, etwa `["v1.0.0"]`; leer ohne Tag |
 | `stand.zeitpunkt` | Zeitpunkt des Laufs, ISO 8601 mit Zeitzone |
 | `stand.entwurf` | `true`, wenn es einen Vorbehalt gibt – derselbe Fall wie der Vermerk „Entwurf – nicht abnahmefähig“ |
 | `stand.vorbehalte` | die Gründe als Sätze, wie im Abnahmeprotokoll; leer bei abnahmefähigem Stand |
@@ -411,14 +447,15 @@ Die Prüfsumme ist **keine Signatur**: Wer den Bericht ändert, kann sie neu rec
 Fälschung schützen das Release, das nur die Pflegenden ändern können, und der Wert, den ein Systemrepository in
 seine Stückliste übernimmt (Abschnitt 12).
 
-**Am Release:** `python -m nachweis ci --release-anhang DATEI` schreibt die Pfade von `pruefzeugnis.pdf` und
-`pruefzeugnis.json` in `DATEI`, wenn sie an ein Release gehören: jeder Schritt von `ci` bestanden, der Stand ohne
+**Am Release:** `python -m nachweis ci --release-anhang DATEI` schreibt die Pfade aller Dokumente des Laufs –
+`pruefzeugnis.pdf`, `pruefzeugnis.json`, `abnahmeprotokoll.html`, `nachweismatrix.html` und `nachweismatrix.csv`,
+in dieser Reihenfolge – in `DATEI`, wenn sie an ein Release gehören: jeder Schritt von `ci` bestanden, der Stand ohne
 Vorbehalt – Baseline mit gültigem Freigabedatensatz, nichts uncommittet – und keine Anforderung offen. Sonst
 bleibt `DATEI` leer, und die Ausgabe nennt unter „Release-Anhang“ jeden Grund. Ein Release ohne Anhang ist kein
 Fehler: Der Rückgabewert bleibt der der Schritte. Der GitHub-Baustein nutzt das beim Ereignis `release`
 (Auslöser `release: types: [published]`) und hängt die Dateien mit `gh release upload --clobber` an das Release,
 dessen Tag den Lauf ausgelöst hat; der Job braucht `permissions: contents: write`. Bei jedem anderen Ereignis
-hängt er nichts an. Ein Prüfzeugnis mit dem Vermerk Entwurf hängt nie an einem Release.
+hängt er nichts an. Ein Dokument mit dem Vermerk Entwurf hängt nie an einem Release.
 
 ## 9. Mutationstests
 
@@ -563,7 +600,9 @@ System prüft sie nicht noch einmal, es übernimmt ihr Prüfzeugnis – und bele
 das richtige ist.
 
 - **Jeder Bestandteil** benutzt selbst `nachweis` und hängt sein Prüfzeugnis an jedes Release (GitHub-Baustein
-  ab 1.4.0, Abschnitt 8). Nur ein abnahmefähiger Stand ohne offene Anforderung bekommt es.
+  ab 1.4.0, Abschnitt 8; ab 1.5.0 mit allen Dokumenten des Laufs). Nur ein abnahmefähiger Stand ohne offene
+  Anforderung bekommt es. Ab 1.5.0 nennt der Bericht die Tags des geprüften Commits, beim Release also dessen
+  Tag.
 - **Stückliste:** Das Systemrepository führt die Datei `bestandteile.toml`. Das Werkzeug liest sie nicht; das
   Format ist eine Empfehlung:
 
@@ -580,7 +619,10 @@ das richtige ist.
   Stückliste eingebunden, und sein Prüfzeugnis ist abnahmefähig, ohne offene Anforderung.“
 - **Inspektion:** Ein Mensch holt den Bericht vom Fundort der Stückliste, prüft ihn mit
   `python -m nachweis sichte` und vergleicht die Prüfsumme mit der Stückliste – selbst oder anhand der
-  Zusammenfassung eines KI-Assistenten (Abschnitt 11). Dann legt er den Inspektionsdatensatz an (Abschnitt 5):
+  Zusammenfassung eines KI-Assistenten (Abschnitt 11). Die Version der Stückliste ist belegt, wenn ein Tag in
+  der Zeile Stand gleich der Version ist, mit oder ohne vorangestelltes „v“ (`2.1.0` passt zu `v2.1.0`). Nennt
+  der Bericht keinen Tag – Formatversion 1 oder ein Lauf ohne Tag –, ist die Version nicht belegt; das gehört in
+  die Zusammenfassung. Dann legt er den Inspektionsdatensatz an (Abschnitt 5):
   `version` nennt Bestandteil und Version, `anhaenge` den Bericht und die PDF, abgelegt neben dem Datensatz.
 
       kennung  = "req~INF-0001~1"

@@ -1,4 +1,5 @@
 import csv
+from dataclasses import replace
 
 from nachweis import ausgabe, matrix
 from nachweis.stand import Stand
@@ -65,7 +66,7 @@ def test_zusammenfassung_oben(tmp_path):
         assert teil in text[summe:text.index("<table>")]
 
 
-# [utest~test_kopf_nennt_stand_ohne_entwurf~1->req~MAT-0005~1]
+# [utest~test_kopf_nennt_stand_ohne_entwurf~1->req~MAT-0005~2]
 def test_kopf_nennt_stand_ohne_entwurf(tmp_path):
     ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -73,7 +74,17 @@ def test_kopf_nennt_stand_ohne_entwurf(tmp_path):
     assert ausgabe.ENTWURF not in text
 
 
-# [utest~test_entwurf_ist_sichtbar_vermerkt~1->req~MAT-0005~1]
+# [utest~test_kopf_nennt_den_tag_neben_dem_commit~1->req~MAT-0005~2]
+def test_kopf_nennt_den_tag_neben_dem_commit(tmp_path):
+    m = beispiel()
+    ausgabe.schreibe_html(replace(m, stand=replace(m.stand, tags=("v1.0.0",))), tmp_path / "m.html")
+    assert "<dd>abc123def456 (v1.0.0)</dd>" in (tmp_path / "m.html").read_text(encoding="utf-8")
+    # Gegenprobe: ohne Tag nur der Commit.
+    ausgabe.schreibe_html(m, tmp_path / "ohne.html")
+    assert "<dd>abc123def456</dd>" in (tmp_path / "ohne.html").read_text(encoding="utf-8")
+
+
+# [utest~test_entwurf_ist_sichtbar_vermerkt~1->req~MAT-0005~2]
 def test_entwurf_ist_sichtbar_vermerkt(tmp_path):
     ausgabe.schreibe_html(beispiel(entwurf=True), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")

@@ -40,7 +40,6 @@ from . import (
     matrix,
     mutation,
     oft,
-    pdf,
     pruefung,
     pruefzeugnis,
     staende,
@@ -137,8 +136,10 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
     """Rückgabewert, Matrix und Vorbehalte; ``ci`` braucht die beiden letzten für den Release-Anhang."""
     wurzel = Path(argumente.wurzel).resolve()
     junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
+    gestaltung: list[str] = []
     m, gruende, dateien = generator.abnahme(
-        wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien, argumente.baseline
+        wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien, argumente.baseline,
+        gestaltung.append,
     )
     anzahl = m.anzahl()
     print(f"Abnahmeprotokoll · Baseline {m.stand.baseline} · Commit {m.stand.commit}")
@@ -149,6 +150,9 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
             print(f"  - {g}")
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
+    # [impl->req~PRZ-0009~1]
+    for g in gestaltung:
+        print(f"  Gestaltung der PDF: {g}")
     print()
     for d in dateien:
         print(d)
@@ -253,14 +257,14 @@ def _ci(argumente: argparse.Namespace) -> int:
     return code  # Ein Release ohne Anhang ist kein Fehler der CI.
 
 
-# [impl->req~EIN-0014~1]
+# [impl->req~EIN-0014~2]
 def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]], lauf: dict) -> None:
     m: matrix.Matrix | None = lauf.get("matrix")
     # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen (--streng); die nennt die Entscheidung
     # selbst, mit Kennung. Ohne Matrix ist er an einem Fehler gescheitert.
     fehlgeschlagen = [name for name, code in ergebnisse if code != 0 and not (name == ABNAHME_SCHRITT and m is not None)]
     entscheidung = anhang.entscheide(fehlgeschlagen, lauf.get("vorbehalte", []), m.offene() if m is not None else [])
-    anhaenge = [ordner / pdf.DATEI, ordner / pruefzeugnis.DATEI]
+    anhaenge = [ordner / name for name in anhang.DATEIEN]
     anhang.schreibe(entscheidung, datei, anhaenge)
     print("\n== Release-Anhang ==")
     if entscheidung.anhaengen:
@@ -317,7 +321,7 @@ def _mutation(argumente: argparse.Namespace) -> int:
     return 0
 
 
-# [impl->req~PRZ-0004~2]
+# [impl->req~PRZ-0004~3]
 # [impl->req~PRZ-0003~1]
 def _sichte(argumente: argparse.Namespace) -> int:
     sichtung = pruefzeugnis.sichte(pruefzeugnis.lies(Path(argumente.datei)))

@@ -283,7 +283,7 @@ def ablauf_sichten() -> str:
     return text[text.index("### 8. Prüfzeugnis eines Bestandteils sichten"):text.index("## Befehle")]
 
 
-# [utest~test_skill_sichten_mit_fester_form~1->req~EIN-0015~1]
+# [utest~test_skill_sichten_mit_fester_form~1->req~EIN-0015~2]
 def test_skill_sichten_mit_fester_form():
     ablauf = ablauf_sichten()
     assert "`python -m nachweis sichte <bericht>`" in ablauf and "Nichts selbst nachrechnen" in ablauf
@@ -294,13 +294,13 @@ def test_skill_sichten_mit_fester_form():
         "Bestandteil", "Prüfsumme", "Stückliste", "Abnahmefähig", "Offene Anforderungen", "Begründete Abweichungen",
         "Auffälligkeiten",
     ]
-    assert "<name> <version> (Commit <commit>)" in form
+    assert "<name> <version> (Commit <commit>, Tag <Tags> | kein Tag)" in form
     assert "passt | passt nicht" in form and "stimmt überein | weicht ab: <was> | kein Eintrag" in form
     # Die Zeile Prüfsumme übernimmt das Wort aus der Ausgabe von sichte.
     assert pruefzeugnis.sichte(beispiel_bericht()).zeilen[1].startswith("Prüfsumme: passt (")
 
 
-# [utest~test_skill_sichten_schlaegt_den_datensatz_nur_vor~1->req~EIN-0015~1]
+# [utest~test_skill_sichten_schlaegt_den_datensatz_nur_vor~1->req~EIN-0015~2]
 def test_skill_sichten_schlaegt_den_datensatz_nur_vor():
     ablauf = ablauf_sichten()
     assert "**Keinen Nachweisdatensatz anlegen**" in ablauf
@@ -310,6 +310,64 @@ def test_skill_sichten_schlaegt_den_datensatz_nur_vor():
     assert "Anlegen tut ihn der Mensch" in ablauf
     # Die Grenze des Skills gilt weiter für jeden Ablauf.
     assert "Datensätze unter `nachweise/` und `freigaben/` legt nur ein Mensch an." in grundausstattung.skill()
+
+
+# [utest~test_skill_gleicht_version_und_tag_ab~1->req~EIN-0015~2]
+def test_skill_gleicht_version_und_tag_ab():
+    ablauf = " ".join(ablauf_sichten().split())
+    assert "Die Version der Stückliste ist belegt, wenn ein Tag in der Zeile Stand gleich der Version ist, mit oder " \
+        "ohne vorangestelltes „v“" in ablauf
+    assert "Version `2.1.0` passt zu `v2.1.0` und zu `2.1.0`" in ablauf
+    # Ohne Tag: nicht belegt und eine Auffälligkeit – mit den Wörtern, die sichte ausgibt.
+    assert "„weicht ab: Version nicht belegt“" in ablauf and "„Bericht nennt keinen Tag“" in ablauf
+    assert f"„{pruefzeugnis.KEIN_TAG}“" in ablauf and "„Tag nicht im Bericht“" in ablauf
+    assert pruefzeugnis.TAG_NICHT_IM_BERICHT.startswith("Tag nicht im Bericht")
+
+
+def abschnitt_einstellungen() -> str:
+    text = grundausstattung.skill()
+    return text[text.index("## Einstellungen"):text.index("## Die Matrix lesen")]
+
+
+def schluessel_der_vorlage(name: str) -> set[tuple[str, str]]:
+    """(Abschnitt, Schlüssel) aus einer Vorlage, auch auskommentierte; die Einträge von [kuerzel] als einer."""
+    ergebnis: set[tuple[str, str]] = set()
+    abschnitt = ""
+    for zeile in grundausstattung.vorlage(name).splitlines():
+        zeile = zeile.lstrip("# ").rstrip()
+        kopf = re.fullmatch(r"\[(\w+)\]", zeile)
+        if kopf:
+            abschnitt = kopf.group(1)
+            if abschnitt == "kuerzel":
+                ergebnis.add((abschnitt, ""))
+        elif abschnitt and abschnitt != "kuerzel" and (treffer := re.match(r"([a-z_]+)\s*=", zeile)):
+            ergebnis.add((abschnitt, treffer.group(1)))
+    return ergebnis
+
+
+# [utest~test_skill_nennt_jede_einstellung_der_vorlagen~1->req~EIN-0017~1]
+def test_skill_nennt_jede_einstellung_der_vorlagen():
+    zeilen = [z.split("|") for z in abschnitt_einstellungen().splitlines() if z.startswith("| `[")]
+    im_skill = {(z[1].strip().strip("`[]"), s) for z in zeilen for s in re.findall(r"`([a-z_]+)`", z[2])}
+    im_skill |= {("kuerzel", "") for z in zeilen if z[1].strip() == "`[kuerzel]`"}
+    assert all(len(z[3].strip()) > 15 and z[4].strip() for z in zeilen)  # Bedeutung und Beispiel
+    vorlagen = schluessel_der_vorlage("nachweis.toml") | schluessel_der_vorlage("nachweis-ohne-code.toml")
+    assert {("pruefzeugnis", "kopfzeile"), ("projekt", "logo_auftraggeber"), ("kuerzel", ""), ("mutation", "vermerk")} <= vorlagen
+    assert vorlagen - im_skill == set()
+    # Gegenprobe: Ein neuer Schlüssel in einer Vorlage fiele auf.
+    assert ("matrix", "neu") not in im_skill
+
+
+# [utest~test_skill_aendert_einstellung_auf_zuruf~1->req~EIN-0017~1]
+def test_skill_aendert_einstellung_auf_zuruf():
+    text = " ".join(abschnitt_einstellungen().split())
+    schritte = re.findall(r"\d\. ([^.]*)", text)
+    assert "Den Schlüssel im genannten Abschnitt von `nachweis.toml` setzen" in text
+    assert "`python -m nachweis pruefen` aufrufen" in text and "Die Änderung committen" in text
+    assert text.index("`nachweis.toml` setzen") < text.index("`python -m nachweis pruefen` aufrufen") < text.index(
+        "Die Änderung committen"
+    )
+    assert len(schritte) >= 3
 
 
 def test_skill_kopf_traegt_name_und_version():

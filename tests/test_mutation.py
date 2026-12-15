@@ -406,7 +406,7 @@ def test_funktion_ohne_mutierbaren_ausdruck(tmp_path):
 
 
 def git_stub(args):
-    return subprocess.CompletedProcess(args, 0, {"rev-parse": "abc123\n", "status": "", "describe": ""}[args[0]], "")
+    return subprocess.CompletedProcess(args, 0, {"rev-parse": "abc123\n", "status": "", "describe": "", "tag": ""}[args[0]], "")
 
 
 # [utest~test_vermerk_nach_einem_lauf~1->req~MUT-0010~1]

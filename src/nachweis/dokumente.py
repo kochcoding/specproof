@@ -12,7 +12,7 @@ from . import __version__, kennungen
 from .aenderungen import Aenderungen
 from .ausgabe import _CSS, _beleg_text, _klasse, _verlauf_text
 from .matrix import BEGRUENDET, ERFUELLT, ERGEBNISSE, METHODEN, OPTIONAL, Matrix, Zeile
-from .stand import Stand, entwurfsgrund
+from .stand import Stand, commit_mit_tags, entwurfsgrund
 
 e = html.escape
 
@@ -295,7 +295,7 @@ def _abweichungen(m: Matrix) -> list[str]:
     return teile
 
 
-# [impl->req~ABN-0005~1]
+# [impl->req~ABN-0005~2]
 # [impl->req~ABN-0006~1]
 def schreibe_abnahme(
     m: Matrix, projekt: Projekt, vorbehalte: list[str], datei: Path, matrix_datei: str = "nachweismatrix.html"
@@ -306,10 +306,10 @@ def schreibe_abnahme(
     teile = [f"<h1>{titel}</h1>"]
     if vorbehalte:
         teile.append(_vermerk(ENTWURF_ABNAHME, vorbehalte))
-    teile.append(_kopf(projekt, [("Baseline", s.baseline), ("Commit", s.commit), ("Erstellt", s.zeitpunkt)]))
+    teile.append(_kopf(projekt, [("Baseline", s.baseline), ("Commit", commit_mit_tags(s)), ("Erstellt", s.zeitpunkt)]))
     teile.append(
         f"<p>Grundlage ist die Nachweismatrix <code>{e(matrix_datei)}</code> aus demselben Lauf "
-        f"(Commit <code>{e(s.commit)}</code>, erstellt {e(s.zeitpunkt)}).</p>"
+        f"(Commit <code>{e(commit_mit_tags(s))}</code>, erstellt {e(s.zeitpunkt)}).</p>"
         f'<div class="summe"><strong>{kennungen.anzahl_text(len(m.zeilen))}:</strong> '
         + "".join(f'<span class="{_klasse(x)}">{anzahl[x]} {e(x)}</span>' for x in ERGEBNISSE)
         + "</div>"
@@ -418,7 +418,7 @@ def schreibe_export(
         teile.append(_vermerk(ENTWURF_ABNAHME, vorbehalte))
     if ohne_intern:
         teile.append(f'<div class="auszug">{AUSZUG}</div>')
-    teile.append(_kopf(projekt, [("Baseline", s.baseline), ("Commit", s.commit), ("Erstellt", s.zeitpunkt)]))
+    teile.append(_kopf(projekt, [("Baseline", s.baseline), ("Commit", commit_mit_tags(s)), ("Erstellt", s.zeitpunkt)]))
     teile.append(
         f"<p>Dieses Dokument führt {_alle(len(eintraege))} mit ihren Nachweisen auf. Grundlage ist die Nachweismatrix "
         f"<code>{e(matrix_datei)}</code> aus demselben Lauf.</p>"

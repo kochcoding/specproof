@@ -61,7 +61,7 @@ jobs:
       - name: Tests
         run: pytest
 
-  # Prüfzeugnis an das Release: dieselben Schritte wie pruefen, mit Schreibrecht nur für diesen Job.
+  # Dokumente an das Release: dieselben Schritte wie pruefen, mit Schreibrecht nur für diesen Job.
   release:
     if: github.event_name == 'release'
     runs-on: ubuntu-latest

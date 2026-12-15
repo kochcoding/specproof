@@ -39,9 +39,12 @@ fest.*
 - **Abnahmeprotokoll** mit offenen Punkten, begründeten Abweichungen, Mängelliste, Abnahmeerklärung und
   Unterschriftsfeldern.
 - **Prüfzeugnis** eines Stands als PDF für Menschen und als Bericht mit Prüfsumme für Werkzeuge und
-  KI-Assistenten: Stand, Ergebnis und je Anforderung die Belege, ein Entwurf als solcher auf jeder Seite
-  gekennzeichnet. `python -m nachweis sichte` prüft einen Bericht; der GitHub-Baustein hängt das Prüfzeugnis an
-  jedes Release mit abnahmefähigem Stand.
+  KI-Assistenten: auf dem Deckblatt das Urteil in zwei Aussagen – Anforderungen abgeschlossen, Stand
+  abnahmefähig –, Soll und Ist mit Tag, die offenen Punkte; dahinter eine Übersicht nach Bereich und je
+  Anforderung die Belege. Ergebnisse stehen als Wort und Symbol, lesbar auch in Graustufen; ein Entwurf ist auf
+  jeder Seite gekennzeichnet. Logos von Auftraggeber und Auftragnehmer, eine eigene Kopf- und Fußzeile und der
+  Umfang lassen sich in `nachweis.toml` einstellen. `python -m nachweis sichte` prüft einen Bericht; der
+  GitHub-Baustein hängt bei jedem Release mit abnahmefähigem Stand alle Dokumente des Laufs an.
 - **Bestandteile aus anderen Repositorys:** Ein System übernimmt das Prüfzeugnis eines Moduls, statt es noch
   einmal zu prüfen – mit Stückliste, Inspektion und einem Test, der jeden Versionswechsel ohne neue Sichtung
   meldet.
@@ -125,7 +128,7 @@ ohne die Angabe landen sie global auf dem Rechner.
 |---|---|
 | `AGENTS.md` | ein Abschnitt zu `nachweis`: Regeln für Anforderungen und Verweise, Prüfbefehle vor einem Pull Request, Grenzen |
 | `CLAUDE.md` | die Zeile `@AGENTS.md`, damit Claude Code den Abschnitt liest |
-| `.claude/skills/nachweis/`, `.agents/skills/nachweis/` | Skill `nachweis`: jeder Befehl und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung und das Sichten des Prüfzeugnisses eines Bestandteils |
+| `.claude/skills/nachweis/`, `.agents/skills/nachweis/` | Skill `nachweis`: jeder Befehl und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung und das Sichten des Prüfzeugnisses eines Bestandteils; dazu jede Einstellung in `nachweis.toml`, damit der Assistent sie auf Zuruf setzen kann – etwa „unser Logo ins Prüfzeugnis“ |
 
 Die Grenzen: Nachweis- und Freigabedatensätze legt nur ein Mensch an, Tags setzt nur ein Mensch. Der Assistent
 schlägt vor, was einzutragen ist. Gibt es `AGENTS.md` oder `CLAUDE.md` schon, bleiben sie unverändert, und
@@ -147,9 +150,10 @@ Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistente
 Der Baustein installiert `nachweis` in genau der eingebundenen Version und legt Abnahmeprotokoll,
 Nachweismatrix und Prüfzeugnis als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschlägt.
 
-**Prüfzeugnis am Release** – läuft der Workflow auch bei `release: types: [published]` und hat der Job
-`permissions: contents: write`, hängt der Baustein `pruefzeugnis.pdf` und `pruefzeugnis.json` an das Release.
-Nur ein abnahmefähiger Stand ohne offene Anforderung bekommt sie; sonst nennt die Ausgabe den Grund, und die
+**Dokumente am Release** – läuft der Workflow auch bei `release: types: [published]` und hat der Job
+`permissions: contents: write`, hängt der Baustein die Dokumente des Laufs an das Release: Prüfzeugnis als PDF
+und JSON, Abnahmeprotokoll und Nachweismatrix als HTML und CSV. Alle nennen denselben Commit und Tag. Nur ein
+abnahmefähiger Stand ohne offene Anforderung bekommt sie; sonst nennt die Ausgabe den Grund, und die
 Zusammenfassung des Laufs sagt, dass nichts angehängt wurde. Das Release legt weiterhin ein Mensch an:
 
 ```yaml
