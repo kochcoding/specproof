@@ -89,11 +89,11 @@ Needs: impl, utest
 - **THEN** gilt die Anforderung als unverändert
 
 ### Requirement: Abnahmeprotokoll aus demselben Lauf wie die Matrix
-`req~ABN-0005~1`
+`req~ABN-0005~2`
 
 Verbindlichkeit: MUST
 
-Der Generator erzeugt ein Abnahmeprotokoll, das Projekt, Baseline, Commit und die Zusammenfassung der im selben Lauf erzeugten Nachweismatrix nennt, jede nicht erfüllte oder nicht geprüfte Anforderung als offenen Punkt aufführt und Felder für weitere Mängel, die Abnahmeerklärung und die Unterschriften beider Seiten enthält.
+Der Generator erzeugt ein Abnahmeprotokoll, das Projekt, Baseline, Commit mit seinen Tags und die Zusammenfassung der im selben Lauf erzeugten Nachweismatrix nennt, jede nicht erfüllte oder nicht geprüfte Anforderung als offenen Punkt aufführt und Felder für weitere Mängel, die Abnahmeerklärung und die Unterschriften beider Seiten enthält.
 
 Needs: impl, utest
 
@@ -103,7 +103,7 @@ Needs: impl, utest
 
 #### Scenario: Gleicher Stand wie die Matrix
 - **WHEN** das Abnahmeprotokoll erzeugt wird
-- **THEN** wird im selben Lauf die Nachweismatrix geschrieben, und beide nennen denselben Commit und Zeitpunkt
+- **THEN** wird im selben Lauf die Nachweismatrix geschrieben, und beide nennen denselben Commit, dieselben Tags und denselben Zeitpunkt
 
 ### Requirement: Kein abnahmefähiges Protokoll ohne sauberen, freigegebenen Stand
 `req~ABN-0006~1`
