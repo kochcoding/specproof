@@ -65,4 +65,4 @@
 
 - [x] 8.1 `pytest`, `python -m nachweis pruefen` und `python -m nachweis validiere` grün bis auf die Inspektion.
 - [x] 8.2 PR mit `Closes #52`; die CI ist bis zur Inspektion rot.
-- [ ] 8.3 Lukas sichtet nach design.md und legt die Inspektion zu PRZ-0006 Revision 3 im PR an.
+- [x] 8.3 Lukas sichtet nach design.md und legt die Inspektion zu PRZ-0006 Revision 3 im PR an.
