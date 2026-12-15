@@ -1,0 +1,7 @@
+kennung = "req~PRZ-0006~2"
+methode = "inspektion"
+version = "1.5.0-Entwurf (59ab3d3, PR #50)"
+datum   = 2026-12-15
+pruefer = "Lukas Koch"
+urteil  = "bestanden"
+beschreibung = "Drei PDFs ohne Erklärung gesichtet: nachweis aus der CI von PR #50 (Entwurf, keine Baseline, 17 Seiten), Beispielprojekt mit baseline/1.0, Tag v1.0.0 und zwei Logos, Beispiel mit eigener Kopf- und Fußzeile. Gefunden: Stand und Release (Soll, Ist mit Tag), ob die Anforderungen abgeschlossen sind, ob der Stand abnahmefähig ist und warum nicht, die offenen Punkte und die Belege jeder Anforderung. Kopf- und Fußzeile auf jeder Seite, ENTWURF in jeder Fußzeile des Entwurfs. Nichts abgeschnitten oder überdeckt, Umlaute richtig. Auffälligkeit: Die PDF zeigt den Wortlaut der Anforderungen nicht, und die Übersicht sagt nicht, wie jede belegt ist und wo sie im Einzelnen steht; aufgenommen in #52 (Vorschlag PR #53)."
