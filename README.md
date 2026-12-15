@@ -89,7 +89,7 @@ ein vorhandenes OpenFastTrace-Programm. Alle PDF setzt [ReportLab](https://www.r
 (BSD), das `pip` mit installiert – ohne Browser und ohne Systembibliotheken ([ADR 0003](docs/adr/0003-pdf-technik.md)).
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.4.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.5.0"
 ```
 
 **Erprobte Größe:** Ein künstliches Projekt mit 500 Anforderungen, jede mit Umsetzung und Test, durchläuft
@@ -145,7 +145,7 @@ Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistente
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/requirementManagement/aktion@v1.4.0
+- uses: kochcoding/requirementManagement/aktion@v1.5.0
   if: ${{ !cancelled() }}
 ```
 
@@ -171,7 +171,7 @@ jobs:
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.4.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.5.0"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
 python -m nachweis ci --release-anhang anhang.txt   # bei einem Release: die anzuhängenden Dateien, leer heißt keine
 ```
