@@ -1,5 +1,6 @@
 """Gestaltung der PDF in ``nachweis.toml``: lesen, prüfen und bei der Abnahme anwenden."""
 
+import re
 import tomllib
 from pathlib import Path
 
@@ -112,9 +113,15 @@ def test_anwenden_laesst_fehlerhafte_angaben_weg(tmp_path):
 
 
 def mit_einstellungen(wurzel: Path, projekt: str = "", pruefzeugnis: str = "") -> None:
+    """Setzt Zeilen ``schluessel = wert`` in der nachweis.toml der Grundausstattung, die sie schon nennt."""
     datei = wurzel / "nachweis.toml"
-    text = datei.read_text(encoding="utf-8").replace('freigaben = "freigaben"\n', f'freigaben = "freigaben"\n{projekt}')
-    datei.write_text(text + (f"\n[pruefzeugnis]\n{pruefzeugnis}" if pruefzeugnis else ""), encoding="utf-8")
+    text = datei.read_text(encoding="utf-8")
+    for zeile in (projekt + pruefzeugnis).splitlines():
+        schluessel = zeile.split("=")[0].strip()
+        alt = re.compile(rf"^{schluessel} = .*$", re.MULTILINE)
+        assert len(alt.findall(text)) == 1, schluessel
+        text = alt.sub(lambda _: zeile, text)
+    datei.write_text(text, encoding="utf-8")
 
 
 # [utest~test_pruefen_meldet_fehlerhafte_einstellung~1->req~PRZ-0009~1]

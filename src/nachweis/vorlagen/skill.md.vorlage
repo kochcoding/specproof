@@ -1,6 +1,6 @@
 ---
 name: nachweis
-description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme, wenn das Prüfzeugnis eines Bestandteils gesichtet werden soll und wenn eine bestehende Planung in Anforderungen übernommen wird.
+description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme, wenn das Prüfzeugnis eines Bestandteils gesichtet werden soll, wenn eine Einstellung in nachweis.toml geändert werden soll – etwa Logo, Kopf- oder Fußzeile des Prüfzeugnisses – und wenn eine bestehende Planung in Anforderungen übernommen wird.
 license: CC0-1.0
 metadata:
   author: nachweis
@@ -146,8 +146,8 @@ Für `insp`, `meas`, `demo` und `anal` braucht es einen Datensatz unter `nachwei
 1. Tests mit JUnit-Ausgabe laufen lassen, dann `python -m nachweis abnahme`: Abnahmeprotokoll,
    Nachweismatrix und Prüfzeugnis (`pruefzeugnis.pdf`, `pruefzeugnis.json`) aus einem Lauf. Nicht committete
    Änderungen oder eine fehlende Baseline machen sie zum Entwurf; die Ausgabe nennt den Grund. An ein Release
-   hängt der GitHub-Baustein das Prüfzeugnis nur bei abnahmefähigem Stand ohne offene Anforderung; das Release
-   legt ein Mensch an.
+   hängt der GitHub-Baustein die Dokumente des Laufs nur bei abnahmefähigem Stand ohne offene Anforderung; das
+   Release legt ein Mensch an. Logos, Kopf- und Fußzeile der PDF stehen unter „Einstellungen“.
 2. `python -m nachweis export` fasst alle Anforderungen mit ihren Nachweisen zusammen, `--ohne-intern` lässt
    interne weg.
 3. Mutationstests laufen nächtlich oder vor der Abnahme: das Werkzeug des Projekts starten (etwa
@@ -182,11 +182,14 @@ Ein Bestandteil – Firmware, Modul, Bibliothek aus einem anderen Repository –
    auslegen: Die Ausgabe von `sichte` ist die Grundlage. Rückgabewert 1 heißt, die Prüfsumme passt nicht – der
    Bericht wurde nach dem Erzeugen geändert; 2 heißt, es ist kein lesbares Prüfzeugnis.
 3. Die Prüfsumme aus der Ausgabe mit dem Wert `pruefsumme` des Bestandteils in der Stückliste vergleichen,
-   ebenso Name und Version.
+   ebenso den Namen. Die Version der Stückliste ist belegt, wenn ein Tag in der Zeile Stand gleich der Version
+   ist, mit oder ohne vorangestelltes „v“: Version `2.1.0` passt zu `v2.1.0` und zu `2.1.0`. Nennt der Bericht
+   keinen Tag („kein Tag“, „Tag nicht im Bericht“), ist die Version nicht belegt: In der Zeile Stückliste steht
+   „weicht ab: Version nicht belegt“, unter Auffälligkeiten „Bericht nennt keinen Tag“.
 4. Die Zusammenfassung in genau dieser Form schreiben, jede Zeile, auch wenn sie „keine“ lautet:
 
    ```
-   Bestandteil:              <name> <version> (Commit <commit>)
+   Bestandteil:              <name> <version> (Commit <commit>, Tag <Tags> | kein Tag)
    Prüfsumme:                passt | passt nicht
    Stückliste:               stimmt überein | weicht ab: <was> | kein Eintrag
    Abnahmefähig:             ja | nein – <Vorbehalte>
@@ -217,14 +220,18 @@ Beispiel – das Prüfzeugnis des Sensormoduls aus dem Beispielprojekt von `nach
 Prüfsumme:
 
 ```
-Bestandteil:              sensormodul 2.1.0 (Commit 1c16505f70b3)
+Bestandteil:              sensormodul 2.1.0 (Commit 1c16505f70b3, kein Tag)
 Prüfsumme:                passt
-Stückliste:               stimmt überein
+Stückliste:               weicht ab: Version nicht belegt
 Abnahmefähig:             ja
 Offene Anforderungen:     keine
 Begründete Abweichungen:  keine
-Auffälligkeiten:          keine
+Auffälligkeiten:          Bericht nennt keinen Tag (Formatversion 1, erzeugt mit nachweis 1.4.0)
 ```
+
+Der Bericht stammt aus nachweis 1.4.0 und kennt noch keinen Tag. Ein Bericht ab 1.5.0 vom Release `v2.1.0`
+nennt ihn in der Zeile Stand; dann lautet die erste Zeile `sensormodul 2.1.0 (Commit 1c16505f70b3, Tag v2.1.0)`
+und die Stückliste „stimmt überein“.
 
 ## Befehle
 
@@ -250,6 +257,48 @@ Optionen.
 Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`, bei `sichte`: Prüfsumme
 passt nicht), 2 Werkzeug- oder Eingabefehler. Die Prüfung braucht die volle Git-Historie mit Tags, `validiere` braucht Node.js. Die Ergebnisse
 landen in `ausgabe/` (nicht eingecheckt).
+
+## Einstellungen
+
+Alle Einstellungen stehen in `nachweis.toml` im Wurzelordner des Projekts. Fehlt ein Schlüssel, gilt die Vorgabe
+aus der Vorlage von `python -m nachweis init`.
+
+| Abschnitt | Einstellung | Bedeutung | Beispiel |
+|---|---|---|---|
+| `[trace]` | `spezifikationen` | Ordner der gültigen Anforderungen, ohne Änderungsvorschläge | `"openspec/specs"` |
+| `[trace]` | `quellen` | was OpenFastTrace nach Verweisen durchsucht: Anforderungen, Code, Tests | `["openspec/specs", "src", "tests"]` |
+| `[trace]` | `weitere_dateitypen` | weitere Dateitypen mit Verweisen: mit Punkt eine Endung, sonst ein Dateiname | `[".vhi", "README.txt"]` |
+| `[matrix]` | `junit` | Testergebnisse als JUnit-XML | `["ausgabe/junit.xml"]` |
+| `[matrix]` | `nachweise` | Ordner der manuellen Nachweise | `"nachweise"` |
+| `[matrix]` | `ausgabe` | Ordner der erzeugten Dokumente | `"ausgabe"` |
+| `[matrix]` | `titel` | Überschrift der Nachweismatrix | `"Nachweismatrix Temperaturlogger"` |
+| `[projekt]` | `name` | Projektname in allen Dokumenten | `"Temperaturlogger"` |
+| `[projekt]` | `auftraggeber` | Auftraggeber in Freigabedokument, Abnahmeprotokoll und Prüfzeugnis | `"Muster GmbH"` |
+| `[projekt]` | `auftragnehmer` | Auftragnehmer, ebenso; bei gleichem Namen nennt das Prüfzeugnis ihn einmal | `"Beispiel Entwicklung"` |
+| `[projekt]` | `freigaben` | Ordner der Freigabedatensätze | `"freigaben"` |
+| `[projekt]` | `logo_auftraggeber` | Logo links auf dem Deckblatt des Prüfzeugnisses, PNG oder JPG im Repository; leer = keins | `"docs/logos/muster-gmbh.png"` |
+| `[projekt]` | `logo_auftragnehmer` | Logo rechts; zeigen beide auf dasselbe Bild, erscheint es einmal | `"docs/logos/beispiel.png"` |
+| `[pruefzeugnis]` | `kopfzeile` | eigene Zeile oben auf jeder Seite der PDF, Klartext, höchstens 100 Zeichen | `"Vertraulich"` |
+| `[pruefzeugnis]` | `fusszeile` | eigene Zeile unten auf jeder Seite, ebenso | `"Bestellung 4500012345"` |
+| `[pruefzeugnis]` | `nach_bereich` | Übersicht der PDF nach Bereich gruppieren; wirkt nur mit `[kuerzel]` | `true` |
+| `[pruefzeugnis]` | `einzelheiten` | Teil „Anforderungen im Einzelnen“ mit den Belegen je Anforderung | `false` |
+| `[kuerzel]` | je Kürzel ein Eintrag | Legende der Bereichskürzel: drei Großbuchstaben und der Bereich | `SEC = "Security"` |
+| `[mutation]` | `berichte` | Mutationsberichte im offenen Format (StrykerJS, Mull) | `["reports/mutation/mutation.json"]` |
+| `[mutation]` | `mutmut` | Arbeitsordner von mutmut nach `mutmut run` | `["mutants"]` |
+| `[mutation]` | `vermerk` | Datei des Mutationsvermerks; wird eingecheckt | `"nachweise/mutation.json"` |
+
+Bittet ein Mensch darum, eine Einstellung zu ändern – „setz unser Logo ins Prüfzeugnis“, „Fußzeile mit der
+Bestellnummer“ –, dann:
+
+1. Den Schlüssel im genannten Abschnitt von `nachweis.toml` setzen; fehlt der Abschnitt, ihn anlegen. Ein Logo
+   legt der Mensch als PNG oder JPG ins Repository, etwa unter `docs/logos/`; der Assistent trägt den Pfad ein.
+2. `python -m nachweis pruefen` aufrufen. Meldet sie einen Befund mit `nachweis.toml` und Zeile, ihn beheben.
+3. Bei der Gestaltung des Prüfzeugnisses `python -m nachweis abnahme` aufrufen und den Menschen die PDF
+   ansehen lassen.
+4. Die Änderung committen, wie das Projekt es verlangt.
+
+Ein Kürzel der Legende, das Kennungen schon nutzen, wird nie umbenannt oder entfernt. Gestaltung ändert nur die
+PDF: Bericht und Prüfsumme bleiben gleich.
 
 ## Die Matrix lesen
 

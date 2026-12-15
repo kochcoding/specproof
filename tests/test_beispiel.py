@@ -235,4 +235,9 @@ def test_beispiel_im_skill_passt_zum_bericht_des_bestandteils():
     beispiel = skill[skill.index("Beispiel – das Prüfzeugnis des Sensormoduls"):skill.index("## Befehle")]
     sensormodul = stueckliste()["sensormodul"]
     assert sensormodul["pruefsumme"] == daten["pruefsumme"]
-    assert f"Bestandteil:              sensormodul {sensormodul['version']} (Commit {daten['stand']['commit']})" in beispiel
+    assert f"Bestandteil:              sensormodul {sensormodul['version']} (Commit {daten['stand']['commit']}, " \
+        f"kein Tag)" in beispiel
+    # Formatversion 1 kennt keinen Tag: Die Version der Stückliste ist nicht belegt.
+    assert "(Tag nicht im Bericht, Formatversion 1)" in sichtung.zeilen[2]
+    assert "Stückliste:               weicht ab: Version nicht belegt" in beispiel
+    assert f"Auffälligkeiten:          Bericht nennt keinen Tag (Formatversion 1, erzeugt mit {daten['erzeugt_mit']})" in beispiel
