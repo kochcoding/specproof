@@ -157,6 +157,35 @@ def test_bisherige_spalten_bleiben_vorn(tmp_path):
     assert nach_kennung["req~genau"][9] == "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden"
 
 
+# [utest~test_zeile_hoeher_als_eine_seite~1->req~MAT-0006~5]
+def test_zeile_hoeher_als_eine_seite(tmp_path):
+    # Fünf nicht erkannte Mutanten mit langer Beschreibung in der schmalen Spalte Mutation und viele Belege: Die
+    # Zeile ist höher als eine Querformatseite. Sie wird über die Seiten geteilt, statt den Satz abzubrechen.
+    belege = tuple(
+        matrix.Beleg("utest", f"test_fall_{i:02}", matrix.B_BESTANDEN, "abc123def456", "2026-12-04")
+        for i in range(30)
+    )
+    beschreibung = "ausgabe = schreibe(matrix, ordner, konfiguration, gruende, gestaltung) → " * 2
+    mutanten = " | ".join(
+        ["11 von 125 erkannt (gesamte Testsuite, 15.12.2026)"]
+        + [f"nicht erkannt: src/nachweis/generator.py:{200 + z} {beschreibung[:120]} – überlebt" for z in range(5)]
+        + ["… und 109 weitere nicht erkannt, vollständig in nachweise/mutation.json"]
+    )
+    m = beispiel()
+    m.zeilen = [replace(m.zeilen[0], belege=belege, mutation=mutanten), *m.zeilen[1:]]
+    seiten = pdf_seiten(schreibe(m, tmp_path))
+    zusammen = " ".join(seiten).replace(" ", "")
+    # Der Seitenwechsel kann in den Pfad fallen („src/nach“ | „weis/generator.py:202“); Datei und Zeile bleiben
+    # auf einer Zeile.
+    for z in range(5):
+        assert f"generator.py:{200 + z}" in zusammen
+    assert "test_fall_29" in zusammen and "109weiterenichterkannt" in zusammen
+    # Die Zeile steht auf mehr als einer Seite, jede mit dem Tabellenkopf.
+    mit_zeile = [s for s in seiten if "test_fall" in s.replace(" ", "")]
+    assert len(mit_zeile) > 1
+    assert all("Kennung Titel Methode Beleg" in s for s in mit_zeile)
+
+
 # [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~MAT-0006~5]
 def test_zusammenfassung_mit_allen_fuenf_ergebnissen(tmp_path):
     t = pdf_text(schreibe(mit_stufen(), tmp_path))

@@ -359,12 +359,44 @@ def angekreuzt(text: str, art: ParagraphStyle = TEXT) -> Table:
 # ------------------------------------------------------------------------------------------------ Tabellen
 
 
+# Höhe des Satzspiegels einer leeren Seite: Seite ohne die Ränder aus setze und ohne die Innenabstände des Rahmens
+# (je 6 pt oben und unten).
+SATZSPIEGEL_HOCH = HOCH[1] - RAND - (RAND + 2 * mm) - 12
+SATZSPIEGEL_QUER = QUER[1] - RAND - (RAND + 2 * mm) - 12
+# Kleinster Teil einer Zeile, die über zwei Seiten geteilt wird (siehe Tabelle).
+ZEILE_TEILEN_AB = 20 * mm
+
+
+class Tabelle(Table):
+    """Bricht zwischen ganzen Zeilen um; eine Zeile, die auf die Seite nicht mehr passt, beginnt auf der nächsten.
+
+    Nur eine Zeile, die auch auf einer leeren Seite keinen Platz hätte, wird über die Seiten geteilt, statt den
+    Satz abzubrechen; jeder Teil ist mindestens ZEILE_TEILEN_AB hoch. Alle anderen Tabellen stehen wie zuvor.
+    """
+
+    def split(self, availWidth, availHeight):
+        self.splitInRow = 0
+        teile = super().split(availWidth, availHeight)
+        if teile:
+            return teile
+        spiegel = SATZSPIEGEL_QUER if self._width > BREITE + 1 else SATZSPIEGEL_HOCH
+        kopf = sum(self._rowHeights[:self.repeatRows])
+        if all(kopf + hoehe <= spiegel for hoehe in self._rowHeights[self.repeatRows:]):
+            return []  # Passt auf eine neue Seite: Dort beginnt die Tabelle (oder ihr Rest).
+        self.splitInRow = ZEILE_TEILEN_AB
+        try:
+            return super().split(availWidth, availHeight)
+        finally:
+            self.splitInRow = 0
+
+
 def tabelle(daten: list[list], breiten_mm: list[float | None], extra: list | None = None,
             hoehen: list | None = None, breite: float = BREITE) -> Table:
-    """Tabelle mit Kopfzeile, die auf jeder Seite wiederkehrt. Eine Breite ``None`` nimmt den Rest der Zeile."""
+    """Tabelle mit Kopfzeile, die auf jeder Seite wiederkehrt. Eine Breite ``None`` nimmt den Rest der Zeile.
+    Eine Zeile, höher als eine Seite, wird über die Seiten geteilt (Tabelle)."""
     fest = sum(b for b in breiten_mm if b is not None) * mm
     breiten = [b * mm if b is not None else breite - fest for b in breiten_mm]
-    t = Table(daten, colWidths=breiten, rowHeights=hoehen, repeatRows=1, hAlign="LEFT")
+    t = Tabelle(daten, colWidths=breiten, rowHeights=hoehen, repeatRows=1, hAlign="LEFT")
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINIE),
