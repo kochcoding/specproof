@@ -253,12 +253,26 @@ Unter Windows `mutmut run` aufrufen, nicht `python -m mutmut run`. Die Einstellu
 
 Änderungen folgen demselben Ablauf wie in jedem Projekt: Vorschlag unter `openspec/changes/`, freigegeben
 als Pull Request, dann Umsetzung mit Tests und Archivierung im selben Pull Request. Regeln für Beiträge,
-auch von KI-Assistenten: [AGENTS.md](AGENTS.md). Versionen: [CHANGELOG.md](CHANGELOG.md).
+auch von KI-Assistenten: [AGENTS.md](AGENTS.md). Rückmeldung und Mitwirken: [CONTRIBUTING.md](CONTRIBUTING.md),
+Sicherheitslücken vertraulich melden: [SECURITY.md](SECURITY.md). Versionen: [CHANGELOG.md](CHANGELOG.md).
 
 ## Lizenz
 
 © 2026 kochcoding · [Apache-2.0](LICENSE). `nachweis` lädt OpenFastTrace (GPL-3.0) zur Laufzeit als eigenständiges Programm
-herunter und ruft OpenSpec (MIT) über `npx` auf; beide sind nicht Teil dieses Repositorys.
+herunter und ruft OpenSpec (MIT) über `npx` auf; beide laufen als eigene Prozesse und sind weder Teil dieses
+Repositorys noch des Pakets.
+
+Fremde Bestandteile und ihre Lizenzen:
+
+| Bestandteil | Wofür | Lizenz |
+|---|---|---|
+| [ReportLab](https://www.reportlab.com/) | setzt die PDF; zur Laufzeit | BSD |
+| [Pillow](https://python-pillow.org/), charset-normalizer | bringt ReportLab mit | MIT-CMU, MIT |
+| Schrift Bitstream Vera | liefert ReportLab mit; in jede PDF eingebettet | Bitstream Vera License, erlaubt das Einbetten |
+| [pytest](https://pytest.org/), [pypdf](https://pypdf.readthedocs.io/), [mutmut](https://github.com/boxed/mutmut) | nur für die Tests | MIT, BSD-3-Clause, BSD-3-Clause |
+
+Namen, Firmen und Logos im Beispiel und in den Testdaten sind erfunden; die Logos sind mit der Schrift Vera
+gezeichnet. Die Mutationsberichte unter `tests/daten/` stammen aus Läufen über eigene Beispielprojekte.
 
 Was `python -m nachweis init` in ein Projekt schreibt – Konventionen, Abschnitt in `AGENTS.md`, Skill und die
 übrigen Vorlagen –, steht unter [CC0-1.0](src/nachweis/vorlagen/LICENSE): frei verwendbar und veränderbar,
