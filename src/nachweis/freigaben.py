@@ -17,11 +17,11 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from .stand import GitLauf
+from .stand import BASELINE_PRAEFIX, GitLauf
 
 PFLICHT = ("baseline", "commit", "datum", "freigegeben_von", "dokument")
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
-PRAEFIX = "baseline/"
+PRAEFIX = BASELINE_PRAEFIX
 
 
 class FreigabeFehler(ValueError):

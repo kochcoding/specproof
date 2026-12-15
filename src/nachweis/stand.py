@@ -1,4 +1,4 @@
-"""Ermittelt den Stand, für den eine Nachweismatrix gilt: Baseline, Commit, Zeitpunkt, Entwurf."""
+"""Ermittelt den Stand, für den eine Nachweismatrix gilt: Baseline, Commit mit Tags, Zeitpunkt, Entwurf."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import Callable
 
 GitLauf = Callable[[list[str]], subprocess.CompletedProcess[str]]
 KEINE_BASELINE = "keine Baseline"
+BASELINE_PRAEFIX = "baseline/"  # Baselines benennen das Soll; sie zählen nicht als Tag des Stands
 HOECHSTENS_GENANNT = 10
 
 
@@ -21,6 +22,7 @@ class Stand:
     zeitpunkt: str
     entwurf: bool
     aenderungen: tuple[str, ...] = ()  # Pfade aus `git status`, sortiert; leer bei sauberem Stand
+    tags: tuple[str, ...] = ()  # Tags am geprüften Commit ohne Baselines, sortiert
 
 
 def git_lauf(wurzel: Path) -> GitLauf:
@@ -42,8 +44,9 @@ def _pfad(zeile: str) -> str:
     return pfad
 
 
-# [impl->req~MAT-0005~1]
+# [impl->req~MAT-0005~2]
 # [impl->req~ABN-0007~1]
+# [impl->req~PRZ-0001~3]
 def ermittle(git: GitLauf, baseline: str | None = None, jetzt: dt.datetime | None = None) -> Stand:
     commit_lauf = git(["rev-parse", "--short=12", "HEAD"])
     commit = commit_lauf.stdout.strip() if commit_lauf.returncode == 0 else "unbekannt"
@@ -55,7 +58,22 @@ def ermittle(git: GitLauf, baseline: str | None = None, jetzt: dt.datetime | Non
         tag = git(["describe", "--tags", "--abbrev=0", "--match", "baseline/*"])
         baseline = tag.stdout.strip() if tag.returncode == 0 and tag.stdout.strip() else KEINE_BASELINE
     zeitpunkt = (jetzt or dt.datetime.now().astimezone()).isoformat(timespec="seconds")
-    return Stand(baseline=baseline, commit=commit, zeitpunkt=zeitpunkt, entwurf=entwurf, aenderungen=aenderungen)
+    return Stand(
+        baseline=baseline, commit=commit, zeitpunkt=zeitpunkt, entwurf=entwurf, aenderungen=aenderungen, tags=_tags(git)
+    )
+
+
+def _tags(git: GitLauf) -> tuple[str, ...]:
+    """Tags am geprüften Commit, etwa `v1.0.0`; Baselines zählen nicht, sie benennen das Soll."""
+    lauf = git(["tag", "--points-at", "HEAD"])
+    if lauf.returncode != 0:
+        return ()
+    return tuple(sorted(t.strip() for t in lauf.stdout.splitlines() if t.strip() and not t.strip().startswith(BASELINE_PRAEFIX)))
+
+
+def commit_mit_tags(s: Stand) -> str:
+    """„4c1da1885630 (v1.0.0)“ – Tags in Klammern hinter dem Commit, ohne Tag nur der Commit."""
+    return f"{s.commit} ({', '.join(s.tags)})" if s.tags else s.commit
 
 
 # [impl->req~ABN-0007~1]

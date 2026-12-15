@@ -370,11 +370,12 @@ die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
 
 | Feld | Inhalt |
 |---|---|
-| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich`; `sichte` liest beide. |
+| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich` und `stand.tags`; `sichte` liest beide. |
 | `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
 | `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
 | `stand.baseline` | Name der Baseline oder „keine Baseline“ |
 | `stand.commit` | Commit, 12 Zeichen |
+| `stand.tags` | Liste der Tags am Commit ohne Baselines, sortiert, etwa `["v1.0.0"]`; leer ohne Tag |
 | `stand.zeitpunkt` | Zeitpunkt des Laufs, ISO 8601 mit Zeitzone |
 | `stand.entwurf` | `true`, wenn es einen Vorbehalt gibt – derselbe Fall wie der Vermerk „Entwurf – nicht abnahmefähig“ |
 | `stand.vorbehalte` | die Gründe als Sätze, wie im Abnahmeprotokoll; leer bei abnahmefähigem Stand |

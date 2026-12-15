@@ -41,7 +41,7 @@ def erzeuge(
 
 
 # [impl->req~MAT-0006~4]
-# [impl->req~PRZ-0001~2]
+# [impl->req~PRZ-0001~3]
 def _mit_bereich(m: matrix.Matrix, konfig: pruefung.Konfiguration) -> matrix.Matrix:
     """Bereich je Anforderung aus der Legende der Bereichskürzel; ohne Legende bleibt er leer."""
     if konfig.legende is None:
@@ -139,8 +139,8 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
     return gruende
 
 
-# [impl->req~ABN-0005~1]
-# [impl->req~PRZ-0001~2]
+# [impl->req~ABN-0005~2]
+# [impl->req~PRZ-0001~3]
 # [impl->req~PRZ-0005~2]
 def abnahme(
     wurzel: Path,

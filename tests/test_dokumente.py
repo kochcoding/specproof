@@ -70,7 +70,7 @@ def matrix_mit_offenen_punkten(s: Stand = SAUBER) -> matrix.Matrix:
     )
 
 
-# [utest~test_offene_punkte_im_abnahmeprotokoll~1->req~ABN-0005~1]
+# [utest~test_offene_punkte_im_abnahmeprotokoll~1->req~ABN-0005~2]
 def test_offene_punkte_im_abnahmeprotokoll(tmp_path):
     t = text(dokumente.schreibe_abnahme(matrix_mit_offenen_punkten(), PROJEKT, [], tmp_path / "a.html"))
     offen = t[t.index("Offene Punkte"):t.index("Weitere Mängel")]
@@ -82,7 +82,7 @@ def test_offene_punkte_im_abnahmeprotokoll(tmp_path):
     assert "1 erfüllt" in t and "1 nicht erfüllt" in t and "1 nicht geprüft" in t
 
 
-# [utest~test_abnahmeprotokoll_und_matrix_aus_einem_lauf~1->req~ABN-0005~1]
+# [utest~test_abnahmeprotokoll_und_matrix_aus_einem_lauf~1->req~ABN-0005~2]
 def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
     (tmp_path / "openspec/specs/x").mkdir(parents=True)
     (tmp_path / "openspec/specs/x/spec.md").write_text(spec_md(anforderung_md("req~a~1", "A")), encoding="utf-8")
@@ -99,13 +99,13 @@ def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
         return subprocess.CompletedProcess(args, 0, aspec, "")
 
     def git(args):
-        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": ""}
+        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": "", "tag": "v1.0.0\n"}
         return subprocess.CompletedProcess(args, 0, antworten[args[0]], "")
 
     m, gruende, (protokoll, html, csv, *_) = generator.abnahme(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
     assert m.anzahl()[matrix.ERFUELLT] == 1
     for datei in (protokoll, html):
-        assert "abc123def456" in text(datei) and m.stand.zeitpunkt in text(datei)
+        assert "abc123def456 (v1.0.0)" in text(datei) and m.stand.zeitpunkt in text(datei)
     assert "nachweismatrix.html" in text(protokoll) and csv.is_file()
     assert gruende == ["Die Baseline baseline/1.0 hat keinen gültigen Freigabedatensatz."]
 
@@ -342,7 +342,7 @@ def test_export_und_matrix_aus_einem_lauf(tmp_path):
         return subprocess.CompletedProcess(args, 0, aspec, "")
 
     def git(args):
-        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": ""}
+        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": "", "tag": ""}
         return subprocess.CompletedProcess(args, 0, antworten[args[0]], "")
 
     m, _, (export, html, csv) = generator.export(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
@@ -386,7 +386,7 @@ def test_matrix_bleibt_beim_auszug_vollstaendig(tmp_path):
         return subprocess.CompletedProcess(args, 0, "<specdocument/>", "")
 
     def git(args):
-        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": ""}
+        antworten = {"rev-parse": "abc123def456\n", "status": "", "describe": "baseline/1.0\n", "for-each-ref": "", "tag": ""}
         return subprocess.CompletedProcess(args, 0, antworten[args[0]], "")
 
     m, _, (export, html, csv) = generator.export(tmp_path, oft_lauf, git, tmp_path / "aus", [], ohne_intern=True)

@@ -64,7 +64,7 @@ def test_matrix_aus_projekt(tmp_path):
         return subprocess.CompletedProcess(args, 0, ASPEC, "")
 
     def git(args):
-        return subprocess.CompletedProcess(args, 0, {"rev-parse": "abc\n", "status": "", "describe": "baseline/1.0\n"}[args[0]], "")
+        return subprocess.CompletedProcess(args, 0, {"rev-parse": "abc\n", "status": "", "describe": "baseline/1.0\n", "tag": ""}[args[0]], "")
 
     m = generator.erzeuge(tmp_path, oft_lauf, git, [tmp_path / "junit.xml"])
     assert [(z.kennung, z.ergebnis) for z in m.zeilen] == [("req~alarm", matrix.ERFUELLT), ("req~genau", matrix.ERFUELLT)]
