@@ -9,7 +9,7 @@ Kennungen, Texte, Commit und Ergebnisse im Dokument immer zum Repository passen.
 ## Requirements
 
 ### Requirement: Freigabedokument mit vollständigem Anforderungsstand
-`req~freigabe-dokument~1`
+`req~ABN-0001~1`
 
 Verbindlichkeit: MUST
 
@@ -30,7 +30,7 @@ Needs: impl, utest
 - **THEN** trägt das Dokument sichtbar den Vermerk „Entwurf – nicht freigabefähig“
 
 ### Requirement: Baseline nur mit belegter Freigabe
-`req~baseline-belegt~1`
+`req~ABN-0002~1`
 
 Verbindlichkeit: MUST
 
@@ -55,7 +55,7 @@ Needs: impl, utest, itest
 - **THEN** meldet die Prüfung zu dieser Baseline keinen Befund
 
 ### Requirement: Änderungsprotokoll zwischen zwei Ständen
-`req~aenderungen-zwischen-staenden~1`
+`req~ABN-0003~1`
 
 Verbindlichkeit: MUST
 
@@ -72,7 +72,7 @@ Needs: impl, utest, itest
 - **THEN** sind danach im Arbeitsverzeichnis keine Dateien verändert
 
 ### Requirement: Textänderung ohne Revisionssprung wird sichtbar
-`req~revision-ohne-sprung~1`
+`req~ABN-0004~1`
 
 Verbindlichkeit: MUST
 
@@ -89,7 +89,7 @@ Needs: impl, utest
 - **THEN** gilt die Anforderung als unverändert
 
 ### Requirement: Abnahmeprotokoll aus demselben Lauf wie die Matrix
-`req~abnahmeprotokoll~1`
+`req~ABN-0005~1`
 
 Verbindlichkeit: MUST
 
@@ -106,7 +106,7 @@ Needs: impl, utest
 - **THEN** wird im selben Lauf die Nachweismatrix geschrieben, und beide nennen denselben Commit und Zeitpunkt
 
 ### Requirement: Kein abnahmefähiges Protokoll ohne sauberen, freigegebenen Stand
-`req~abnahme-vorbehalt~1`
+`req~ABN-0006~1`
 
 Verbindlichkeit: MUST
 
@@ -123,7 +123,7 @@ Needs: impl, utest
 - **THEN** trägt das Protokoll keinen Entwurfsvermerk
 
 ### Requirement: Entwurfsvermerk nennt seine Ursache
-`req~entwurf-begruendet~1`
+`req~ABN-0007~1`
 
 Verbindlichkeit: MUST
 
@@ -144,7 +144,7 @@ Needs: impl, utest
 - **THEN** gibt es keinen Entwurfsvermerk und keine Pfadliste
 
 ### Requirement: Begründete Abweichungen im Abnahmeprotokoll
-`req~abweichungen-im-protokoll~1`
+`req~ABN-0008~1`
 
 Verbindlichkeit: MUST
 
@@ -161,7 +161,7 @@ Needs: impl, utest
 - **THEN** nennt das Protokoll „2 optionale Anforderungen nicht umgesetzt“ und führt sie nicht einzeln auf
 
 ### Requirement: Anforderungen erscheinen ohne Markdown
-`req~lesbare-anforderung~1`
+`req~ABN-0009~1`
 
 Verbindlichkeit: MUST
 
@@ -178,7 +178,7 @@ Needs: impl, utest
 - **THEN** zeigt das Dokument die Stufe „MUST“ und den Satz unverändert
 
 ### Requirement: Export als zusammenhängendes Dokument
-`req~export~1`
+`req~ABN-0010~1`
 
 Verbindlichkeit: MUST
 
@@ -203,7 +203,7 @@ Needs: impl, utest
 - **THEN** trägt das Deckblatt den Vermerk „Entwurf – nicht abnahmefähig“ mit seiner Ursache
 
 ### Requirement: Export ohne interne Anforderungen
-`req~export-filter~1`
+`req~ABN-0011~1`
 
 Verbindlichkeit: MUST
 

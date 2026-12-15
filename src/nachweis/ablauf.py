@@ -43,7 +43,7 @@ class Schritt:
     ausfuehren: Callable[[], int]
 
 
-# [impl->req~flacher-checkout~1]
+# [impl->req~EIN-0003~1]
 def pruefe_klon(git: GitLauf) -> str | None:
     """Meldung, wenn das Repository flach geklont ist; sonst None (auch ohne Git-Repository)."""
     lauf = git(["rev-parse", "--is-shallow-repository"])
@@ -80,7 +80,7 @@ def _uebergehbar(openspec: Path, eintrag: dict, befund: dict) -> bool:
     return bool(gleichnamig) and all(a.stufe in STUFEN_OHNE_SHALL for a in gleichnamig)
 
 
-# [impl->req~openspec-stufen~1]
+# [impl->req~EIN-0008~1]
 def bewerte_openspec(wurzel: Path, ausgabe: str, rueckgabe: int) -> int:
     """Wertet die JSON-Ausgabe von ``openspec validate --json`` aus und gibt den Rückgabewert zurück.
 
@@ -126,8 +126,8 @@ def bewerte_openspec(wurzel: Path, ausgabe: str, rueckgabe: int) -> int:
     return 0
 
 
-# [impl->req~ci-ablauf~2]
-# [impl->req~openspec-stufen~1]
+# [impl->req~EIN-0002~2]
+# [impl->req~EIN-0008~1]
 def validiere_openspec(wurzel: Path, lauf: Lauf = subprocess.run, finde: Callable[[str], str | None] = shutil.which) -> int:
     npx = finde("npx")
     if npx is None:
@@ -144,7 +144,7 @@ def validiere_openspec(wurzel: Path, lauf: Lauf = subprocess.run, finde: Callabl
     return bewerte_openspec(wurzel, ergebnis.stdout or "", ergebnis.returncode)
 
 
-# [impl->req~ci-ablauf~2]
+# [impl->req~EIN-0002~2]
 def fuehre_aus(
     schritte: list[Schritt], fehler: tuple[type[BaseException], ...] = (), ergebnisse: list[tuple[str, int]] | None = None
 ) -> int:

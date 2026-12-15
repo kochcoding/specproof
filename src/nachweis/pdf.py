@@ -136,7 +136,7 @@ def _deckblatt(daten: dict) -> list:
         )
         teile += [rahmen, Spacer(1, 10)]
     # Baseline und Commit mit einer Erklärung darunter: Wer das Werkzeug nicht kennt, soll sehen, dass die Baseline
-    # das Soll ist und der Commit das geprüfte Ist (Inspektion zu req~pruefzeugnis-lesbar~1).
+    # das Soll ist und der Commit das geprüfte Ist (Inspektion zu req~PRZ-0006~1).
     angaben = [
         ("Projekt", projekt["name"], None),
         ("Auftraggeber", projekt["auftraggeber"], None),
@@ -261,7 +261,7 @@ def _leinwand(fusszeile: str, entwurf: bool) -> type[Canvas]:
     return Leinwand
 
 
-# [impl->req~pruefzeugnis-pdf~2]
+# [impl->req~PRZ-0005~2]
 def schreibe(daten: dict, datei: Path) -> Path:
     """Schreibt die PDF aus einem Bericht (``pruefzeugnis.bericht``)."""
     _schriften()

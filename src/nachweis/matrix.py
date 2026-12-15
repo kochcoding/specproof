@@ -119,9 +119,9 @@ _JUNIT_ZU_BELEG = {
 }
 
 
-# [impl->req~ergebnis-durchgefallen~1]
-# [impl->req~ergebnis-fehlt~1]
-# [impl->req~test-zuordnung~1]
+# [impl->req~MAT-0001~1]
+# [impl->req~MAT-0002~1]
+# [impl->req~MAT-0007~1]
 def _automatischer_beleg(abdeckung: oft.Abdeckung, ergebnisse: junit.Testergebnisse, stand: Stand) -> Beleg:
     if not abdeckung.passende_revision:
         return Beleg(abdeckung.art, abdeckung.name, B_VERALTET)
@@ -140,7 +140,7 @@ _URTEIL_ZU_BELEG = {
 }
 
 
-# [impl->req~veraltete-revision~1]
+# [impl->req~MAT-0004~1]
 def _manueller_beleg(nachweis: manuell.ManuellerNachweis, kennung: str) -> Beleg:
     ergebnis = B_VERALTET if nachweis.kennung != kennung else _URTEIL_ZU_BELEG[nachweis.urteil]
     return Beleg(
@@ -156,8 +156,8 @@ def ist_umgesetzt(element: oft.Element | None, nachweise_aktuell: list[manuell.M
     return any(n.urteil != manuell.NICHT_UMSETZBAR for n in nachweise_aktuell)
 
 
-# [impl->req~stufe-should~1]
-# [impl->req~stufe-may~1]
+# [impl->req~MAT-0010~1]
+# [impl->req~MAT-0011~1]
 def ausnahme(stufe: str, umgesetzt: bool, begruendet: bool) -> str | None:
     """BEGRUENDET oder OPTIONAL, wenn die Stufe die Anforderung ohne Umsetzung abschließt; sonst None."""
     if umgesetzt:
@@ -169,10 +169,10 @@ def ausnahme(stufe: str, umgesetzt: bool, begruendet: bool) -> str | None:
     return None
 
 
-# [impl->req~ergebnis-durchgefallen~1]
-# [impl->req~ergebnis-fehlt~1]
-# [impl->req~test-zuordnung~1]
-# [impl->req~unumsetzbar-bei-muss~1]
+# [impl->req~MAT-0001~1]
+# [impl->req~MAT-0002~1]
+# [impl->req~MAT-0007~1]
+# [impl->req~MAT-0012~1]
 def bewerte(
     verlangt: tuple[str, ...], belege: tuple[Beleg, ...], stufe: str = kennungen.ALTE_STUFE, umgesetzt: bool = True
 ) -> str:
@@ -194,9 +194,9 @@ def bewerte(
     return ERFUELLT
 
 
-# [impl->req~protokoll-verlauf~1]
-# [impl->req~stufe-should~1]
-# [impl->req~stufe-may~1]
+# [impl->req~MAT-0013~1]
+# [impl->req~MAT-0010~1]
+# [impl->req~MAT-0011~1]
 def erzeuge(
     anforderungen: list[kennungen.Anforderung],
     elemente: list[oft.Element],

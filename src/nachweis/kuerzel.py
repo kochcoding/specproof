@@ -73,7 +73,7 @@ def _zeile(text: str, kuerzel: str | None) -> int:
     return kopf
 
 
-# [impl->req~kuerzel-legende~1]
+# [impl->req~KET-0010~1]
 def pruefe_legende(legende: Legende, datei: Path) -> list[Befund]:
     """Befunde zur Legende selbst: falsch geformtes Kürzel, fehlender Bereich, leerer Abschnitt."""
     text = datei.read_text(encoding="utf-8") if datei.is_file() else ""
@@ -104,7 +104,7 @@ def bereich(kennung: str, bereiche: dict[str, str]) -> str:
     return bereiche.get(treffer.group(1), "") if treffer else ""
 
 
-# [impl->req~kuerzel-format~1]
+# [impl->req~KET-0011~1]
 def pruefe_kurznamen(anforderungen: list[Anforderung], legende: Legende) -> list[Befund]:
     """Befunde zu jeder Kennung, deren Kurzname nicht ``<KÜRZEL>-<NNNN>`` mit einem Kürzel der Legende ist."""
     bereiche = legende.bereiche
@@ -131,7 +131,7 @@ def suchorte(spezifikationen: Path) -> list[Path]:
     return [spezifikationen, spezifikationen.parent / "changes"]
 
 
-# [impl->req~kuerzel-naechste~1]
+# [impl->req~KET-0012~1]
 def naechste(kuerzel: str, legende: Legende | None, orte: list[Path]) -> str:
     """Die Kennung mit der nächsten freien Nummer des Kürzels, gezählt über jede ``.md``-Datei unter ``orte``."""
     if legende is None:

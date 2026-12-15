@@ -57,7 +57,7 @@ def test_vollstaendige_kette_ist_ok(projekt):
     assert ergebnis.ok and ergebnis.anforderungen == 1
 
 
-# [utest~test_nicht_eingelesene_anforderung_wird_gemeldet~1->req~vollstaendig-gelesen~1]
+# [utest~test_nicht_eingelesene_anforderung_wird_gemeldet~1->req~KET-0005~1]
 def test_nicht_eingelesene_anforderung_wird_gemeldet(projekt):
     ergebnis = pruefung.pruefe_projekt(projekt, falsches_oft(aspec(), "ok - 0 total", 0))
     assert ergebnis.befunde == [
@@ -65,13 +65,13 @@ def test_nicht_eingelesene_anforderung_wird_gemeldet(projekt):
     ]
 
 
-# [utest~test_kennung_ausserhalb_eines_blocks_wird_gemeldet~1->req~vollstaendig-gelesen~1]
+# [utest~test_kennung_ausserhalb_eines_blocks_wird_gemeldet~1->req~KET-0005~1]
 def test_kennung_ausserhalb_eines_blocks_wird_gemeldet(projekt):
     ergebnis = pruefung.pruefe_projekt(projekt, falsches_oft(aspec(("a", "1"), ("fremd", "1")), "ok - 3 total", 0))
     assert ergebnis.befunde == ["OpenFastTrace hat die Kennung req~fremd~1 eingelesen, die in keinem Requirement-Block steht"]
 
 
-# [utest~test_luecke_laesst_pruefung_scheitern~1->req~luecke-bricht-ab~2]
+# [utest~test_luecke_laesst_pruefung_scheitern~1->req~KET-0006~2]
 def test_luecke_laesst_pruefung_scheitern(projekt):
     klartext = "not ok [ in: 0 / 0 | out: 0 / 0 ] req~a~1 (-impl)\n\nnot ok - 1 total, 1 direct, 0 transitive defects"
     ergebnis = pruefung.pruefe_projekt(projekt, falsches_oft(aspec(("a", "1")), klartext, 2))
@@ -79,13 +79,13 @@ def test_luecke_laesst_pruefung_scheitern(projekt):
     assert "req~a~1 (-impl)" in ergebnis.oft_bericht
 
 
-# [utest~test_ohne_ergebnis_von_oft_bricht_ab~1->req~luecke-bricht-ab~2]
+# [utest~test_ohne_ergebnis_von_oft_bricht_ab~1->req~KET-0006~2]
 def test_ohne_ergebnis_von_oft_bricht_ab(projekt):
     with pytest.raises(oft.OftFehler, match="kein Ergebnis"):
         pruefung.pruefe_projekt(projekt, falsches_oft(aspec(("a", "1")), "", 1))
 
 
-# [utest~test_ok_mit_fehlercode_gilt_nicht_als_ok~1->req~luecke-bricht-ab~2]
+# [utest~test_ok_mit_fehlercode_gilt_nicht_als_ok~1->req~KET-0006~2]
 def test_ok_mit_fehlercode_gilt_nicht_als_ok():
     ok, _ = pruefung.bewerte_trace(lauf("ok - 2 total", 1))
     assert not ok
@@ -154,7 +154,7 @@ def test_weiterer_mangel_neben_ausnahme_ist_nicht_ok():
     assert not ok
 
 
-# [utest~test_begruendete_abweichung_ohne_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_begruendete_abweichung_ohne_befund~1->req~KET-0006~2]
 def test_begruendete_abweichung_ohne_befund(tmp_path):
     projekt = projekt_mit(tmp_path, stufen_spec(block("iphone", "SHOULD")), {"nachweise/an-01.toml": BEGRUENDUNG_TOML})
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
@@ -162,14 +162,14 @@ def test_begruendete_abweichung_ohne_befund(tmp_path):
     assert ergebnis.ausnahmen == [("req~iphone~1", "begründet nicht umgesetzt")]
 
 
-# [utest~test_offene_sollte_anforderung_ist_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_offene_sollte_anforderung_ist_befund~1->req~KET-0006~2]
 def test_offene_sollte_anforderung_ist_befund(tmp_path):
     projekt = projekt_mit(tmp_path, stufen_spec(block("iphone", "SHOULD")))
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert not ergebnis.ok and ergebnis.ausnahmen == []
 
 
-# [utest~test_optionale_anforderung_ohne_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_optionale_anforderung_ohne_befund~1->req~KET-0006~2]
 def test_optionale_anforderung_ohne_befund(tmp_path):
     spec = stufen_spec(block("fahrenheit", "MAY"), block("alarm", "MUST", "impl"))
     projekt = projekt_mit(tmp_path, spec, {"src/a.py": f"# {verweis('impl->req~alarm~1')}\n"})
@@ -178,7 +178,7 @@ def test_optionale_anforderung_ohne_befund(tmp_path):
     assert ergebnis.ausnahmen == [("req~fahrenheit~1", "optional")]
 
 
-# [utest~test_optionale_anforderung_mit_veraltetem_verweis_ist_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_optionale_anforderung_mit_veraltetem_verweis_ist_befund~1->req~KET-0006~2]
 def test_optionale_anforderung_mit_veraltetem_verweis_ist_befund(tmp_path):
     spec = stufen_spec(block("fahrenheit", "MAY", revision=2))
     projekt = projekt_mit(tmp_path, spec, {"src/a.py": f"# {verweis('impl->req~fahrenheit~1')}\n"})
@@ -186,14 +186,14 @@ def test_optionale_anforderung_mit_veraltetem_verweis_ist_befund(tmp_path):
     assert not ergebnis.ok and ergebnis.ausnahmen == []
 
 
-# [utest~test_ausnahme_neben_echter_luecke_ist_befund~1->req~luecke-bricht-ab~2]
+# [utest~test_ausnahme_neben_echter_luecke_ist_befund~1->req~KET-0006~2]
 def test_ausnahme_neben_echter_luecke_ist_befund(tmp_path):
     projekt = projekt_mit(tmp_path, stufen_spec(block("fahrenheit", "MAY"), block("alarm", "MUST", "impl")))
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert not ergebnis.ok and "req~alarm~1" in ergebnis.oft_bericht
 
 
-# [utest~test_verweise_aus_assembler_mit_pfad_und_zeile~1->req~weitere-dateitypen~1]
+# [utest~test_verweise_aus_assembler_mit_pfad_und_zeile~1->req~KET-0009~1]
 def test_verweise_aus_assembler_mit_pfad_und_zeile(tmp_path):
     datei = tmp_path / "firmware" / "start.s"
     datei.parent.mkdir()
@@ -213,7 +213,7 @@ def test_alle_vorgegebenen_dateitypen_werden_gelesen(tmp_path):
     assert len(pruefung.weitere_verweise(tmp_path, ["src"])) == len(namen) == 12
 
 
-# [utest~test_vom_projekt_ergaenzte_endung~1->req~weitere-dateitypen~1]
+# [utest~test_vom_projekt_ergaenzte_endung~1->req~KET-0009~1]
 def test_vom_projekt_ergaenzte_endung(tmp_path):
     (tmp_path / "hw").mkdir()
     (tmp_path / "hw" / "regs.vhi").write_text(f"-- {verweis('impl->req~reg~1')}\n", encoding="utf-8")
@@ -224,7 +224,7 @@ def test_vom_projekt_ergaenzte_endung(tmp_path):
     assert [z.rsplit("->", 1)[1] for z in zeilen] == ["req~doku~1]", "req~reg~1]"]
 
 
-# [utest~test_dokumentation_bleibt_aussen_vor~1->req~weitere-dateitypen~1]
+# [utest~test_dokumentation_bleibt_aussen_vor~1->req~KET-0009~1]
 def test_dokumentation_bleibt_aussen_vor(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "anleitung.md").write_text(f"Beispiel: `{verweis('impl->req~x~1')}`\n", encoding="utf-8")
@@ -234,7 +234,7 @@ def test_dokumentation_bleibt_aussen_vor(tmp_path):
     assert pruefung.weitere_verweise(tmp_path, ["docs"]) == []
 
 
-# [itest~test_assembler_belegt_umsetzung_mit_echtem_openfasttrace~1->req~weitere-dateitypen~1]
+# [itest~test_assembler_belegt_umsetzung_mit_echtem_openfasttrace~1->req~KET-0009~1]
 def test_assembler_belegt_umsetzung_mit_echtem_openfasttrace(tmp_path):
     spec = stufen_spec(block("start", "MUST", "impl"))
     projekt = projekt_mit(tmp_path, spec, {"src/firmware/start.s": "\n" * 11 + f"; {verweis('impl->req~start~1')}\n"})

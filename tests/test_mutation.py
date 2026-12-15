@@ -50,7 +50,7 @@ def lies(wurzel: Path, bericht: dict) -> mutation.Bericht:
 # --- Berichte im offenen Format --------------------------------------------------------------------------------
 
 
-# [utest~test_bericht_von_stryker~1->req~mutation-bericht~1]
+# [utest~test_bericht_von_stryker~1->req~MUT-0001~1]
 def test_bericht_von_stryker(tmp_path):
     bericht = stryker()
     projekt_mit_quellen(tmp_path, bericht)
@@ -64,7 +64,7 @@ def test_bericht_von_stryker(tmp_path):
     assert ("klima.test.js", "alarm > meldet bei 30 Grad") in {t for m in getoetet for t in m.erreicht_von}
 
 
-# [utest~test_bericht_von_mull~1->req~mutation-bericht~1, req~mutation-pfade~1]
+# [utest~test_bericht_von_mull~1->req~MUT-0001~1, req~MUT-0004~1]
 def test_bericht_von_mull(tmp_path):
     bericht = json.loads((DATEN / "mull-0.39.1.json").read_text(encoding="utf-8"))
     projekt_mit_quellen(tmp_path, bericht)
@@ -80,7 +80,7 @@ def test_bericht_von_mull(tmp_path):
     assert all(m.erkannt_von is None and m.erreicht_von is None for m in b.mutanten)
 
 
-# [utest~test_unvollstaendiger_bericht~1->req~mutation-bericht-abgelehnt~1]
+# [utest~test_unvollstaendiger_bericht~1->req~MUT-0002~1]
 def test_unvollstaendiger_bericht(tmp_path):
     bericht = stryker()
     projekt_mit_quellen(tmp_path, bericht)
@@ -89,7 +89,7 @@ def test_unvollstaendiger_bericht(tmp_path):
         lies(tmp_path, bericht)
 
 
-# [utest~test_andere_hauptversion~1->req~mutation-bericht-abgelehnt~1]
+# [utest~test_andere_hauptversion~1->req~MUT-0002~1]
 def test_andere_hauptversion(tmp_path):
     bericht = stryker()
     bericht["schemaVersion"] = "2.0"
@@ -97,7 +97,7 @@ def test_andere_hauptversion(tmp_path):
         lies(tmp_path, bericht)
 
 
-# [utest~test_ort_oder_status_fehlt~1->req~mutation-bericht-abgelehnt~1]
+# [utest~test_ort_oder_status_fehlt~1->req~MUT-0002~1]
 @pytest.mark.parametrize("feld", ["location", "status"])
 def test_ort_oder_status_fehlt(tmp_path, feld):
     bericht = stryker()
@@ -107,7 +107,7 @@ def test_ort_oder_status_fehlt(tmp_path, feld):
         lies(tmp_path, bericht)
 
 
-# [utest~test_unlesbarer_bericht~1->req~mutation-bericht-abgelehnt~1]
+# [utest~test_unlesbarer_bericht~1->req~MUT-0002~1]
 def test_unlesbarer_bericht(tmp_path):
     datei = tmp_path / "kaputt.json"
     datei.write_text("{", encoding="utf-8")
@@ -115,7 +115,7 @@ def test_unlesbarer_bericht(tmp_path):
         mutation.lies_bericht(datei, mutation.Dateien(tmp_path))
 
 
-# [utest~test_mehrdeutiger_pfad~1->req~mutation-pfade~1]
+# [utest~test_mehrdeutiger_pfad~1->req~MUT-0004~1]
 def test_mehrdeutiger_pfad(tmp_path):
     for ordner in ("a", "b"):
         (tmp_path / ordner).mkdir()
@@ -124,13 +124,13 @@ def test_mehrdeutiger_pfad(tmp_path):
         mutation.ordne_pfad("/work/regler.c", mutation.Dateien(tmp_path))
 
 
-# [utest~test_pfad_ohne_passende_datei~1->req~mutation-pfade~1]
+# [utest~test_pfad_ohne_passende_datei~1->req~MUT-0004~1]
 def test_pfad_ohne_passende_datei(tmp_path):
     with pytest.raises(mutation.MutationFehler, match="passt zu keiner Datei"):
         mutation.ordne_pfad("/work/fehlt.c", mutation.Dateien(tmp_path))
 
 
-# [utest~test_pfad_im_projekt_und_arbeitskopien~1->req~mutation-pfade~1]
+# [utest~test_pfad_im_projekt_und_arbeitskopien~1->req~MUT-0004~1]
 def test_pfad_im_projekt_und_arbeitskopien(tmp_path):
     for pfad in ("src/regler.c", ".stryker-tmp/sandbox-1/src/regler.c", "mutants/src/regler.c"):
         (tmp_path / pfad).parent.mkdir(parents=True, exist_ok=True)
@@ -140,7 +140,7 @@ def test_pfad_im_projekt_und_arbeitskopien(tmp_path):
     assert mutation.ordne_pfad("/ci/build/src/regler.c", dateien) == "src/regler.c", "Arbeitskopien zählen nicht"
 
 
-# [utest~test_datei_nach_dem_lauf_geaendert~1->req~mutation-stand~1]
+# [utest~test_datei_nach_dem_lauf_geaendert~1->req~MUT-0005~1]
 def test_datei_nach_dem_lauf_geaendert(tmp_path):
     bericht = stryker()
     projekt_mit_quellen(tmp_path, bericht)
@@ -149,7 +149,7 @@ def test_datei_nach_dem_lauf_geaendert(tmp_path):
     assert b.verworfen == ["src/klima.js"] and not b.mutanten and not b.untersucht
 
 
-# [utest~test_nur_andere_zeilenenden~1->req~mutation-stand~1]
+# [utest~test_nur_andere_zeilenenden~1->req~MUT-0005~1]
 def test_nur_andere_zeilenenden(tmp_path):
     bericht = stryker()
     projekt_mit_quellen(tmp_path, bericht)
@@ -167,7 +167,7 @@ def mutmut_projekt(wurzel: Path) -> Path:
     return wurzel / "mutants"
 
 
-# [utest~test_mutmut_ergebnisse_eines_laufs~1->req~mutation-mutmut~1]
+# [utest~test_mutmut_ergebnisse_eines_laufs~1->req~MUT-0003~1]
 def test_mutmut_ergebnisse_eines_laufs(tmp_path):
     b = mutation.lies_mutmut(mutmut_projekt(tmp_path), tmp_path)
     assert b.werkzeug == "mutmut" and not b.testgenau and b.untersucht == {"src/temperaturlogger.py"}
@@ -178,7 +178,7 @@ def test_mutmut_ergebnisse_eines_laufs(tmp_path):
     assert sum(m.status == mutation.SURVIVED for m in b.mutanten) == 2
 
 
-# [utest~test_mutmut_fremder_aufbau~1->req~mutation-mutmut~1]
+# [utest~test_mutmut_fremder_aufbau~1->req~MUT-0003~1]
 def test_mutmut_fremder_aufbau(tmp_path):
     ordner = mutmut_projekt(tmp_path)
     meta = ordner / "src" / "temperaturlogger.py.meta"
@@ -189,14 +189,14 @@ def test_mutmut_fremder_aufbau(tmp_path):
         mutation.lies_mutmut(ordner, tmp_path)
 
 
-# [utest~test_mutmut_ohne_ergebnisse~1->req~mutation-mutmut~1]
+# [utest~test_mutmut_ohne_ergebnisse~1->req~MUT-0003~1]
 def test_mutmut_ohne_ergebnisse(tmp_path):
     (tmp_path / "mutants").mkdir()
     with pytest.raises(mutation.MutationFehler, match="keine Ergebnisse gefunden.*mutmut 3.10"):
         mutation.lies_mutmut(tmp_path / "mutants", tmp_path)
 
 
-# [utest~test_mutmut_nicht_geprueft~1->req~mutation-bericht-abgelehnt~1]
+# [utest~test_mutmut_nicht_geprueft~1->req~MUT-0002~1]
 def test_mutmut_nicht_geprueft(tmp_path):
     ordner = mutmut_projekt(tmp_path)
     meta = ordner / "src" / "temperaturlogger.py.meta"
@@ -225,14 +225,14 @@ def danach():
 '''
 
 
-# [utest~test_umfang_python_funktion_mit_dekorator~1->req~mutation-umfang~1]
+# [utest~test_umfang_python_funktion_mit_dekorator~1->req~MUT-0006~1]
 def test_umfang_python_funktion_mit_dekorator():
     assert mutation.umfang(PYTHON, ".py", 3) == (4, 9)
     assert mutation.umfang(PYTHON, ".py", 8) == (8, 9), "Methode in der Klasse"
     assert mutation.umfang(PYTHON, ".py", 9) == (9, 9), "Verweis am Zeilenende: die Anweisung dieser Zeile"
 
 
-# [utest~test_umfang_anderer_dateityp~1->req~mutation-umfang~1]
+# [utest~test_umfang_anderer_dateityp~1->req~MUT-0006~1]
 def test_umfang_anderer_dateityp():
     assert mutation.umfang("start:\n    mov r0, #1\n", ".s", 1) is None
     assert mutation.umfang("def kaputt(:\n", ".py", 1) is None
@@ -251,7 +251,7 @@ int danach(void);
 """
 
 
-# [utest~test_umfang_c_funktion~1->req~mutation-umfang-klammern~1]
+# [utest~test_umfang_c_funktion~1->req~MUT-0007~1]
 def test_umfang_c_funktion():
     assert mutation.umfang(C, ".c", 1) == (2, 8)
     assert mutation.umfang(C, ".c", 9) == (10, 10), "Deklaration ohne Block bis zum Semikolon"
@@ -274,7 +274,7 @@ function f(x: { a: number }): number {
 """
 
 
-# [utest~test_umfang_pfeilfunktion_ohne_block~1->req~mutation-umfang-klammern~1]
+# [utest~test_umfang_pfeilfunktion_ohne_block~1->req~MUT-0007~1]
 def test_umfang_pfeilfunktion_ohne_block():
     assert mutation.umfang(JS, ".js", 1) == (2, 2)
     assert mutation.umfang(JS, ".js", 3) == (4, 6), "Testaufruf ohne Semikolon endet mit der Zeile auf )"
@@ -312,7 +312,7 @@ def auswertung(wurzel: Path, elemente, berichte) -> dict[str, mutation.Auswertun
     return {a.kennung: a for a in mutation.werte_aus(berichte, mutation.stellen(elemente, wurzel), quellen)}
 
 
-# [utest~test_erkannt_nur_von_fremden_tests~1->req~mutation-zaehlung~1, req~mutation-zuordnung~1]
+# [utest~test_erkannt_nur_von_fremden_tests~1->req~MUT-0008~1, req~MUT-0009~1]
 def test_erkannt_nur_von_fremden_tests(tmp_path):
     elemente, b = klima_projekt(tmp_path, stryker())
     a = auswertung(tmp_path, elemente, [b])["req~alarm~1"]
@@ -325,7 +325,7 @@ def test_erkannt_nur_von_fremden_tests(tmp_path):
     ]
 
 
-# [utest~test_tests_der_anforderung_erkennen~1->req~mutation-zaehlung~1]
+# [utest~test_tests_der_anforderung_erkennen~1->req~MUT-0008~1]
 def test_tests_der_anforderung_erkennen(tmp_path):
     elemente, b = klima_projekt(tmp_path, stryker())
     elemente[0] = element(
@@ -343,7 +343,7 @@ def test_tests_der_anforderung_erkennen(tmp_path):
     assert (frost.gueltig, frost.erkannt) == (8, 0) and {n["grund"] for n in frost.nicht_erkannt} == {mutation.UNERREICHT}
 
 
-# [utest~test_bericht_ohne_vollstaendige_testangaben~1->req~mutation-zuordnung~1]
+# [utest~test_bericht_ohne_vollstaendige_testangaben~1->req~MUT-0009~1]
 def test_bericht_ohne_vollstaendige_testangaben(tmp_path):
     bericht = stryker()
     bericht["config"]["disableBail"] = False
@@ -354,7 +354,7 @@ def test_bericht_ohne_vollstaendige_testangaben(tmp_path):
     assert (a.gueltig, a.erkannt) == (5, 4), "jeder erkannte Mutant zählt, auch der von „schweigt bei 20 Grad“"
 
 
-# [utest~test_wechselnde_testnummern~1->req~mutation-zuordnung~1]
+# [utest~test_wechselnde_testnummern~1->req~MUT-0009~1]
 def test_wechselnde_testnummern(tmp_path):
     eins, zwei = stryker(), stryker("stryker-10.1.1-zwei-testdateien.json")
     ids = {name: [t["id"] for t in b["testFiles"]["test/klima.test.js"]["tests"] if t["name"] == "alarm > meldet bei 30 Grad"]
@@ -366,7 +366,7 @@ def test_wechselnde_testnummern(tmp_path):
     assert ("klima.test.js", "alarm > meldet bei 30 Grad") in erkannt(b1) & erkannt(b2)
 
 
-# [utest~test_ungueltiger_mutant~1->req~mutation-zaehlung~1]
+# [utest~test_ungueltiger_mutant~1->req~MUT-0008~1]
 def test_ungueltiger_mutant(tmp_path):
     bericht = stryker()
     for m in bericht["files"]["src/klima.js"]["mutants"]:
@@ -377,7 +377,7 @@ def test_ungueltiger_mutant(tmp_path):
     assert (a.gueltig, a.erkannt, a.nicht_erkannt, a.ohne_mutanten) == (0, 0, [], [])
 
 
-# [utest~test_timeout_gilt_als_erkannt~1->req~mutation-zaehlung~1]
+# [utest~test_timeout_gilt_als_erkannt~1->req~MUT-0008~1]
 def test_timeout_gilt_als_erkannt():
     eigen, fremd = ("a.test.js", "eigen"), ("a.test.js", "fremd")
     m = mutation.Mutant("a.js", 1, "x", mutation.TIMEOUT, erkannt_von=(), erreicht_von=(eigen,))
@@ -386,7 +386,7 @@ def test_timeout_gilt_als_erkannt():
     assert mutation.bewerte_mutant(m, None) is None
 
 
-# [utest~test_funktion_ohne_mutierbaren_ausdruck~1->req~mutation-ohne-mutanten~1]
+# [utest~test_funktion_ohne_mutierbaren_ausdruck~1->req~MUT-0014~1]
 def test_funktion_ohne_mutierbaren_ausdruck(tmp_path):
     ordner = mutmut_projekt(tmp_path)
     b = mutation.lies_mutmut(ordner, tmp_path)
@@ -409,7 +409,7 @@ def git_stub(args):
     return subprocess.CompletedProcess(args, 0, {"rev-parse": "abc123\n", "status": "", "describe": ""}[args[0]], "")
 
 
-# [utest~test_vermerk_nach_einem_lauf~1->req~mutation-vermerk~1]
+# [utest~test_vermerk_nach_einem_lauf~1->req~MUT-0010~1]
 def test_vermerk_nach_einem_lauf(tmp_path):
     elemente, b = klima_projekt(tmp_path, stryker())
     auswertungen = mutation.werte_aus([b], mutation.stellen(elemente, tmp_path), mutation.Quelltexte(tmp_path))
@@ -427,7 +427,7 @@ def test_vermerk_nach_einem_lauf(tmp_path):
     assert [p[:2] for p in alarm["pruefsummen"]] == [["impl", "src/klima.js"], ["utest", "test/klima.test.js"]]
 
 
-# [utest~test_lange_zeile~1->req~mutation-kein-code~1]
+# [utest~test_lange_zeile~1->req~MUT-0011~1]
 def test_lange_zeile(tmp_path):
     bericht = stryker()
     lang = "x" * 200
@@ -456,7 +456,7 @@ def klima_vermerk(wurzel: Path) -> tuple[list[oft.Element], dict]:
     return elemente, mutation.vermerk(auswertungen, [b.werkzeug], "abc", "2026-12-07T02:00:00+01:00", "1.2.0")
 
 
-# [utest~test_ueberlebender_mutant_in_der_matrix~1->req~mutation-in-matrix~2]
+# [utest~test_ueberlebender_mutant_in_der_matrix~1->req~MUT-0012~2]
 def test_ueberlebender_mutant_in_der_matrix(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     text = matrixtext(tmp_path, daten, elemente, "req~alarm~1")
@@ -469,7 +469,7 @@ def _nicht_erkannt(zeile: int, grund: str) -> dict:
     return {"datei": "src/klima.js", "zeile": zeile, "beschreibung": f"m{zeile}", "grund": grund}
 
 
-# [utest~test_viele_nicht_erkannte_mutanten~1->req~mutation-in-matrix~2]
+# [utest~test_viele_nicht_erkannte_mutanten~1->req~MUT-0012~2]
 def test_viele_nicht_erkannte_mutanten(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     viele = [_nicht_erkannt(z, mutation.UNERREICHT) for z in (300, 9, 40)]
@@ -497,7 +497,7 @@ def test_genau_fuenf_ohne_hinweis_auf_weitere(tmp_path):
     assert text.count("nicht erkannt: ") == 5 and "weitere" not in text
 
 
-# [utest~test_anforderung_ohne_untersuchung~1->req~mutation-in-matrix~2, req~mutation-umfang~1]
+# [utest~test_anforderung_ohne_untersuchung~1->req~MUT-0012~2, req~MUT-0006~1]
 def test_anforderung_ohne_untersuchung(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     (tmp_path / "src/start.s").write_text("start:\n  nop\n", encoding="utf-8")
@@ -514,7 +514,7 @@ def test_anforderung_ohne_untersuchung(tmp_path):
     assert matrixtext(tmp_path, daten, elemente, "req~ohne~1") == "", "ohne Code keine Angabe"
 
 
-# [utest~test_veralteter_vermerk~1->req~mutation-veraltet~1]
+# [utest~test_veralteter_vermerk~1->req~MUT-0013~1]
 @pytest.mark.parametrize(
     "aenderung, veraltet",
     [
@@ -530,7 +530,7 @@ def test_veralteter_vermerk(tmp_path, aenderung, veraltet):
     assert matrixtext(tmp_path, daten, elemente, "req~alarm~1").startswith("veraltet") == veraltet
 
 
-# [utest~test_test_geaendert~1->req~mutation-veraltet~1]
+# [utest~test_test_geaendert~1->req~MUT-0013~1]
 def test_test_geaendert(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     datei = tmp_path / "test/klima.test.js"
@@ -539,7 +539,7 @@ def test_test_geaendert(tmp_path):
     assert matrixtext(tmp_path, daten, elemente, "req~alarm~1").startswith("veraltet")
 
 
-# [utest~test_funktion_verschoben~1->req~mutation-veraltet~1]
+# [utest~test_funktion_verschoben~1->req~MUT-0013~1]
 def test_funktion_verschoben(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     datei = tmp_path / "src/klima.js"
@@ -549,7 +549,7 @@ def test_funktion_verschoben(tmp_path):
     assert matrixtext(tmp_path, daten, elemente, "req~alarm~1").startswith("3 von 5 erkannt")
 
 
-# [utest~test_neue_revision~1->req~mutation-veraltet~1]
+# [utest~test_neue_revision~1->req~MUT-0013~1]
 def test_neue_revision(tmp_path):
     elemente, daten = klima_vermerk(tmp_path)
     elemente[0] = element("req~alarm~2", abdeckungen=[abdeckung("impl", "alarm-1")])
@@ -559,7 +559,7 @@ def test_neue_revision(tmp_path):
 # --- Arbeitskopien -----------------------------------------------------------------------------------------------
 
 
-# [utest~test_liegengebliebene_arbeitskopie~1->req~arbeitskopien-ausgenommen~1]
+# [utest~test_liegengebliebene_arbeitskopie~1->req~MAT-0014~1]
 def test_liegengebliebene_arbeitskopie(tmp_path):
     datei = tmp_path / "junit.xml"
     datei.write_text(
@@ -581,7 +581,7 @@ def test_liegengebliebene_arbeitskopie(tmp_path):
 # --- Zusammenspiel mit OpenFastTrace und Matrix -----------------------------------------------------------------
 
 
-# [utest~test_befehl_mutation_und_matrix~1->req~mutation-vermerk~1, req~mutation-in-matrix~2, req~mutation-bericht~1]
+# [utest~test_befehl_mutation_und_matrix~1->req~MUT-0010~1, req~MUT-0012~2, req~MUT-0001~1]
 def test_befehl_mutation_und_matrix(tmp_path):
     """mutmut-Ergebnis, echtes OpenFastTrace: Vermerk schreiben, Matrix zeigt ihn, Ergebnis bleibt."""
     mutmut_projekt(tmp_path)
@@ -608,7 +608,7 @@ def test_befehl_mutation_und_matrix(tmp_path):
     assert zeile.ergebnis == "erfüllt" and zeile.mutation.startswith("1 von 1 erkannt (gesamte Testsuite, Lauf vom ")
 
 
-# [utest~test_ohne_vermerkdatei~1->req~mutation-in-matrix~2]
+# [utest~test_ohne_vermerkdatei~1->req~MUT-0012~2]
 def test_ohne_vermerkdatei(tmp_path):
     def oft_lauf(args):
         return subprocess.CompletedProcess(args, 0, "<specdocument/>", "")
@@ -619,7 +619,7 @@ def test_ohne_vermerkdatei(tmp_path):
     assert all(z.mutation == "" for z in m.zeilen)
 
 
-# [utest~test_ueberlebende_aendern_den_rueckgabewert_nicht~1->req~mutation-vermerk~1]
+# [utest~test_ueberlebende_aendern_den_rueckgabewert_nicht~1->req~MUT-0010~1]
 def test_ueberlebende_aendern_den_rueckgabewert_nicht(tmp_path, monkeypatch, capsys):
     from nachweis import __main__ as befehl
 
@@ -654,7 +654,7 @@ def test_ausgabe_des_befehls_gekuerzt(tmp_path, monkeypatch, capsys):
     assert "    … und 2 weitere nicht erkannt, vollständig in nachweise/mutation.json" in ausgabe
 
 
-# [utest~test_ohne_ergebnisse_ist_eingabefehler~1->req~mutation-bericht-abgelehnt~1]
+# [utest~test_ohne_ergebnisse_ist_eingabefehler~1->req~MUT-0002~1]
 def test_ohne_ergebnisse_ist_eingabefehler(tmp_path, capsys):
     from nachweis import __main__ as befehl
 

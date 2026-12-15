@@ -10,7 +10,7 @@ zeigt ihn als Hinweis, solange er zum Stand passt; das Ergebnis einer Anforderun
 ## Requirements
 
 ### Requirement: Mutationsberichte im offenen Format lesen
-`req~mutation-bericht~1`
+`req~MUT-0001~1`
 
 Verbindlichkeit: MUST
 
@@ -27,7 +27,7 @@ Needs: impl, utest
 - **THEN** liest der Befehl je Mutant Datei, Ort, Art der Änderung und Status
 
 ### Requirement: Unbrauchbarer Bericht wird abgelehnt
-`req~mutation-bericht-abgelehnt~1`
+`req~MUT-0002~1`
 
 Verbindlichkeit: MUST
 
@@ -44,7 +44,7 @@ Needs: impl, utest
 - **THEN** lehnt der Befehl ihn ab und nennt die unterstützte Hauptversion 1
 
 ### Requirement: Ergebnisse von mutmut lesen
-`req~mutation-mutmut~1`
+`req~MUT-0003~1`
 
 Verbindlichkeit: MUST
 
@@ -61,7 +61,7 @@ Needs: impl, utest
 - **THEN** endet der Befehl mit einem Rückgabewert ungleich 0, und die Meldung nennt mutmut 3.10
 
 ### Requirement: Pfade aus anderen Umgebungen
-`req~mutation-pfade~1`
+`req~MUT-0004~1`
 
 Verbindlichkeit: MUST
 
@@ -78,7 +78,7 @@ Needs: impl, utest
 - **THEN** lehnt der Befehl den Bericht ab und nennt beide Kandidaten
 
 ### Requirement: Bericht passt zum Stand
-`req~mutation-stand~1`
+`req~MUT-0005~1`
 
 Verbindlichkeit: MUST
 
@@ -95,7 +95,7 @@ Needs: impl, utest
 - **THEN** zählen die Mutanten der Datei
 
 ### Requirement: Umfang einer Stelle im Code
-`req~mutation-umfang~1`
+`req~MUT-0006~1`
 
 Verbindlichkeit: MUST
 
@@ -112,7 +112,7 @@ Needs: impl, utest
 - **THEN** ist sein Umfang nicht bestimmt, und die Matrix nennt das bei der Anforderung
 
 ### Requirement: Umfang in Sprachen mit geschweiften Klammern
-`req~mutation-umfang-klammern~1`
+`req~MUT-0007~1`
 
 Verbindlichkeit: MUST
 
@@ -129,7 +129,7 @@ Needs: impl, utest
 - **THEN** umfasst der Umfang genau diese Anweisung
 
 ### Requirement: Zählung je Anforderung
-`req~mutation-zaehlung~1`
+`req~MUT-0008~1`
 
 Verbindlichkeit: MUST
 
@@ -146,7 +146,7 @@ Needs: impl, utest
 - **THEN** zählt er weder als erkannt noch als nicht erkannt
 
 ### Requirement: Tests der Anforderung im Bericht
-`req~mutation-zuordnung~1`
+`req~MUT-0009~1`
 
 Verbindlichkeit: MUST
 
@@ -163,7 +163,7 @@ Needs: impl, utest
 - **THEN** ordnet der Befehl ihn in beiden über Testdatei und Testname derselben Anforderung zu
 
 ### Requirement: Vermerk des Laufs
-`req~mutation-vermerk~1`
+`req~MUT-0010~1`
 
 Verbindlichkeit: MUST
 
@@ -180,7 +180,7 @@ Needs: impl, utest
 - **THEN** endet der Befehl mit 0
 
 ### Requirement: Vermerk ohne mutierten Code
-`req~mutation-kein-code~1`
+`req~MUT-0011~1`
 
 Verbindlichkeit: MUST
 
@@ -193,7 +193,7 @@ Needs: impl, utest
 - **THEN** enthält der Vermerk zu ihm Datei, Zeile, Grund und eine auf 120 Zeichen gekürzte Beschreibung
 
 ### Requirement: Vermerk als Hinweis in der Matrix
-`req~mutation-in-matrix~2`
+`req~MUT-0012~2`
 
 Verbindlichkeit: MUST
 
@@ -218,7 +218,7 @@ Needs: impl, utest
 - **THEN** bleibt die Spalte Mutation bei allen Anforderungen leer
 
 ### Requirement: Veralteter Vermerk
-`req~mutation-veraltet~1`
+`req~MUT-0013~1`
 
 Verbindlichkeit: MUST
 
@@ -239,7 +239,7 @@ Needs: impl, utest
 - **THEN** gilt der Vermerk weiter
 
 ### Requirement: Stellen ohne Mutanten
-`req~mutation-ohne-mutanten~1`
+`req~MUT-0014~1`
 
 Verbindlichkeit: MUST
 

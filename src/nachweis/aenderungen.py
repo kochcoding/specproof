@@ -45,8 +45,8 @@ def _inhalt(a: kennungen.Anforderung) -> str:
     return " ".join(f"{a.titel}\n{a.text}".split())
 
 
-# [impl->req~aenderungen-zwischen-staenden~1]
-# [impl->req~revision-ohne-sprung~1]
+# [impl->req~ABN-0003~1]
+# [impl->req~ABN-0004~1]
 def vergleiche(
     alt: list[kennungen.Anforderung], neu: list[kennungen.Anforderung], von: str, bis: str
 ) -> Aenderungen:

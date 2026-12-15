@@ -44,7 +44,7 @@ def vorlage(name: str) -> str:
     return (resources.files("nachweis") / "vorlagen" / f"{name}.vorlage").read_text(encoding="utf-8")
 
 
-# [impl->req~vorlagen-frei~1]
+# [impl->req~EIN-0013~1]
 def konventionen() -> str:
     """Konventionen mit Versionsangabe; Verweise in dieses Repository zeigen auf die passende Version."""
     text = RELATIVER_LINK.sub(lambda m: f"]({REPOSITORY}/blob/v{__version__}/{m.group(1)})", vorlage("konventionen.md"))
@@ -56,8 +56,8 @@ def konventionen() -> str:
     return kopf + text
 
 
-# [impl->req~ki-anweisungen~1]
-# [impl->req~vorlagen-frei~1]
+# [impl->req~EIN-0009~1]
+# [impl->req~EIN-0013~1]
 def agents_abschnitt() -> str:
     """Der Abschnitt zu nachweis in AGENTS.md, mit Marken; nur der Text dazwischen gehört dem Werkzeug."""
     anfang = (
@@ -67,9 +67,9 @@ def agents_abschnitt() -> str:
     return anfang + vorlage("agents-abschnitt.md") + ENDE + "\n"
 
 
-# [impl->req~ki-skill-vollstaendig~1]
-# [impl->req~ki-pruefzeugnis-sichten~1]
-# [impl->req~vorlagen-frei~1]
+# [impl->req~EIN-0010~1]
+# [impl->req~EIN-0015~1]
+# [impl->req~EIN-0013~1]
 def skill() -> str:
     return vorlage("skill.md").replace("{{VERSION}}", __version__).replace("{{OPENSPEC}}", OPENSPEC_VERSION)
 
@@ -120,8 +120,8 @@ def _schreibe(datei: Path, text: str) -> None:
         f.write(text)
 
 
-# [impl->req~ki-anweisungen~1]
-# [impl->req~ki-anweisungen-aktuell~1]
+# [impl->req~EIN-0009~1]
+# [impl->req~EIN-0011~1]
 def _agents(wurzel: Path, ergebnis: Ergebnis) -> None:
     datei = wurzel / AGENTS
     if not datei.exists():
@@ -150,7 +150,7 @@ def _agents(wurzel: Path, ergebnis: Ergebnis) -> None:
         )
 
 
-# [impl->req~ki-anweisungen~1]
+# [impl->req~EIN-0009~1]
 def _claude(wurzel: Path, ergebnis: Ergebnis) -> None:
     datei = wurzel / CLAUDE
     if not datei.exists():
@@ -165,8 +165,8 @@ def _claude(wurzel: Path, ergebnis: Ergebnis) -> None:
         )
 
 
-# [impl->req~ki-anweisungen~1]
-# [impl->req~ki-anweisungen-aktuell~1]
+# [impl->req~EIN-0009~1]
+# [impl->req~EIN-0011~1]
 def _skills(wurzel: Path, ergebnis: Ergebnis) -> None:
     for ort in SKILL_ORTE:
         datei = wurzel / ort
@@ -187,7 +187,7 @@ def _skills(wurzel: Path, ergebnis: Ergebnis) -> None:
             )
 
 
-# [impl->req~ki-anweisungen-aktuell~1]
+# [impl->req~EIN-0011~1]
 def veraltete_anweisungen(wurzel: Path) -> list[str]:
     """Hinweis für die Prüfung, wenn Skill oder Abschnitt von einer älteren Version stammen."""
     veraltet = []
@@ -213,7 +213,7 @@ def _openspec_regeln() -> str:
     return text[text.index("rules:"):].rstrip()
 
 
-# [impl->req~init-grundausstattung~4]
+# [impl->req~EIN-0005~4]
 def fehlende_zeilen(text: str, verlangt: list[str] | tuple[str, ...], einrueckung_zaehlt: bool = False) -> list[str]:
     """Die verlangten Zeilen, die in ``text`` nicht als eigene Zeile stehen, in der verlangten Reihenfolge.
     Zeilenende und Leerzeichen am Ende zählen nie, die Einrückung nur mit ``einrueckung_zaehlt`` – Git liest
@@ -227,7 +227,7 @@ def _regelzeilen() -> list[str]:
     return [zeile.strip() for zeile in _openspec_regeln().splitlines() if zeile.strip()]
 
 
-# [impl->req~init-grundausstattung~4]
+# [impl->req~EIN-0005~4]
 def lege_an(wurzel: Path, ohne_code: bool = False) -> Ergebnis:
     ergebnis = Ergebnis()
     dateien = {

@@ -62,8 +62,8 @@ class Teile:
     szenarien: tuple[Szenario, ...]
 
 
-# [impl->req~verbindlichkeit-feld~1]
-# [impl->req~sichtbarkeit-feld~1]
+# [impl->req~KET-0007~1]
+# [impl->req~KET-0008~1]
 def zerlege(text: str) -> Teile:
     verbindlichkeit: list[str] = []
     sichtbarkeit: list[str] = []
@@ -221,8 +221,8 @@ def sammle(spezifikationen: Path) -> list[Anforderung]:
     return anforderungen
 
 
-# [impl->req~verbindlichkeit-feld~1]
-# [impl->req~sichtbarkeit-feld~1]
+# [impl->req~KET-0007~1]
+# [impl->req~KET-0008~1]
 def pruefe_felder(a: Anforderung) -> list[Befund]:
     t = a.teile
     befunde: list[Befund] = []
@@ -249,9 +249,9 @@ def pruefe_felder(a: Anforderung) -> list[Befund]:
     return befunde
 
 
-# [impl->req~kennung-pflicht~1]
-# [impl->req~kennung-eindeutig~1]
-# [impl->req~needs-pflicht~1]
+# [impl->req~KET-0001~1]
+# [impl->req~KET-0002~1]
+# [impl->req~KET-0003~1]
 def pruefe(anforderungen: list[Anforderung]) -> list[Befund]:
     befunde: list[Befund] = []
     fundorte: dict[str, list[Anforderung]] = defaultdict(list)

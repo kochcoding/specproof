@@ -21,6 +21,20 @@ auftraggeber = "Muster GmbH"
 auftragnehmer = "Beispiel Entwicklung"
 freigaben = "freigaben"
 
+# Bereichskürzel: Jede Anforderung heißt <KÜRZEL>-<NNNN>, etwa req~SEC-0001~1 (docs/konventionen.md Abschnitt 2).
+# Die nächste freie Kennung nennt: python -m nachweis kennung SEC
+# Bereiche frei wählbar; ohne diesen Abschnitt gelten Kurznamen ohne Kürzel wie req~alarm~1.
+[kuerzel]
+FNC = "Funktion"
+PFM = "Leistung"
+INF = "Schnittstellen"
+SAF = "Safety"
+SEC = "Security"
+REL = "Zuverlässigkeit"
+USE = "Bedienbarkeit"
+MNT = "Wartbarkeit"
+REG = "Normen und Recht"
+
 [mutation]
 # Arbeitsordner von mutmut 3.10 nach `mutmut run`; der Vermerk wird eingecheckt
 mutmut = ["mutants"]

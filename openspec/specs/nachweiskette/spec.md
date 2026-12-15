@@ -9,7 +9,7 @@ jede Lücke in der Kette Anforderung → Umsetzung → Test den Lauf scheitern l
 ## Requirements
 
 ### Requirement: Jede Anforderung trägt genau eine Kennung
-`req~kennung-pflicht~1`
+`req~KET-0001~1`
 
 Verbindlichkeit: MUST
 
@@ -26,7 +26,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung einen Befund, der beide Kennungen nennt
 
 ### Requirement: Kennungen sind eindeutig
-`req~kennung-eindeutig~1`
+`req~KET-0002~1`
 
 Verbindlichkeit: MUST
 
@@ -39,7 +39,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung die Kennung mit allen Fundstellen
 
 ### Requirement: Jede Anforderung nennt ihre Nachweisarten
-`req~needs-pflicht~1`
+`req~KET-0003~1`
 
 Verbindlichkeit: MUST
 
@@ -52,7 +52,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung einen Befund
 
 ### Requirement: OpenFastTrace in fester Version und mit geprüfter Prüfsumme
-`req~oft-fest~1`
+`req~KET-0004~1`
 
 Verbindlichkeit: MUST
 
@@ -69,7 +69,7 @@ Needs: impl, utest
 - **THEN** wird das Programm entpackt und ausführbar abgelegt
 
 ### Requirement: OpenFastTrace liest alle Anforderungen
-`req~vollstaendig-gelesen~1`
+`req~KET-0005~1`
 
 Verbindlichkeit: MUST
 
@@ -86,7 +86,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung diese Kennung
 
 ### Requirement: Eine Lücke lässt die Prüfung scheitern
-`req~luecke-bricht-ab~2`
+`req~KET-0006~2`
 
 Verbindlichkeit: MUST
 
@@ -119,7 +119,7 @@ Needs: impl, utest
 - **THEN** endet die Prüfung mit einem Befund
 
 ### Requirement: Verbindlichkeit steht in einer eigenen Zeile
-`req~verbindlichkeit-feld~1`
+`req~KET-0007~1`
 
 Verbindlichkeit: MUST
 
@@ -148,7 +148,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung keinen Befund, und die Anforderung hat die Stufe `MUST`
 
 ### Requirement: Sichtbarkeit steht in einer eigenen Zeile
-`req~sichtbarkeit-feld~1`
+`req~KET-0008~1`
 
 Verbindlichkeit: MUST
 
@@ -165,7 +165,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung keinen Befund, und die Anforderung ist für den Kunden bestimmt
 
 ### Requirement: Verweise aus Dateien, die OpenFastTrace nicht liest
-`req~weitere-dateitypen~1`
+`req~KET-0009~1`
 
 Verbindlichkeit: MUST
 
@@ -186,7 +186,7 @@ Needs: impl, utest, itest
 - **THEN** zählt dieser Verweis nicht als Beleg
 
 ### Requirement: Legende der Bereichskürzel
-`req~kuerzel-legende~1`
+`req~KET-0010~1`
 
 Verbindlichkeit: MUST
 
@@ -211,7 +211,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung einen Befund
 
 ### Requirement: Kennungen folgen der Legende
-`req~kuerzel-format~1`
+`req~KET-0011~1`
 
 Verbindlichkeit: MUST
 
@@ -240,7 +240,7 @@ Needs: impl, utest
 - **THEN** meldet die Prüfung weder zum Kurznamen `alarm` noch zu `SEC-0001` einen Befund über das Format
 
 ### Requirement: Nächste freie Kennung
-`req~kuerzel-naechste~1`
+`req~KET-0012~1`
 
 Verbindlichkeit: MUST
 

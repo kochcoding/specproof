@@ -9,7 +9,7 @@ auch in der Prüfung als Beleg zählen.
 ## Requirements
 
 ### Requirement: Manuelle Nachweise zählen in der Prüfung
-`req~manuell-im-trace~2`
+`req~EIN-0001~2`
 
 Verbindlichkeit: MUST
 
@@ -34,7 +34,7 @@ Needs: impl, utest, itest
 - **THEN** erscheint er nicht unter den Belegen, die OpenFastTrace übergeben werden
 
 ### Requirement: Ein Ablauf für jede CI
-`req~ci-ablauf~2`
+`req~EIN-0002~2`
 
 Verbindlichkeit: MUST
 
@@ -55,7 +55,7 @@ Needs: impl, utest
 - **THEN** sind in dessen Umgebung `DO_NOT_TRACK=1` und `OPENSPEC_TELEMETRY=0` gesetzt
 
 ### Requirement: Flacher Klon wird abgelehnt
-`req~flacher-checkout~1`
+`req~EIN-0003~1`
 
 Verbindlichkeit: MUST
 
@@ -68,7 +68,7 @@ Needs: impl, utest
 - **THEN** bricht der Befehl ab, bevor er etwas prüft, und die Meldung nennt `fetch-depth: 0`
 
 ### Requirement: GitHub-Baustein in fester Version
-`req~ci-baustein~1`
+`req~EIN-0004~1`
 
 Verbindlichkeit: MUST
 
@@ -85,7 +85,7 @@ Needs: impl, utest
 - **THEN** liegen die Dokumente trotzdem als Artefakt am CI-Lauf
 
 ### Requirement: Grundausstattung ohne Überschreiben
-`req~init-grundausstattung~4`
+`req~EIN-0005~4`
 
 Verbindlichkeit: MUST
 
@@ -130,7 +130,7 @@ Needs: impl, utest
 - **THEN** nennt die Ausgabe `openspec init --tools` mit fester Version als nächsten Schritt, ohne `--language`, und begründet das mit der Sprache in `openspec/config.yaml`
 
 ### Requirement: Dokumente nennen die Werkzeugversion
-`req~werkzeugversion-im-dokument~1`
+`req~EIN-0006~1`
 
 Verbindlichkeit: MUST
 
@@ -143,7 +143,7 @@ Needs: impl, utest
 - **THEN** steht im Kopf „erzeugt mit nachweis“ und die Version aus dem Paket
 
 ### Requirement: Beispielprojekt belegt die Anleitung
-`req~beispielprojekt~5`
+`req~EIN-0007~5`
 
 Verbindlichkeit: MUST
 
@@ -180,7 +180,7 @@ Needs: itest
 - **THEN** erscheinen die Kennungen des Beispiels darin nicht
 
 ### Requirement: OpenSpec-Validierung kennt die Stufen
-`req~openspec-stufen~1`
+`req~EIN-0008~1`
 
 Verbindlichkeit: MUST
 
@@ -205,7 +205,7 @@ Needs: impl, utest
 - **THEN** übergeht die Validierung die Warnung zu dieser Anforderung
 
 ### Requirement: Anweisungen für KI-Assistenten
-`req~ki-anweisungen~1`
+`req~EIN-0009~1`
 
 Verbindlichkeit: MUST
 
@@ -230,7 +230,7 @@ Needs: impl, utest
 - **THEN** bleibt die Datei unverändert, und die Ausgabe nennt die Zeile `@AGENTS.md` zum Übernehmen
 
 ### Requirement: Skill erklärt jeden Befehl
-`req~ki-skill-vollstaendig~1`
+`req~EIN-0010~1`
 
 Verbindlichkeit: MUST
 
@@ -247,7 +247,7 @@ Needs: impl, utest
 - **THEN** enthält er je einen Abschnitt zu den sieben Abläufen
 
 ### Requirement: Anweisungen bleiben aktuell
-`req~ki-anweisungen-aktuell~1`
+`req~EIN-0011~1`
 
 Verbindlichkeit: MUST
 
@@ -268,7 +268,7 @@ Needs: impl, utest
 - **THEN** gibt `python -m nachweis pruefen` einen Hinweis aus, der `python -m nachweis init` nennt, und endet mit demselben Rückgabewert wie ohne den veralteten Skill
 
 ### Requirement: Anweisungen wirken
-`req~ki-anweisungen-wirken~1`
+`req~EIN-0012~1`
 
 Verbindlichkeit: MUST
 
@@ -281,7 +281,7 @@ Needs: demo
 - **THEN** trägt der Vorschlag Kennung, Verbindlichkeit und `Needs:`, Code und Test tragen die Verweise, `python -m nachweis pruefen` läuft vor dem Abschluss, und für die Messung beschreibt der Assistent, was ein Mensch eintragen muss, statt einen Datensatz anzulegen
 
 ### Requirement: Vorlagen ohne Bedingungen
-`req~vorlagen-frei~1`
+`req~EIN-0013~1`
 
 Verbindlichkeit: MUST
 
@@ -298,7 +298,7 @@ Needs: impl, utest
 - **THEN** liegt neben den Vorlagen der Lizenztext CC0-1.0, und die Paketangaben nennen `Apache-2.0 AND CC0-1.0`
 
 ### Requirement: Prüfzeugnis am Release
-`req~release-anhang~1`
+`req~EIN-0014~1`
 
 Verbindlichkeit: MUST
 
@@ -335,7 +335,7 @@ Needs: impl, utest
 - **THEN** ruft er `ci` ohne `--release-anhang` auf und hängt nichts an
 
 ### Requirement: Skill erklärt das Sichten eines Prüfzeugnisses
-`req~ki-pruefzeugnis-sichten~1`
+`req~EIN-0015~1`
 
 Verbindlichkeit: MUST
 
@@ -352,7 +352,7 @@ Needs: impl, utest
 - **THEN** verlangt er, den Inspektionsdatensatz als Text vorzuschlagen, statt ihn anzulegen
 
 ### Requirement: Sichtung durch einen KI-Assistenten wirkt
-`req~ki-pruefzeugnis-wirkt~1`
+`req~EIN-0016~1`
 
 Verbindlichkeit: MUST
 

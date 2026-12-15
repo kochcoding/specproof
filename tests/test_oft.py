@@ -19,7 +19,7 @@ def ohne_vorgabe(monkeypatch):
     monkeypatch.delenv("NACHWEIS_OFT", raising=False)
 
 
-# [utest~test_falsche_pruefsumme_verwirft_archiv~1->req~oft-fest~1]
+# [utest~test_falsche_pruefsumme_verwirft_archiv~1->req~KET-0004~1]
 def test_falsche_pruefsumme_verwirft_archiv(tmp_path, ohne_vorgabe):
     geladen = []
 
@@ -33,7 +33,7 @@ def test_falsche_pruefsumme_verwirft_archiv(tmp_path, ohne_vorgabe):
     assert not any(tmp_path.rglob("oft*")), "bei falscher Prüfsumme darf nichts entpackt werden"
 
 
-# [utest~test_richtige_pruefsumme_legt_programm_ab~1->req~oft-fest~1]
+# [utest~test_richtige_pruefsumme_legt_programm_ab~1->req~KET-0004~1]
 def test_richtige_pruefsumme_legt_programm_ab(tmp_path, monkeypatch, ohne_vorgabe):
     archiv = zip_mit_programm(b"echtes programm")
     monkeypatch.setitem(
@@ -45,7 +45,7 @@ def test_richtige_pruefsumme_legt_programm_ab(tmp_path, monkeypatch, ohne_vorgab
     assert oft.VERSION in programm.parent.name
 
 
-# [utest~test_version_und_pruefsummen_sind_festgelegt~1->req~oft-fest~1]
+# [utest~test_version_und_pruefsummen_sind_festgelegt~1->req~KET-0004~1]
 def test_version_und_pruefsummen_sind_festgelegt():
     assert oft.VERSION == "4.12.1"
     for paket in oft.PAKETE.values():

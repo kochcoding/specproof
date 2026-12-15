@@ -63,8 +63,8 @@ def zeilen_als_text(matrix: Matrix) -> list[list[str]]:
     ]
 
 
-# [impl->req~matrix-ausgabe~4]
-# [impl->req~mutation-in-matrix~2]
+# [impl->req~MAT-0006~4]
+# [impl->req~MUT-0012~2]
 def schreibe_csv(matrix: Matrix, datei: Path) -> None:
     datei.parent.mkdir(parents=True, exist_ok=True)
     # utf-8-sig und Semikolon: So öffnet Excel mit deutscher Einstellung die Datei direkt richtig.
@@ -100,11 +100,11 @@ def _klasse(ergebnis: str) -> str:
     }.get(ergebnis, "e-nicht-geprueft")
 
 
-# [impl->req~matrix-ausgabe~4]
-# [impl->req~mutation-in-matrix~2]
-# [impl->req~versionsstempel~1]
-# [impl->req~werkzeugversion-im-dokument~1]
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~MAT-0006~4]
+# [impl->req~MUT-0012~2]
+# [impl->req~MAT-0005~1]
+# [impl->req~EIN-0006~1]
+# [impl->req~ABN-0007~1]
 def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") -> None:
     e = html.escape
     s = matrix.stand

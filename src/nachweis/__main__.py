@@ -80,7 +80,7 @@ def _pruefen(argumente: argparse.Namespace) -> int:
     return 1
 
 
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~ABN-0007~1]
 def _matrix(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     konfig = pruefung.lies_konfiguration(wurzel)
@@ -177,7 +177,7 @@ def _export(argumente: argparse.Namespace) -> int:
     return 0
 
 
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~ABN-0007~1]
 def _freigabe(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel))
@@ -253,7 +253,7 @@ def _ci(argumente: argparse.Namespace) -> int:
     return code  # Ein Release ohne Anhang ist kein Fehler der CI.
 
 
-# [impl->req~release-anhang~1]
+# [impl->req~EIN-0014~1]
 def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]], lauf: dict) -> None:
     m: matrix.Matrix | None = lauf.get("matrix")
     # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen (--streng); die nennt die Entscheidung
@@ -271,9 +271,9 @@ def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]]
         print(f"  - {grund}")
 
 
-# [impl->req~mutation-vermerk~1]
-# [impl->req~mutation-ohne-mutanten~1]
-# [impl->req~mutation-stand~1]
+# [impl->req~MUT-0010~1]
+# [impl->req~MUT-0014~1]
+# [impl->req~MUT-0005~1]
 def _anzeige(pfad: Path, wurzel: Path) -> str:
     """Pfad relativ zum Projekt, wenn er darin liegt, mit Schrägstrichen wie in der Matrix."""
     try:
@@ -317,8 +317,8 @@ def _mutation(argumente: argparse.Namespace) -> int:
     return 0
 
 
-# [impl->req~pruefzeugnis-sichten~2]
-# [impl->req~pruefzeugnis-pruefsumme~1]
+# [impl->req~PRZ-0004~2]
+# [impl->req~PRZ-0003~1]
 def _sichte(argumente: argparse.Namespace) -> int:
     sichtung = pruefzeugnis.sichte(pruefzeugnis.lies(Path(argumente.datei)))
     for zeile in sichtung.zeilen:
@@ -326,7 +326,7 @@ def _sichte(argumente: argparse.Namespace) -> int:
     return 0 if sichtung.passt else 1
 
 
-# [impl->req~kuerzel-naechste~1]
+# [impl->req~KET-0012~1]
 def _kennung(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     konfig = pruefung.lies_konfiguration(wurzel)

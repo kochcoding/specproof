@@ -115,7 +115,7 @@ def _unter(pfad: str, ordner: str) -> bool:
     return pfad.replace("\\", "/").lstrip("./").startswith(ordner + "/")
 
 
-# [impl->req~vollstaendig-gelesen~1]
+# [impl->req~KET-0005~1]
 def vergleiche_eingelesen(erwartet: set[str], elemente: list[oft.Element], spezifikationen: str) -> list[str]:
     gelesen = {e.kennung for e in elemente if _unter(e.quelldatei, spezifikationen)}
     befunde = [
@@ -128,7 +128,7 @@ def vergleiche_eingelesen(erwartet: set[str], elemente: list[oft.Element], spezi
     return befunde
 
 
-# [impl->req~luecke-bricht-ab~2]
+# [impl->req~KET-0006~2]
 def bewerte_trace(lauf: subprocess.CompletedProcess[str], ausgenommen: int = 0) -> tuple[bool, str]:
     """Liefert (ok, Bericht). Wirft OftFehler, wenn OpenFastTrace kein Urteil abgegeben hat.
 
@@ -148,7 +148,7 @@ def bewerte_trace(lauf: subprocess.CompletedProcess[str], ausgenommen: int = 0) 
     return False, bericht
 
 
-# [impl->req~weitere-dateitypen~1]
+# [impl->req~KET-0009~1]
 def weitere_verweise(wurzel: Path, quellen: list[str], zusaetzlich: tuple[str, ...] = ()) -> list[str]:
     """Verweise aus Dateien, die OpenFastTrace nicht liest, als Zeilen für die erzeugte Verweisdatei.
 
@@ -199,7 +199,7 @@ def trace_quellen(
         yield quellen
 
 
-# [impl->req~luecke-bricht-ab~2]
+# [impl->req~KET-0006~2]
 def ausnahmen(
     anforderungen: list[kennungen.Anforderung], elemente: list[oft.Element], nachweise: list[manuell.ManuellerNachweis]
 ) -> list[tuple[str, str]]:
@@ -227,7 +227,7 @@ def pruefe_projekt(
 ) -> Ergebnis:
     konfig = lies_konfiguration(wurzel)
     ergebnis = Ergebnis()
-    # [impl->req~ki-anweisungen-aktuell~1]
+    # [impl->req~EIN-0011~1]
     ergebnis.hinweise += grundausstattung.veraltete_anweisungen(wurzel)
     git = git or stand.git_lauf(wurzel)
     # Keine Baseline ohne belegte Freigabe (docs/konventionen.md Abschnitt 7).

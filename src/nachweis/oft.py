@@ -79,7 +79,7 @@ def _lade_url(url: str) -> bytes:
         return antwort.read()
 
 
-# [impl->req~oft-fest~1]
+# [impl->req~KET-0004~1]
 def pruefe_archiv(daten: bytes, paket: Paket) -> None:
     ist = hashlib.sha256(daten).hexdigest()
     if ist != paket.sha256:

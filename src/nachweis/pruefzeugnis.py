@@ -82,8 +82,8 @@ def _beleg(b: matrix.Beleg) -> dict:
     }
 
 
-# [impl->req~pruefzeugnis-bericht~2]
-# [impl->req~pruefzeugnis-format~1]
+# [impl->req~PRZ-0001~2]
+# [impl->req~PRZ-0002~1]
 def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: str) -> dict:
     """Der Bericht mit Prüfsumme. ``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` – derselbe Wortlaut
     wie im Abnahmeprotokoll; der Stand ist ein Entwurf, sobald es einen gibt."""
@@ -118,7 +118,7 @@ def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: 
     return {**inhalt, "pruefsumme": pruefsumme(inhalt)}
 
 
-# [impl->req~pruefzeugnis-pruefsumme~1]
+# [impl->req~PRZ-0003~1]
 def pruefsumme(daten: dict) -> str:
     """SHA-256 über den Inhalt ohne ``pruefsumme`` in kanonischer Form – nicht über die Datei."""
     inhalt = {k: v for k, v in daten.items() if k != "pruefsumme"}
@@ -150,7 +150,7 @@ def _mangel(daten: dict, felder: tuple[str, ...]) -> str | None:
     return None
 
 
-# [impl->req~pruefzeugnis-sichten~2]
+# [impl->req~PRZ-0004~2]
 def lies(datei: Path) -> dict:
     """Liest einen Bericht der Formatversion 1 oder 2 und prüft die Pflichtfelder seiner Version;
     ``PruefzeugnisFehler`` mit Datei und Grund, wenn es keiner in bekannter Formatversion ist."""
@@ -191,8 +191,8 @@ def _methode(art: str) -> str:
     return matrix.METHODEN.get(art, art)
 
 
-# [impl->req~pruefzeugnis-sichten~2]
-# [impl->req~pruefzeugnis-pruefsumme~1]
+# [impl->req~PRZ-0004~2]
+# [impl->req~PRZ-0003~1]
 def sichte(daten: dict) -> Sichtung:
     """Die Angaben eines gelesenen Berichts in fester Reihenfolge. Passt die Prüfsumme nicht, folgen sie trotzdem,
     damit beschrieben werden kann, was vorliegt."""

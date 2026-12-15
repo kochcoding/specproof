@@ -10,7 +10,7 @@ Bestandteil aus einem anderen Repository, belegt durch die Inspektion seines Pr�
 ## Requirements
 
 ### Requirement: Alarm bei Übertemperatur
-`req~alarm~1`
+`req~SAF-0001~1`
 
 Verbindlichkeit: MUST
 
@@ -27,7 +27,7 @@ Needs: impl, utest
 - **THEN** ist der Alarm nicht aktiv
 
 ### Requirement: Messgenauigkeit
-`req~messgenauigkeit~1`
+`req~FNC-0001~1`
 
 Verbindlichkeit: MUST
 
@@ -40,7 +40,7 @@ Needs: meas
 - **THEN** weicht sein Messwert höchstens 0,5 K vom Referenzwert ab
 
 ### Requirement: Typenschild
-`req~typenschild~1`
+`req~REG-0001~1`
 
 Verbindlichkeit: MUST
 
@@ -53,7 +53,7 @@ Needs: insp
 - **THEN** sind Hersteller, Typ und Seriennummer lesbar
 
 ### Requirement: Ein Jahr mit einer Knopfzelle
-`req~knopfzelle~1`
+`req~PFM-0001~1`
 
 Verbindlichkeit: SHOULD
 
@@ -66,7 +66,7 @@ Needs: meas
 - **THEN** arbeitet es nach einem Jahr noch
 
 ### Requirement: Anzeige in Fahrenheit
-`req~fahrenheit~1`
+`req~USE-0001~1`
 
 Verbindlichkeit: MAY
 
@@ -79,7 +79,7 @@ Needs: impl, utest
 - **THEN** zeigt das Gerät 20 °C als 68 °F an
 
 ### Requirement: Sensormodul
-`req~sensormodul~1`
+`req~INF-0001~1`
 
 Verbindlichkeit: MUST
 

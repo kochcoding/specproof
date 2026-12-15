@@ -17,7 +17,7 @@ urteil = "nicht bestanden"
 """
 
 
-# [utest~test_vollstaendiges_messprotokoll_wird_gelesen~1->req~manueller-nachweis~1]
+# [utest~test_vollstaendiges_messprotokoll_wird_gelesen~1->req~MAT-0003~1]
 def test_vollstaendiges_messprotokoll_wird_gelesen():
     n = manuell.lies_datei(BEISPIEL)
     assert (n.kennung, n.art, n.version, n.datum, n.pruefer, n.urteil) == (
@@ -31,7 +31,7 @@ def test_vollstaendiges_messprotokoll_wird_gelesen():
 
 
 @pytest.mark.parametrize("angabe", manuell.PFLICHT)
-# [utest~test_fehlende_pflichtangabe_nennt_datei_und_angabe~1->req~manueller-nachweis~1]
+# [utest~test_fehlende_pflichtangabe_nennt_datei_und_angabe~1->req~MAT-0003~1]
 def test_fehlende_pflichtangabe_nennt_datei_und_angabe(tmp_path, angabe):
     datei = tmp_path / "unvollstaendig.toml"
     datei.write_text("\n".join(z for z in VOLLSTAENDIG.splitlines() if not z.startswith(angabe)), encoding="utf-8")
@@ -40,7 +40,7 @@ def test_fehlende_pflichtangabe_nennt_datei_und_angabe(tmp_path, angabe):
     assert "unvollstaendig.toml" in str(fehler.value) and f"„{angabe}“" in str(fehler.value)
 
 
-# [utest~test_ungueltige_methode_wird_abgelehnt~1->req~manueller-nachweis~1]
+# [utest~test_ungueltige_methode_wird_abgelehnt~1->req~MAT-0003~1]
 def test_ungueltige_methode_wird_abgelehnt(tmp_path):
     datei = tmp_path / "m.toml"
     datei.write_text(VOLLSTAENDIG.replace("inspektion", "bauchgefuehl"), encoding="utf-8")
@@ -64,7 +64,7 @@ def nachweis_mit(kennung: str, art: str = "meas", datei: str = "mp-01.toml") -> 
     return manuell.ManuellerNachweis(ordner / datei, kennung, art, "messung", "v1", "2026-12-04", "M. Muster", "bestanden")
 
 
-# [utest~test_verweise_nur_zur_aktuellen_revision~1->req~manuell-im-trace~2]
+# [utest~test_verweise_nur_zur_aktuellen_revision~1->req~EIN-0001~2]
 def test_verweise_nur_zur_aktuellen_revision():
     zeilen = manuell.verweise(
         [nachweis_mit("req~a~2"), nachweis_mit("req~a~1", datei="mp-alt.toml"), nachweis_mit("req~b~1", "insp", "insp-01.toml")],
@@ -111,7 +111,7 @@ def projekt_mit_messung(wurzel: Path, revision: int, protokolle: dict[str, int])
     return wurzel
 
 
-# [utest~test_pruefung_gibt_openfasttrace_die_verweise_mit~1->req~manuell-im-trace~2]
+# [utest~test_pruefung_gibt_openfasttrace_die_verweise_mit~1->req~EIN-0001~2]
 def test_pruefung_gibt_openfasttrace_die_verweise_mit(tmp_path):
     projekt = projekt_mit_messung(tmp_path, 1, {"mp-01.toml": 1})
     gesehen: list[str] = []
@@ -131,21 +131,21 @@ def test_pruefung_gibt_openfasttrace_die_verweise_mit(tmp_path):
     assert len(gesehen) == 2 and all("[meas~mp-01~1" in g and "req~genau~1]" in g for g in gesehen)
 
 
-# [itest~test_messprotokoll_belegt_anforderung_mit_echtem_openfasttrace~1->req~manuell-im-trace~2]
+# [itest~test_messprotokoll_belegt_anforderung_mit_echtem_openfasttrace~1->req~EIN-0001~2]
 def test_messprotokoll_belegt_anforderung_mit_echtem_openfasttrace(tmp_path):
     projekt = projekt_mit_messung(tmp_path, 1, {"mp-01.toml": 1})
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert ergebnis.ok, ergebnis.befunde
 
 
-# [itest~test_revisionssprung_ohne_neues_protokoll_ist_luecke~1->req~manuell-im-trace~2]
+# [itest~test_revisionssprung_ohne_neues_protokoll_ist_luecke~1->req~EIN-0001~2]
 def test_revisionssprung_ohne_neues_protokoll_ist_luecke(tmp_path):
     projekt = projekt_mit_messung(tmp_path, 2, {"mp-01.toml": 1})
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
     assert not ergebnis.ok and "req~genau~2" in ergebnis.oft_bericht
 
 
-# [itest~test_altes_protokoll_neben_neuem_ohne_befund~1->req~manuell-im-trace~2]
+# [itest~test_altes_protokoll_neben_neuem_ohne_befund~1->req~EIN-0001~2]
 def test_altes_protokoll_neben_neuem_ohne_befund(tmp_path):
     projekt = projekt_mit_messung(tmp_path, 2, {"mp-01.toml": 1, "mp-02.toml": 2})
     ergebnis = pruefung.pruefe_projekt(projekt, echtes_oft(projekt))
@@ -161,7 +161,7 @@ urteil = "nicht umsetzbar"
 """
 
 
-# [utest~test_unumsetzbar_ohne_begruendung_wird_abgelehnt~1->req~begruendung-datensatz~1]
+# [utest~test_unumsetzbar_ohne_begruendung_wird_abgelehnt~1->req~MAT-0009~1]
 def test_unumsetzbar_ohne_begruendung_wird_abgelehnt(tmp_path):
     datei = tmp_path / "an-01.toml"
     datei.write_text(BEGRUENDUNG + 'begruendung = "  "\n', encoding="utf-8")
@@ -170,7 +170,7 @@ def test_unumsetzbar_ohne_begruendung_wird_abgelehnt(tmp_path):
     assert "an-01.toml" in str(fehler.value) and "„begruendung“" in str(fehler.value)
 
 
-# [utest~test_unumsetzbar_mit_begruendung_wird_angenommen~1->req~begruendung-datensatz~1]
+# [utest~test_unumsetzbar_mit_begruendung_wird_angenommen~1->req~MAT-0009~1]
 def test_unumsetzbar_mit_begruendung_wird_angenommen(tmp_path):
     datei = tmp_path / "an-01.toml"
     datei.write_text(BEGRUENDUNG + 'begruendung = "iOS 19 fehlt auf dem iPhone 11"\n', encoding="utf-8")
@@ -185,7 +185,7 @@ def test_unbekanntes_urteil_nennt_die_erlaubten(tmp_path):
         manuell.lies_datei(datei)
 
 
-# [utest~test_begruendung_geht_nicht_an_openfasttrace~1->req~manuell-im-trace~2]
+# [utest~test_begruendung_geht_nicht_an_openfasttrace~1->req~EIN-0001~2]
 def test_begruendung_geht_nicht_an_openfasttrace():
     ordner = Path("nachweise")
     begruendung = manuell.ManuellerNachweis(

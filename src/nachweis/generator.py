@@ -40,8 +40,8 @@ def erzeuge(
     return _mit_mutation(_mit_bereich(m, konfig), wurzel, konfig, elemente)
 
 
-# [impl->req~matrix-ausgabe~4]
-# [impl->req~pruefzeugnis-bericht~2]
+# [impl->req~MAT-0006~4]
+# [impl->req~PRZ-0001~2]
 def _mit_bereich(m: matrix.Matrix, konfig: pruefung.Konfiguration) -> matrix.Matrix:
     """Bereich je Anforderung aus der Legende der Bereichskürzel; ohne Legende bleibt er leer."""
     if konfig.legende is None:
@@ -52,8 +52,8 @@ def _mit_bereich(m: matrix.Matrix, konfig: pruefung.Konfiguration) -> matrix.Mat
     return m
 
 
-# [impl->req~mutation-in-matrix~2]
-# [impl->req~mutation-veraltet~1]
+# [impl->req~MUT-0012~2]
+# [impl->req~MUT-0013~1]
 def _mit_mutation(m: matrix.Matrix, wurzel: Path, konfig: pruefung.Konfiguration, elemente: list[oft.Element]) -> matrix.Matrix:
     """Spalte Mutation aus dem Vermerk; ohne Vermerkdatei bleibt sie leer. Das Ergebnis bleibt unberührt."""
     daten = mutation.lies_vermerk(wurzel / konfig.mutation_vermerk)
@@ -77,9 +77,9 @@ class Mutationslauf:
     berichte: list[mutation.Bericht] = field(default_factory=list)
 
 
-# [impl->req~mutation-bericht~1]
-# [impl->req~mutation-vermerk~1]
-# [impl->req~mutation-ohne-mutanten~1]
+# [impl->req~MUT-0001~1]
+# [impl->req~MUT-0010~1]
+# [impl->req~MUT-0014~1]
 def mutationsvermerk(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,
@@ -125,8 +125,8 @@ def gueltige_baselines(wurzel: Path, git: stand.GitLauf) -> list[freigaben.Basel
     return freigaben.gueltige(freigaben.baselines(git), freigaben.lies(wurzel / konfig.freigaben))
 
 
-# [impl->req~abnahme-vorbehalt~1]
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~ABN-0006~1]
+# [impl->req~ABN-0007~1]
 def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
     """Gründe, warum ein Abnahmeprotokoll nur Entwurf ist. Leer heißt: abnahmefähig."""
     gruende = []
@@ -139,9 +139,9 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
     return gruende
 
 
-# [impl->req~abnahmeprotokoll~1]
-# [impl->req~pruefzeugnis-bericht~2]
-# [impl->req~pruefzeugnis-pdf~2]
+# [impl->req~ABN-0005~1]
+# [impl->req~PRZ-0001~2]
+# [impl->req~PRZ-0005~2]
 def abnahme(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,
@@ -162,8 +162,8 @@ def abnahme(
     return m, gruende, [protokoll, html_datei, csv_datei, pdf_datei, bericht_datei]
 
 
-# [impl->req~export~1]
-# [impl->req~export-filter~1]
+# [impl->req~ABN-0010~1]
+# [impl->req~ABN-0011~1]
 def export(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,
@@ -186,7 +186,7 @@ def export(
     return m, gruende, [dokument, html_datei, csv_datei]
 
 
-# [impl->req~freigabe-dokument~1]
+# [impl->req~ABN-0001~1]
 def freigabe(
     wurzel: Path, git: stand.GitLauf, baseline: str, ordner: Path
 ) -> tuple[Path, stand.Stand, aenderungen.Aenderungen | None]:

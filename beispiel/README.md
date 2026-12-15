@@ -6,16 +6,16 @@ Bestandteil aus einem anderen Repository:
 
 | Anforderung | Verbindlichkeit | Verlangter Beleg | Wo der Beleg liegt |
 |---|---|---|---|
-| `req~alarm` – Alarm über 28 °C | `MUST` | Umsetzung und automatischer Test (`impl, utest`) | `src/temperaturlogger.py`, `tests/test_temperaturlogger.py` |
-| `req~messgenauigkeit` – ±0,5 K | `MUST` | Messung (`meas`) | `nachweise/mp-01-messgenauigkeit.toml` |
-| `req~typenschild` – Typenschild | `MUST` | Inspektion (`insp`) | `nachweise/in-01-typenschild.toml` |
-| `req~knopfzelle` – ein Jahr mit CR2032 | `SHOULD` | Messung (`meas`) – stattdessen begründet: technisch nicht umsetzbar | `nachweise/an-01-knopfzelle.toml` |
-| `req~fahrenheit` – Anzeige in °F | `MAY` | keiner, solange nicht umgesetzt | – |
-| `req~sensormodul` – Sensormodul 2.1.0 | `MUST` | Inspektion (`insp`) seines Prüfzeugnisses | `bestandteile.toml`, `nachweise/in-02-sensormodul.toml`, Bericht und PDF daneben |
+| `req~SAF-0001` – Alarm über 28 °C | `MUST` | Umsetzung und automatischer Test (`impl, utest`) | `src/temperaturlogger.py`, `tests/test_temperaturlogger.py` |
+| `req~FNC-0001` – ±0,5 K | `MUST` | Messung (`meas`) | `nachweise/mp-01-messgenauigkeit.toml` |
+| `req~REG-0001` – Typenschild | `MUST` | Inspektion (`insp`) | `nachweise/in-01-typenschild.toml` |
+| `req~PFM-0001` – ein Jahr mit CR2032 | `SHOULD` | Messung (`meas`) – stattdessen begründet: technisch nicht umsetzbar | `nachweise/an-01-knopfzelle.toml` |
+| `req~USE-0001` – Anzeige in °F | `MAY` | keiner, solange nicht umgesetzt | – |
+| `req~INF-0001` – Sensormodul 2.1.0 | `MUST` | Inspektion (`insp`) seines Prüfzeugnisses | `bestandteile.toml`, `nachweise/in-02-sensormodul.toml`, Bericht und PDF daneben |
 
 Die Anforderungen stehen in `openspec/specs/temperaturlogger/spec.md`, die Verbindlichkeit jeweils in der
 Zeile `Verbindlichkeit:`. Code und Tests verweisen per Kommentar auf ihre Kennung, etwa
-`# [impl->req~alarm~1]`; die Protokolle nennen sie im Feld `kennung`.
+`# [impl->req~SAF-0001~1]`; die Protokolle nennen sie im Feld `kennung`.
 Die Einstellungen stehen in `nachweis.toml`, die Regeln in den
 [Konventionen](../docs/konventionen.md).
 
@@ -105,7 +105,7 @@ python -m nachweis ci
 ```
 
 Ergebnis: vier erfüllt, kein Entwurfsvermerk. `ausgabe/abnahmeprotokoll.html` und
-`ausgabe/nachweismatrix.html` sind abnahmefähig. Das Protokoll führt `req~knopfzelle` unter „Begründete
+`ausgabe/nachweismatrix.html` sind abnahmefähig. Das Protokoll führt `req~PFM-0001` unter „Begründete
 Abweichungen“ mit der Begründung aus der Analyse und nennt „1 optionale Anforderung nicht umgesetzt“.
 
 Im selben Lauf entsteht das Prüfzeugnis: `ausgabe/pruefzeugnis.pdf` für Menschen, `ausgabe/pruefzeugnis.json`
@@ -142,7 +142,7 @@ git commit -m "Mutationsvermerk"
 mutmut (Version 3.10) mutiert nur `src/` – eingestellt in `pyproject.toml` – und arbeitet in `mutants/`; der
 Ordner steht in der `.gitignore`. Danach wie in Schritt 2 Tests und `python -m nachweis ci`.
 
-Ergebnis: Die Spalte Mutation der Nachweismatrix nennt bei `req~alarm` „1 von 1 erkannt (gesamte Testsuite,
+Ergebnis: Die Spalte Mutation der Nachweismatrix nennt bei `req~SAF-0001` „1 von 1 erkannt (gesamte Testsuite,
 Lauf vom …)“. mutmut sagt nicht, welcher Test einen Mutanten erkannt hat – daher „gesamte Testsuite“. Ein
 überlebender Mutant stünde dort als Hinweis; das Ergebnis der Anforderung ändert er nicht.
 
@@ -153,12 +153,12 @@ Jeder Versuch beginnt mit dem Stand aus Schritt 4 und endet mit `python -m pytes
 
 | Versuch | Was passiert |
 |---|---|
-| In `src/temperaturlogger.py` die Grenze auf `30.0` setzen | Ein Test schlägt fehl, `req~alarm` ist „nicht erfüllt“ |
-| Das Messprotokoll löschen | `req~messgenauigkeit` ist „nicht geprüft“, die Prüfung meldet eine Lücke |
-| Die Analyse `an-01-knopfzelle.toml` löschen | `req~knopfzelle` ist offen („nicht geprüft“), die Prüfung meldet eine Lücke |
-| Bei `req~knopfzelle` die Verbindlichkeit auf `MUST` setzen (nur zum Ausprobieren, ohne neue Revision) | „nicht erfüllt“: Eine Muss-Anforderung lässt sich nicht wegbegründen |
-| Eine Funktion mit `# [impl->req~fahrenheit~1]` ergänzen, ohne Test | `req~fahrenheit` ist „nicht geprüft“: Umgesetzt braucht auch eine `MAY`-Anforderung einen bestandenen Test |
-| In der Spezifikation die Grenze auf 30 °C ändern und die Kennung auf `req~alarm~2` erhöhen | Die Verweise auf `~1` sind veraltet, bis Code und Tests nachgezogen sind; `python -m nachweis aenderungen --von baseline/1.0` zeigt die Änderung 1 → 2 |
+| In `src/temperaturlogger.py` die Grenze auf `30.0` setzen | Ein Test schlägt fehl, `req~SAF-0001` ist „nicht erfüllt“ |
+| Das Messprotokoll löschen | `req~FNC-0001` ist „nicht geprüft“, die Prüfung meldet eine Lücke |
+| Die Analyse `an-01-knopfzelle.toml` löschen | `req~PFM-0001` ist offen („nicht geprüft“), die Prüfung meldet eine Lücke |
+| Bei `req~PFM-0001` die Verbindlichkeit auf `MUST` setzen (nur zum Ausprobieren, ohne neue Revision) | „nicht erfüllt“: Eine Muss-Anforderung lässt sich nicht wegbegründen |
+| Eine Funktion mit `# [impl->req~USE-0001~1]` ergänzen, ohne Test | `req~USE-0001` ist „nicht geprüft“: Umgesetzt braucht auch eine `MAY`-Anforderung einen bestandenen Test |
+| In der Spezifikation die Grenze auf 30 °C ändern und die Kennung auf `req~SAF-0001~2` erhöhen | Die Verweise auf `~1` sind veraltet, bis Code und Tests nachgezogen sind; `python -m nachweis aenderungen --von baseline/1.0` zeigt die Änderung 1 → 2 |
 | Eine neue Datei anlegen, ohne sie einzuchecken | Alle Dokumente sind Entwurf und nennen die Datei |
 | Nach Schritt 6 in `alarm` den Docstring ändern | Die Spalte Mutation meldet „veraltet: Code oder Tests geändert seit dem Lauf“ bis zum nächsten Mutationslauf; das Ergebnis bleibt „erfüllt“ |
 | In `nachweise/in-02-sensormodul-pruefzeugnis.json` ein Ergebnis von Hand ändern, etwa „nicht erfüllt“ statt „erfüllt“ | `python -m nachweis sichte` meldet „Prüfsumme: passt NICHT“ und endet mit 1: Der Bericht ist nicht mehr der, den das Sensormodul erzeugt hat |

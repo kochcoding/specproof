@@ -44,7 +44,7 @@ def test_alles_bestanden_ist_erfuellt():
     assert z.belege == (matrix.Beleg("utest", "test_a", matrix.B_BESTANDEN, "abc123", "2026-12-04"),)
 
 
-# [utest~test_ein_test_von_zweien_schlaegt_fehl~1->req~ergebnis-durchgefallen~1]
+# [utest~test_ein_test_von_zweien_schlaegt_fehl~1->req~MAT-0001~1]
 def test_ein_test_von_zweien_schlaegt_fehl():
     z = eine_zeile(
         anforderung("req~a~1"),
@@ -55,7 +55,7 @@ def test_ein_test_von_zweien_schlaegt_fehl():
     assert matrix.Beleg("utest", "test_rot", matrix.B_DURCHGEFALLEN, "abc123", "2026-12-04") in z.belege
 
 
-# [utest~test_fehler_im_test_zaehlt_als_durchgefallen~1->req~ergebnis-durchgefallen~1]
+# [utest~test_fehler_im_test_zaehlt_als_durchgefallen~1->req~MAT-0001~1]
 def test_fehler_im_test_zaehlt_als_durchgefallen():
     z = eine_zeile(
         anforderung("req~a~1"),
@@ -65,14 +65,14 @@ def test_fehler_im_test_zaehlt_als_durchgefallen():
     assert z.ergebnis == matrix.NICHT_ERFUELLT
 
 
-# [utest~test_test_ohne_ergebnis_ist_nicht_geprueft~1->req~ergebnis-fehlt~1]
+# [utest~test_test_ohne_ergebnis_ist_nicht_geprueft~1->req~MAT-0002~1]
 def test_test_ohne_ergebnis_ist_nicht_geprueft():
     z = eine_zeile(anforderung("req~a~1"), element("req~a~1", ("utest",), abdeckung("test_a")), {})
     assert z.ergebnis == matrix.NICHT_GEPRUEFT
     assert z.belege[0].ergebnis == matrix.B_KEIN_ERGEBNIS
 
 
-# [utest~test_ein_test_ohne_ergebnis_neben_bestandenem_ist_nicht_geprueft~1->req~ergebnis-fehlt~1]
+# [utest~test_ein_test_ohne_ergebnis_neben_bestandenem_ist_nicht_geprueft~1->req~MAT-0002~1]
 def test_ein_test_ohne_ergebnis_neben_bestandenem_ist_nicht_geprueft():
     # Ein zweiter, bestandener Test darf ein fehlendes Ergebnis nicht verdecken.
     z = eine_zeile(
@@ -92,7 +92,7 @@ def test_altes_messprotokoll_neben_neuem_blockiert_nicht():
     assert z.ergebnis == matrix.ERFUELLT
 
 
-# [utest~test_uebersprungener_test_ist_nicht_geprueft~1->req~ergebnis-fehlt~1]
+# [utest~test_uebersprungener_test_ist_nicht_geprueft~1->req~MAT-0002~1]
 def test_uebersprungener_test_ist_nicht_geprueft():
     z = eine_zeile(
         anforderung("req~a~1"),
@@ -102,7 +102,7 @@ def test_uebersprungener_test_ist_nicht_geprueft():
     assert z.ergebnis == matrix.NICHT_GEPRUEFT
 
 
-# [utest~test_verlangte_art_ohne_beleg_ist_nicht_geprueft~1->req~ergebnis-fehlt~1]
+# [utest~test_verlangte_art_ohne_beleg_ist_nicht_geprueft~1->req~MAT-0002~1]
 def test_verlangte_art_ohne_beleg_ist_nicht_geprueft():
     z = eine_zeile(
         anforderung("req~a~1"),
@@ -128,14 +128,14 @@ def test_messung_nicht_bestanden():
     assert z.ergebnis == matrix.NICHT_ERFUELLT
 
 
-# [utest~test_messprotokoll_zur_alten_revision_ist_veraltet~1->req~veraltete-revision~1]
+# [utest~test_messprotokoll_zur_alten_revision_ist_veraltet~1->req~MAT-0004~1]
 def test_messprotokoll_zur_alten_revision_ist_veraltet():
     z = eine_zeile(anforderung("req~m~2"), element("req~m~2", ("meas",)), nachweise=[nachweis("req~m~1")])
     assert z.ergebnis == matrix.NICHT_GEPRUEFT
     assert z.belege[0].ergebnis == matrix.B_VERALTET
 
 
-# [utest~test_durchgefallener_beleg_zur_alten_revision_zaehlt_nicht~1->req~veraltete-revision~1]
+# [utest~test_durchgefallener_beleg_zur_alten_revision_zaehlt_nicht~1->req~MAT-0004~1]
 def test_durchgefallener_beleg_zur_alten_revision_zaehlt_nicht():
     z = eine_zeile(
         anforderung("req~m~2"), element("req~m~2", ("meas",)), nachweise=[nachweis("req~m~1", "nicht bestanden")]
@@ -143,7 +143,7 @@ def test_durchgefallener_beleg_zur_alten_revision_zaehlt_nicht():
     assert z.ergebnis == matrix.NICHT_GEPRUEFT
 
 
-# [utest~test_test_zur_alten_revision_ist_veraltet~1->req~veraltete-revision~1]
+# [utest~test_test_zur_alten_revision_ist_veraltet~1->req~MAT-0004~1]
 def test_test_zur_alten_revision_ist_veraltet():
     z = eine_zeile(
         anforderung("req~a~2"),
@@ -177,7 +177,7 @@ def test_anzahl_je_ergebnis():
     assert [z.kennung for z in m.offene()] == ["req~b"]
 
 
-# [utest~test_mehrdeutiger_verweis_ist_nicht_geprueft~1->req~test-zuordnung~1]
+# [utest~test_mehrdeutiger_verweis_ist_nicht_geprueft~1->req~MAT-0007~1]
 def test_mehrdeutiger_verweis_ist_nicht_geprueft():
     ergebnisse = junit.Testergebnisse(
         [junit.TestErgebnis("test_init", junit.BESTANDEN, "2026-12-04", "tests.a"),
@@ -192,7 +192,7 @@ def test_mehrdeutiger_verweis_ist_nicht_geprueft():
     assert b.ergebnis == matrix.B_MEHRDEUTIG and "tests.a" in b.bezeichnung and "tests.b" in b.bezeichnung
 
 
-# [utest~test_verweis_mit_gruppe_belegt_die_anforderung~1->req~test-zuordnung~1]
+# [utest~test_verweis_mit_gruppe_belegt_die_anforderung~1->req~MAT-0007~1]
 def test_verweis_mit_gruppe_belegt_die_anforderung():
     ergebnisse = junit.Testergebnisse(
         [junit.TestErgebnis("Init", junit.BESTANDEN, "2026-12-04", "Zaehler"),
@@ -228,7 +228,7 @@ BEGRUENDUNG = datensatz(
 )
 
 
-# [utest~test_should_technisch_nicht_moeglich_ist_begruendet~1->req~stufe-should~1]
+# [utest~test_should_technisch_nicht_moeglich_ist_begruendet~1->req~MAT-0010~1]
 def test_should_technisch_nicht_moeglich_ist_begruendet():
     z = eine_zeile(anforderung_stufe("req~a~1", "SHOULD"), element("req~a~1", ("impl", "utest")), {}, [BEGRUENDUNG])
     assert z.ergebnis == matrix.BEGRUENDET and not z.offen and z.stufe == "SHOULD"
@@ -238,7 +238,7 @@ def test_should_technisch_nicht_moeglich_ist_begruendet():
     )
 
 
-# [utest~test_should_umgesetzt_test_rot_trotz_begruendung~1->req~stufe-should~1]
+# [utest~test_should_umgesetzt_test_rot_trotz_begruendung~1->req~MAT-0010~1]
 def test_should_umgesetzt_test_rot_trotz_begruendung():
     z = eine_zeile(
         anforderung_stufe("req~a~1", "SHOULD"),
@@ -249,7 +249,7 @@ def test_should_umgesetzt_test_rot_trotz_begruendung():
     assert z.ergebnis == matrix.NICHT_ERFUELLT and z.begruendungen
 
 
-# [utest~test_should_umgesetzt_und_bestanden_ignoriert_begruendung~1->req~stufe-should~1]
+# [utest~test_should_umgesetzt_und_bestanden_ignoriert_begruendung~1->req~MAT-0010~1]
 def test_should_umgesetzt_und_bestanden_ignoriert_begruendung():
     z = eine_zeile(
         anforderung_stufe("req~a~1", "SHOULD"),
@@ -260,13 +260,13 @@ def test_should_umgesetzt_und_bestanden_ignoriert_begruendung():
     assert z.ergebnis == matrix.ERFUELLT
 
 
-# [utest~test_should_ohne_alles_ist_nicht_geprueft~1->req~stufe-should~1]
+# [utest~test_should_ohne_alles_ist_nicht_geprueft~1->req~MAT-0010~1]
 def test_should_ohne_alles_ist_nicht_geprueft():
     z = eine_zeile(anforderung_stufe("req~a~1", "SHOULD"), element("req~a~1", ("impl", "utest")))
     assert z.ergebnis == matrix.NICHT_GEPRUEFT and z.offen
 
 
-# [utest~test_should_not_eingehalten_ist_erfuellt~1->req~stufe-should~1]
+# [utest~test_should_not_eingehalten_ist_erfuellt~1->req~MAT-0010~1]
 def test_should_not_eingehalten_ist_erfuellt():
     z = eine_zeile(
         anforderung_stufe("req~a~1", "SHOULD NOT"),
@@ -276,7 +276,7 @@ def test_should_not_eingehalten_ist_erfuellt():
     assert z.ergebnis == matrix.ERFUELLT and z.stufe == "SHOULD NOT"
 
 
-# [utest~test_may_ohne_umsetzung_ist_optional~1->req~stufe-may~1]
+# [utest~test_may_ohne_umsetzung_ist_optional~1->req~MAT-0011~1]
 def test_may_ohne_umsetzung_ist_optional():
     m = matrix.erzeuge(
         [anforderung_stufe("req~a~1", "MAY")], [element("req~a~1", ("impl", "utest"))], junit.Testergebnisse(), [], STAND
@@ -285,7 +285,7 @@ def test_may_ohne_umsetzung_ist_optional():
     assert z.ergebnis == matrix.OPTIONAL and m.offene() == []
 
 
-# [utest~test_may_umgesetzt_test_rot_ist_nicht_erfuellt~1->req~stufe-may~1]
+# [utest~test_may_umgesetzt_test_rot_ist_nicht_erfuellt~1->req~MAT-0011~1]
 def test_may_umgesetzt_test_rot_ist_nicht_erfuellt():
     z = eine_zeile(
         anforderung_stufe("req~a~1", "MAY"),
@@ -295,20 +295,20 @@ def test_may_umgesetzt_test_rot_ist_nicht_erfuellt():
     assert z.ergebnis == matrix.NICHT_ERFUELLT
 
 
-# [utest~test_may_umgesetzt_ohne_test_ist_nicht_geprueft~1->req~stufe-may~1]
+# [utest~test_may_umgesetzt_ohne_test_ist_nicht_geprueft~1->req~MAT-0011~1]
 def test_may_umgesetzt_ohne_test_ist_nicht_geprueft():
     z = eine_zeile(anforderung_stufe("req~a~1", "MAY"), element("req~a~1", ("impl", "utest"), abdeckung("impl-a", art="impl")))
     assert z.ergebnis == matrix.NICHT_GEPRUEFT
 
 
-# [utest~test_must_mit_begruendung_ist_nicht_erfuellt~1->req~unumsetzbar-bei-muss~1]
+# [utest~test_must_mit_begruendung_ist_nicht_erfuellt~1->req~MAT-0012~1]
 def test_must_mit_begruendung_ist_nicht_erfuellt():
     for anf in (anforderung_stufe("req~a~1", "MUST"), anforderung("req~a~1")):  # neue und alte Schreibweise
         z = eine_zeile(anf, element("req~a~1", ("impl", "utest")), {}, [BEGRUENDUNG])
         assert z.ergebnis == matrix.NICHT_ERFUELLT and z.begruendungen and z.stufe == "MUST"
 
 
-# [utest~test_nachbesserung_juengstes_protokoll_zaehlt~1->req~protokoll-verlauf~1]
+# [utest~test_nachbesserung_juengstes_protokoll_zaehlt~1->req~MAT-0013~1]
 def test_nachbesserung_juengstes_protokoll_zaehlt():
     alt = datensatz("req~a~1", "nicht bestanden", "2026-03-01", "mp-01.toml")
     neu = datensatz("req~a~1", "bestanden", "2026-03-15", "mp-02.toml")
@@ -317,7 +317,7 @@ def test_nachbesserung_juengstes_protokoll_zaehlt():
     assert [(b.bezeichnung, b.datum, b.ergebnis) for b in z.verlauf] == [("mp-01.toml", "2026-03-01", matrix.B_DURCHGEFALLEN)]
 
 
-# [utest~test_rueckfall_juengstes_protokoll_zaehlt~1->req~protokoll-verlauf~1]
+# [utest~test_rueckfall_juengstes_protokoll_zaehlt~1->req~MAT-0013~1]
 def test_rueckfall_juengstes_protokoll_zaehlt():
     alt = datensatz("req~a~1", "bestanden", "2026-03-01", "mp-01.toml")
     neu = datensatz("req~a~1", "nicht bestanden", "2026-03-15", "mp-02.toml")
@@ -325,7 +325,7 @@ def test_rueckfall_juengstes_protokoll_zaehlt():
     assert z.ergebnis == matrix.NICHT_ERFUELLT and [b.bezeichnung for b in z.verlauf] == ["mp-01.toml"]
 
 
-# [utest~test_gleicher_tag_schlechtestes_urteil_zaehlt~1->req~protokoll-verlauf~1]
+# [utest~test_gleicher_tag_schlechtestes_urteil_zaehlt~1->req~MAT-0013~1]
 def test_gleicher_tag_schlechtestes_urteil_zaehlt():
     gut = datensatz("req~a~1", "bestanden", "2026-03-15", "mp-01.toml")
     rot = datensatz("req~a~1", "nicht bestanden", "2026-03-15", "mp-02.toml")
@@ -333,7 +333,7 @@ def test_gleicher_tag_schlechtestes_urteil_zaehlt():
     assert z.ergebnis == matrix.NICHT_ERFUELLT and [b.bezeichnung for b in z.verlauf] == ["mp-01.toml"]
 
 
-# [utest~test_verschiedene_methoden_zaehlen_beide~1->req~protokoll-verlauf~1]
+# [utest~test_verschiedene_methoden_zaehlen_beide~1->req~MAT-0013~1]
 def test_verschiedene_methoden_zaehlen_beide():
     messung = datensatz("req~a~1", "bestanden", "2026-03-01", "mp-01.toml", "meas")
     inspektion = datensatz("req~a~1", "nicht bestanden", "2026-03-15", "in-01.toml", "insp")

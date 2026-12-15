@@ -136,16 +136,16 @@ ISO/IEC 25010:2023, ergänzt um Schnittstellen und Recht):
 
 - Umsetzung, als Kommentar über der Stelle:
 
-      # [impl->req~alarm~1]
+      # [impl->req~SAF-0001~1]
 
 - Test, als Kommentar **direkt über der Testfunktion**, in der langen Form mit dem Testnamen:
 
-      # [utest~test_alarm_ueber_28_grad~1->req~alarm~1]
+      # [utest~test_alarm_ueber_28_grad~1->req~SAF-0001~1]
       def test_alarm_ueber_28_grad(): ...
 
   Der Name im Tag muss dem Testnamen entsprechen, den der Testrahmen ins JUnit-XML schreibt. Daran ordnet
   der Nachweisgenerator das Ergebnis zu. Belegt ein Test mehrere Anforderungen, nennt **ein** Tag alle:
-  `# [utest~test_alarm_ueber_28_grad~1->req~alarm~1, req~anzeige~1]`. Zwei Tags mit demselben Testnamen
+  `# [utest~test_alarm_ueber_28_grad~1->req~SAF-0001~1, req~USE-0002~1]`. Zwei Tags mit demselben Testnamen
   meldet OpenFastTrace als Duplikat.
 - Das Kommentarzeichen richtet sich nach der Sprache (`//` in C, C++, TypeScript, `;` in Assembler).
 
@@ -171,7 +171,7 @@ OpenFastTrace liest sie auch aus Zeichenketten.
 - Der Name im Tag nennt den Test (`name` im JUnit-XML) oder seine Gruppe und den Test (`classname.name`).
   Bei GoogleTest ist die Gruppe die Testgruppe:
 
-      // [utest~Zaehler.Init~1->req~zaehler~1]
+      // [utest~Zaehler.Init~1->req~FNC-0002~1]
       TEST(Zaehler, Init) { … }
 
 - Gleichnamige Tests ohne Verweis stören nicht. Nennt ein Verweis ohne Gruppe einen Namen, der in mehreren
@@ -191,7 +191,7 @@ OpenFastTrace liest sie auch aus Zeichenketten.
 Inspektion, Messung, Demonstration und Analyse werden als je eine TOML-Datei unter `nachweise/` abgelegt
 und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../tests/daten/mp-01-messgenauigkeit.toml).
 
-    kennung = "req~messgenauigkeit~1"   # Pflicht: Kennung MIT Revision
+    kennung = "req~FNC-0001~1"   # Pflicht: Kennung MIT Revision
     methode = "messung"                 # Pflicht: inspektion | messung | demonstration | analyse
     version = "v1.1 (a3f9c2e)"          # Pflicht: geprüfter Stand (Version, Commit, Seriennummer …)
     datum   = 2026-12-03                # Pflicht
@@ -381,7 +381,7 @@ die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
 | `zusammenfassung.anzahl` | Zahl der Anforderungen |
 | `zusammenfassung.erfuellt`, `.nicht_erfuellt`, `.nicht_geprueft`, `.begruendet`, `.optional` | Zahl je Ergebnis |
 | `anforderungen` | Liste, sortiert nach Kennung |
-| `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~alarm` |
+| `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~SAF-0001` |
 | `anforderungen[].revision` | Revision, Zahl |
 | `anforderungen[].titel` | Überschrift der Anforderung |
 | `anforderungen[].bereich` | Bereich aus der Legende der Bereichskürzel (Abschnitt 2), etwa „Security“; leer ohne Legende |
@@ -583,7 +583,7 @@ das richtige ist.
   Zusammenfassung eines KI-Assistenten (Abschnitt 11). Dann legt er den Inspektionsdatensatz an (Abschnitt 5):
   `version` nennt Bestandteil und Version, `anhaenge` den Bericht und die PDF, abgelegt neben dem Datensatz.
 
-      kennung  = "req~sensormodul~1"
+      kennung  = "req~INF-0001~1"
       methode  = "inspektion"
       version  = "sensormodul 2.1.0"
       datum    = 2026-12-14

@@ -50,14 +50,14 @@ def test_ohne_abschnitt_keine_legende(tmp_path):
     assert legende('[projekt]\nname = "x"\n', tmp_path)[0] is None
 
 
-# [utest~test_gueltige_legende_ohne_befund~1->req~kuerzel-legende~1]
+# [utest~test_gueltige_legende_ohne_befund~1->req~KET-0010~1]
 def test_gueltige_legende_ohne_befund(tmp_path):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~SEC-0001~1", "A"))
     assert befunde(wurzel) == []
     assert pruefung.lies_konfiguration(wurzel).legende.bereiche == {"SEC": "Security", "SAF": "Safety"}
 
 
-# [utest~test_kuerzel_anders_geformt~1->req~kuerzel-legende~1]
+# [utest~test_kuerzel_anders_geformt~1->req~KET-0010~1]
 @pytest.mark.parametrize("falsch", ["SECU", "sec", "S1C"])
 def test_kuerzel_anders_geformt(tmp_path, falsch):
     leg, datei = legende(f'[projekt]\nname = "x"\n\n[kuerzel]\nSEC = "Security"\n{falsch} = "Anders"\n', tmp_path)
@@ -68,7 +68,7 @@ def test_kuerzel_anders_geformt(tmp_path, falsch):
     assert falsch not in leg.bereiche
 
 
-# [utest~test_bereich_fehlt~1->req~kuerzel-legende~1]
+# [utest~test_bereich_fehlt~1->req~KET-0010~1]
 @pytest.mark.parametrize("wert", ['""', '"  "', "3", "[]"])
 def test_bereich_fehlt(tmp_path, wert):
     leg, datei = legende(f"[kuerzel]\nSEC = {wert}\n", tmp_path)
@@ -77,7 +77,7 @@ def test_bereich_fehlt(tmp_path, wert):
     assert leg.bereiche == {}
 
 
-# [utest~test_legende_ohne_eintrag~1->req~kuerzel-legende~1]
+# [utest~test_legende_ohne_eintrag~1->req~KET-0010~1]
 def test_legende_ohne_eintrag(tmp_path):
     leg, datei = legende('[kuerzel]\n\n[projekt]\nname = "x"\n', tmp_path)
     (befund,) = kuerzel.pruefe_legende(leg, datei)
@@ -101,7 +101,7 @@ def test_befund_zur_legende_in_der_pruefung(tmp_path):
 # --- Kurznamen -----------------------------------------------------------------------------------------------------
 
 
-# [utest~test_passende_kennung~1->req~kuerzel-format~1]
+# [utest~test_passende_kennung~1->req~KET-0011~1]
 def test_passende_kennung(tmp_path):
     wurzel = projekt(
         tmp_path, LEGENDE, anforderung_neu("req~SEC-0001~1", "A"), anforderung_neu("req~SAF-0012~3", "B")
@@ -110,7 +110,7 @@ def test_passende_kennung(tmp_path):
     assert kuerzel.bereich("req~SAF-0012", pruefung.lies_konfiguration(wurzel).legende.bereiche) == "Safety"
 
 
-# [utest~test_kuerzel_nicht_in_der_legende~1->req~kuerzel-format~1]
+# [utest~test_kuerzel_nicht_in_der_legende~1->req~KET-0011~1]
 def test_kuerzel_nicht_in_der_legende(tmp_path):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~XYZ-0001~1", "A"))
     (befund,) = befunde(wurzel)
@@ -118,14 +118,14 @@ def test_kuerzel_nicht_in_der_legende(tmp_path):
     assert befund == f"{datei}:8: Kennung req~XYZ-0001~1: Kürzel XYZ steht nicht in der Legende (SEC, SAF)"
 
 
-# [utest~test_sprechender_kurzname_neben_der_legende~1->req~kuerzel-format~1]
+# [utest~test_sprechender_kurzname_neben_der_legende~1->req~KET-0011~1]
 def test_sprechender_kurzname_neben_der_legende(tmp_path):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~SEC-0001~1", "A"), anforderung_neu("req~alarm~1", "B"))
     (befund,) = befunde(wurzel)
     assert befund.endswith("Kennung req~alarm~1 hat nicht das Format <KÜRZEL>-<NNNN> der Legende, etwa req~SEC-0001~1")
 
 
-# [utest~test_nummer_anders_geformt~1->req~kuerzel-format~1]
+# [utest~test_nummer_anders_geformt~1->req~KET-0011~1]
 @pytest.mark.parametrize("name", ["SEC-1", "SEC-00001", "SEC0001", "SEC-000A", "Sec-0001"])
 def test_nummer_anders_geformt(tmp_path, name):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu(f"req~{name}~1", "A"))
@@ -133,14 +133,14 @@ def test_nummer_anders_geformt(tmp_path, name):
     assert f"Kennung req~{name}~1 hat nicht das Format <KÜRZEL>-<NNNN>" in befund
 
 
-# [utest~test_nummer_null~1->req~kuerzel-format~1]
+# [utest~test_nummer_null~1->req~KET-0011~1]
 def test_nummer_null(tmp_path):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~SEC-0000~1", "A"))
     (befund,) = befunde(wurzel)
     assert befund.endswith("Kennung req~SEC-0000~1: die Nummer beginnt bei 0001")
 
 
-# [utest~test_ohne_legende_kein_formatbefund~1->req~kuerzel-format~1]
+# [utest~test_ohne_legende_kein_formatbefund~1->req~KET-0011~1]
 def test_ohne_legende_kein_formatbefund(tmp_path):
     wurzel = projekt(
         tmp_path, '[projekt]\nname = "x"\n', anforderung_neu("req~alarm~1", "A"), anforderung_neu("req~SEC-0001~1", "B")
@@ -164,7 +164,7 @@ def kennung(wurzel: Path, *argumente: str, capsys) -> tuple[int, str, str]:
     return rueckgabe, ausgabe.out, ausgabe.err
 
 
-# [utest~test_nummer_aus_dem_archiv_zaehlt~1->req~kuerzel-naechste~1]
+# [utest~test_nummer_aus_dem_archiv_zaehlt~1->req~KET-0012~1]
 def test_nummer_aus_dem_archiv_zaehlt(tmp_path, capsys):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~SEC-0001~1", "A"), anforderung_neu("req~SAF-0007~1", "B"))
     archiv = wurzel / "openspec" / "changes" / "archive" / "2026-01-01-alt" / "specs" / "x"
@@ -177,14 +177,14 @@ def test_nummer_aus_dem_archiv_zaehlt(tmp_path, capsys):
     assert kennung(wurzel, "SEC", capsys=capsys) == (0, "req~SEC-0004~1\n", "")
 
 
-# [utest~test_erste_kennung_eines_kuerzels~1->req~kuerzel-naechste~1]
+# [utest~test_erste_kennung_eines_kuerzels~1->req~KET-0012~1]
 def test_erste_kennung_eines_kuerzels(tmp_path, capsys):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~SEC-0001~1", "A"))
     assert kennung(wurzel, "SAF", capsys=capsys) == (0, "req~SAF-0001~1\n", "")
     assert kennung(wurzel, "saf", capsys=capsys) == (0, "req~SAF-0001~1\n", "")
 
 
-# [utest~test_naechste_kennung_unbekanntes_kuerzel~1->req~kuerzel-naechste~1]
+# [utest~test_naechste_kennung_unbekanntes_kuerzel~1->req~KET-0012~1]
 def test_naechste_kennung_unbekanntes_kuerzel(tmp_path, capsys):
     wurzel = projekt(tmp_path, LEGENDE, anforderung_neu("req~SEC-0001~1", "A"))
     rueckgabe, aus, fehler = kennung(wurzel, "PFM", capsys=capsys)
@@ -192,7 +192,7 @@ def test_naechste_kennung_unbekanntes_kuerzel(tmp_path, capsys):
     assert "Kürzel PFM steht nicht in der Legende (SEC, SAF)" in fehler
 
 
-# [utest~test_naechste_kennung_ohne_legende~1->req~kuerzel-naechste~1]
+# [utest~test_naechste_kennung_ohne_legende~1->req~KET-0012~1]
 def test_naechste_kennung_ohne_legende(tmp_path, capsys):
     wurzel = projekt(tmp_path, '[projekt]\nname = "x"\n', anforderung_neu("req~alarm~1", "A"))
     rueckgabe, aus, fehler = kennung(wurzel, "SEC", capsys=capsys)
@@ -209,7 +209,7 @@ def test_keine_freie_nummer_mehr(tmp_path, capsys):
 # --- Bereich in der Matrix -----------------------------------------------------------------------------------------
 
 
-# [utest~test_bereich_aus_nachweis_toml_in_der_matrix~1->req~matrix-ausgabe~4]
+# [utest~test_bereich_aus_nachweis_toml_in_der_matrix~1->req~MAT-0006~4]
 def test_bereich_aus_nachweis_toml_in_der_matrix(tmp_path):
     from nachweis import generator, matrix
     from nachweis.stand import Stand

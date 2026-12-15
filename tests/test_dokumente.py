@@ -24,7 +24,7 @@ def text(datei: Path) -> str:
     return datei.read_text(encoding="utf-8")
 
 
-# [utest~test_freigabedokument_listet_alle_anforderungen~1->req~freigabe-dokument~1]
+# [utest~test_freigabedokument_listet_alle_anforderungen~1->req~ABN-0001~1]
 def test_freigabedokument_listet_alle_anforderungen(tmp_path):
     t = text(dokumente.schreibe_freigabe(DREI, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
     for kennung, revision, titel, satz in (
@@ -40,7 +40,7 @@ def test_freigabedokument_listet_alle_anforderungen(tmp_path):
     assert dokumente.ENTWURF_FREIGABE not in t
 
 
-# [utest~test_freigabedokument_nennt_aenderungen_seit_voriger_baseline~1->req~freigabe-dokument~1]
+# [utest~test_freigabedokument_nennt_aenderungen_seit_voriger_baseline~1->req~ABN-0001~1]
 def test_freigabedokument_nennt_aenderungen_seit_voriger_baseline(tmp_path):
     a = aenderungen.Aenderungen("baseline/1.0", "dieser Stand", neu=[aenderungen.Eintrag("req~export", "Export", revision_neu="1")])
     t = text(dokumente.schreibe_freigabe(DREI, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html", a))
@@ -48,7 +48,7 @@ def test_freigabedokument_nennt_aenderungen_seit_voriger_baseline(tmp_path):
     assert '<td class="k">req~export</td>' in t
 
 
-# [utest~test_freigabedokument_im_entwurf~1->req~freigabe-dokument~1]
+# [utest~test_freigabedokument_im_entwurf~1->req~ABN-0001~1]
 def test_freigabedokument_im_entwurf(tmp_path):
     t = text(dokumente.schreibe_freigabe(DREI, ENTWURF, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
     assert t.index(dokumente.ENTWURF_FREIGABE) < t.index("<h2>Inhalt</h2>")
@@ -70,7 +70,7 @@ def matrix_mit_offenen_punkten(s: Stand = SAUBER) -> matrix.Matrix:
     )
 
 
-# [utest~test_offene_punkte_im_abnahmeprotokoll~1->req~abnahmeprotokoll~1]
+# [utest~test_offene_punkte_im_abnahmeprotokoll~1->req~ABN-0005~1]
 def test_offene_punkte_im_abnahmeprotokoll(tmp_path):
     t = text(dokumente.schreibe_abnahme(matrix_mit_offenen_punkten(), PROJEKT, [], tmp_path / "a.html"))
     offen = t[t.index("Offene Punkte"):t.index("Weitere Mängel")]
@@ -82,7 +82,7 @@ def test_offene_punkte_im_abnahmeprotokoll(tmp_path):
     assert "1 erfüllt" in t and "1 nicht erfüllt" in t and "1 nicht geprüft" in t
 
 
-# [utest~test_abnahmeprotokoll_und_matrix_aus_einem_lauf~1->req~abnahmeprotokoll~1]
+# [utest~test_abnahmeprotokoll_und_matrix_aus_einem_lauf~1->req~ABN-0005~1]
 def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
     (tmp_path / "openspec/specs/x").mkdir(parents=True)
     (tmp_path / "openspec/specs/x/spec.md").write_text(spec_md(anforderung_md("req~a~1", "A")), encoding="utf-8")
@@ -110,7 +110,7 @@ def test_abnahmeprotokoll_und_matrix_aus_einem_lauf(tmp_path):
     assert gruende == ["Die Baseline baseline/1.0 hat keinen gültigen Freigabedatensatz."]
 
 
-# [utest~test_baseline_ohne_freigabe_macht_entwurf~1->req~abnahme-vorbehalt~1]
+# [utest~test_baseline_ohne_freigabe_macht_entwurf~1->req~ABN-0006~1]
 def test_baseline_ohne_freigabe_macht_entwurf(tmp_path):
     gruende = generator.vorbehalte(SAUBER, [])
     assert gruende == ["Die Baseline baseline/1.0 hat keinen gültigen Freigabedatensatz."]
@@ -119,13 +119,13 @@ def test_baseline_ohne_freigabe_macht_entwurf(tmp_path):
     assert gruende[0] in t
 
 
-# [utest~test_ohne_baseline_und_mit_aenderungen_zwei_gruende~1->req~abnahme-vorbehalt~1]
+# [utest~test_ohne_baseline_und_mit_aenderungen_zwei_gruende~1->req~ABN-0006~1]
 def test_ohne_baseline_und_mit_aenderungen_zwei_gruende():
     s = Stand(stand.KEINE_BASELINE, "abc", "2026-12-04T18:00:00+01:00", True)
     assert len(generator.vorbehalte(s, [])) == 2
 
 
-# [utest~test_sauberer_freigegebener_stand_ohne_vorbehalt~1->req~abnahme-vorbehalt~1]
+# [utest~test_sauberer_freigegebener_stand_ohne_vorbehalt~1->req~ABN-0006~1]
 def test_sauberer_freigegebener_stand_ohne_vorbehalt(tmp_path):
     gruende = generator.vorbehalte(SAUBER, [freigaben.Baseline("baseline/1.0", "abc123def456")])
     assert gruende == []
@@ -156,7 +156,7 @@ def test_freigabe_mit_voriger_baseline_im_echten_repository(git_repo, tmp_path):
     assert datei.name == "freigabe-baseline-1.1.html" and "Änderungen gegenüber baseline/1.0" in text(datei)
 
 
-# [utest~test_alle_vier_dokumente_nennen_die_werkzeugversion~1->req~werkzeugversion-im-dokument~1]
+# [utest~test_alle_vier_dokumente_nennen_die_werkzeugversion~1->req~EIN-0006~1]
 def test_alle_vier_dokumente_nennen_die_werkzeugversion(tmp_path):
     from nachweis import __version__, ausgabe
 
@@ -174,7 +174,7 @@ def test_alle_vier_dokumente_nennen_die_werkzeugversion(tmp_path):
         assert stempel in text(datei), datei.name
 
 
-# [utest~test_freigabe_und_abnahme_nennen_ursache_des_entwurfs~1->req~entwurf-begruendet~1]
+# [utest~test_freigabe_und_abnahme_nennen_ursache_des_entwurfs~1->req~ABN-0007~1]
 def test_freigabe_und_abnahme_nennen_ursache_des_entwurfs(tmp_path):
     s = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("nachweise/mp-02.toml",))
     t = text(dokumente.schreibe_freigabe(DREI, s, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
@@ -192,7 +192,7 @@ def lies(*bloecke: str, name: str = "x") -> list[kennungen.Anforderung]:
     return kennungen.lies_anforderungen(spec_md(*bloecke, name=name), Path(f"openspec/specs/{name}/spec.md"))
 
 
-# [utest~test_feldformat_lesbar_im_freigabedokument~1->req~lesbare-anforderung~1]
+# [utest~test_feldformat_lesbar_im_freigabedokument~1->req~ABN-0009~1]
 def test_feldformat_lesbar_im_freigabedokument(tmp_path):
     (a,) = lies(anforderung_neu("req~a~1", "A", "MUST", "Das Gerät **speichert** den Wert `x`."))
     t = text(dokumente.schreibe_freigabe([a], SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
@@ -205,7 +205,7 @@ def test_feldformat_lesbar_im_freigabedokument(tmp_path):
         assert zeichen not in block
 
 
-# [utest~test_alte_schreibweise_lesbar_mit_stufe_must~1->req~lesbare-anforderung~1]
+# [utest~test_alte_schreibweise_lesbar_mit_stufe_must~1->req~ABN-0009~1]
 def test_alte_schreibweise_lesbar_mit_stufe_must(tmp_path):
     t = text(dokumente.schreibe_freigabe(DREI[1:2], SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.html"))
     assert "<dt>Verbindlichkeit</dt><dd>MUST</dd>" in t
@@ -227,7 +227,7 @@ def abweichungen_matrix() -> matrix.Matrix:
     )
 
 
-# [utest~test_begruendete_abweichung_im_eigenen_abschnitt~1->req~abweichungen-im-protokoll~1]
+# [utest~test_begruendete_abweichung_im_eigenen_abschnitt~1->req~ABN-0008~1]
 def test_begruendete_abweichung_im_eigenen_abschnitt(tmp_path):
     t = text(dokumente.schreibe_abnahme(abweichungen_matrix(), PROJEKT, [], tmp_path / "a.html"))
     offen = t[t.index("Offene Punkte"):t.index("Begründete Abweichungen")]
@@ -237,7 +237,7 @@ def test_begruendete_abweichung_im_eigenen_abschnitt(tmp_path):
         assert teil in abschnitt
 
 
-# [utest~test_optionale_nur_als_anzahl~1->req~abweichungen-im-protokoll~1]
+# [utest~test_optionale_nur_als_anzahl~1->req~ABN-0008~1]
 def test_optionale_nur_als_anzahl(tmp_path):
     t = text(dokumente.schreibe_abnahme(abweichungen_matrix(), PROJEKT, [], tmp_path / "a.html"))
     assert "2 optionale Anforderungen nicht umgesetzt" in t
@@ -294,7 +294,7 @@ def teil(t: str, anfang: str, ende: str | None = None) -> str:
     return t[start:t.index(ende, start)] if ende else t[start:]
 
 
-# [utest~test_export_aufbau_in_dieser_reihenfolge~1->req~export~1]
+# [utest~test_export_aufbau_in_dieser_reihenfolge~1->req~ABN-0010~1]
 def test_export_aufbau_in_dieser_reihenfolge(tmp_path):
     t = export_text(tmp_path)
     stellen = [t.index(x) for x in ('class="deckblatt"', 'id="uebersicht"', 'id="tabelle"', 'id="anhang"')]
@@ -305,7 +305,7 @@ def test_export_aufbau_in_dieser_reihenfolge(tmp_path):
     assert teil(t, 'id="anhang"').count('<div class="anforderung"') == 5
 
 
-# [utest~test_export_inhalt_der_teile~1->req~export~1]
+# [utest~test_export_inhalt_der_teile~1->req~ABN-0010~1]
 def test_export_inhalt_der_teile(tmp_path):
     t = export_text(tmp_path)
     deckblatt = teil(t, 'class="deckblatt"', "</section>")
@@ -325,7 +325,7 @@ def test_export_inhalt_der_teile(tmp_path):
     assert "<dt>Begründung</dt><dd>Geht nicht" in anhang
 
 
-# [utest~test_export_und_matrix_aus_einem_lauf~1->req~export~1]
+# [utest~test_export_und_matrix_aus_einem_lauf~1->req~ABN-0010~1]
 def test_export_und_matrix_aus_einem_lauf(tmp_path):
     (tmp_path / "openspec/specs/x").mkdir(parents=True)
     (tmp_path / "openspec/specs/x/spec.md").write_text(spec_md(anforderung_neu("req~a~1", "A")), encoding="utf-8")
@@ -351,14 +351,14 @@ def test_export_und_matrix_aus_einem_lauf(tmp_path):
     assert export.name == "export.html" and csv.is_file()
 
 
-# [utest~test_export_im_entwurf_mit_ursache~1->req~export~1]
+# [utest~test_export_im_entwurf_mit_ursache~1->req~ABN-0010~1]
 def test_export_im_entwurf_mit_ursache(tmp_path):
     grund = stand.entwurfsgrund(Stand("baseline/1.0", "abc", "2026-12-04", True, ("src/a.py",)))
     deckblatt = teil(export_text(tmp_path, vorbehalte=[grund]), 'class="deckblatt"', "</section>")
     assert dokumente.ENTWURF_ABNAHME in deckblatt and "src/a.py" in deckblatt
 
 
-# [utest~test_auszug_ohne_interne_anforderungen~1->req~export-filter~1]
+# [utest~test_auszug_ohne_interne_anforderungen~1->req~ABN-0011~1]
 def test_auszug_ohne_interne_anforderungen(tmp_path):
     t = export_text(tmp_path, ohne_intern=True)
     assert "req~intern" not in t and "Interne Prüfhilfe" not in t
@@ -368,14 +368,14 @@ def test_auszug_ohne_interne_anforderungen(tmp_path):
     assert dokumente.AUSZUG in deckblatt and "1 intern" not in deckblatt
 
 
-# [utest~test_export_ohne_option_vollstaendig~1->req~export-filter~1]
+# [utest~test_export_ohne_option_vollstaendig~1->req~ABN-0011~1]
 def test_export_ohne_option_vollstaendig(tmp_path):
     t = export_text(tmp_path)
     assert dokumente.AUSZUG not in t and "req~intern~1" in t
     assert teil(t, 'id="anhang"').count('<div class="anforderung"') == 5
 
 
-# [utest~test_matrix_bleibt_beim_auszug_vollstaendig~1->req~export-filter~1]
+# [utest~test_matrix_bleibt_beim_auszug_vollstaendig~1->req~ABN-0011~1]
 def test_matrix_bleibt_beim_auszug_vollstaendig(tmp_path):
     (tmp_path / "openspec/specs/x").mkdir(parents=True)
     (tmp_path / "openspec/specs/x/spec.md").write_text(

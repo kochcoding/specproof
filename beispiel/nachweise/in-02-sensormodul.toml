@@ -1,5 +1,5 @@
-# Inspektionsprotokoll: belegt req~sensormodul~1 (Needs: insp)
-kennung = "req~sensormodul~1"
+# Inspektionsprotokoll: belegt req~INF-0001~1 (Needs: insp)
+kennung = "req~INF-0001~1"
 methode = "inspektion"
 version = "sensormodul 2.1.0"
 datum   = 2026-12-14

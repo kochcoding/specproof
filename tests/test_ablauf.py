@@ -17,14 +17,14 @@ def schritt(name: str, code: int, protokoll: list[str]) -> ablauf.Schritt:
     return ablauf.Schritt(name, ausfuehren)
 
 
-# [utest~test_alles_gruen_ergibt_0~1->req~ci-ablauf~2]
+# [utest~test_alles_gruen_ergibt_0~1->req~EIN-0002~2]
 def test_alles_gruen_ergibt_0():
     gelaufen: list[str] = []
     assert ablauf.fuehre_aus([schritt("a", 0, gelaufen), schritt("b", 0, gelaufen)]) == 0
     assert gelaufen == ["a", "b"]
 
 
-# [utest~test_alle_schritte_laufen_auch_nach_fehlschlag~1->req~ci-ablauf~2]
+# [utest~test_alle_schritte_laufen_auch_nach_fehlschlag~1->req~EIN-0002~2]
 def test_alle_schritte_laufen_auch_nach_fehlschlag(capsys):
     gelaufen: list[str] = []
     code = ablauf.fuehre_aus(
@@ -34,7 +34,7 @@ def test_alle_schritte_laufen_auch_nach_fehlschlag(capsys):
     assert "Prüfung: fehlgeschlagen (Rückgabewert 1)" in capsys.readouterr().out
 
 
-# [utest~test_ausnahme_wird_rueckgabewert_2~1->req~ci-ablauf~2]
+# [utest~test_ausnahme_wird_rueckgabewert_2~1->req~EIN-0002~2]
 def test_ausnahme_wird_rueckgabewert_2():
     gelaufen: list[str] = []
 
@@ -45,7 +45,7 @@ def test_ausnahme_wird_rueckgabewert_2():
     assert code == 2 and gelaufen == ["Abnahme"]
 
 
-# [utest~test_openspec_mit_fester_version_ohne_nutzungsdaten~1->req~ci-ablauf~2]
+# [utest~test_openspec_mit_fester_version_ohne_nutzungsdaten~1->req~EIN-0002~2]
 def test_openspec_mit_fester_version_ohne_nutzungsdaten(tmp_path):
     aufrufe = []
 
@@ -69,13 +69,13 @@ def git_mit(ausgabe: str, code: int = 0):
     return lambda args: subprocess.CompletedProcess(["git", *args], code, ausgabe, "")
 
 
-# [utest~test_flacher_klon_wird_erkannt~1->req~flacher-checkout~1]
+# [utest~test_flacher_klon_wird_erkannt~1->req~EIN-0003~1]
 def test_flacher_klon_wird_erkannt():
     meldung = ablauf.pruefe_klon(git_mit("true\n"))
     assert meldung is not None and "fetch-depth: 0" in meldung
 
 
-# [utest~test_voller_klon_und_ordner_ohne_git~1->req~flacher-checkout~1]
+# [utest~test_voller_klon_und_ordner_ohne_git~1->req~EIN-0003~1]
 def test_voller_klon_und_ordner_ohne_git():
     assert ablauf.pruefe_klon(git_mit("false\n")) is None
     assert ablauf.pruefe_klon(git_mit("", 128)) is None
@@ -133,7 +133,7 @@ def projekt_ohne_software(git_repo, urteil: str | None = "bestanden"):
     return git_repo.wurzel
 
 
-# [utest~test_ci_alles_in_ordnung_schreibt_die_dokumente~1->req~ci-ablauf~2]
+# [utest~test_ci_alles_in_ordnung_schreibt_die_dokumente~1->req~EIN-0002~2]
 def test_ci_alles_in_ordnung_schreibt_die_dokumente(git_repo, monkeypatch):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
@@ -147,7 +147,7 @@ def test_ci_alles_in_ordnung_schreibt_die_dokumente(git_repo, monkeypatch):
         assert (wurzel / "ausgabe" / name).is_file(), name
 
 
-# [utest~test_ci_schreibt_die_dokumente_auch_bei_luecke~1->req~ci-ablauf~2]
+# [utest~test_ci_schreibt_die_dokumente_auch_bei_luecke~1->req~EIN-0002~2]
 def test_ci_schreibt_die_dokumente_auch_bei_luecke(git_repo, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
@@ -161,7 +161,7 @@ def test_ci_schreibt_die_dokumente_auch_bei_luecke(git_repo, monkeypatch, capsys
     assert "Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis: fehlgeschlagen" in ausgabe
 
 
-# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~4]
+# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~EIN-0005~4]
 def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     assert main(["init", "--wurzel", str(tmp_path)]) == 0
     erste = capsys.readouterr().out
@@ -180,7 +180,7 @@ def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     assert "rules:" not in dritte
 
 
-# [utest~test_pruefen_nennt_veraltete_anweisungen~1->req~ki-anweisungen-aktuell~1]
+# [utest~test_pruefen_nennt_veraltete_anweisungen~1->req~EIN-0011~1]
 def test_pruefen_nennt_veraltete_anweisungen(git_repo, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     wurzel = projekt_ohne_software(git_repo)
@@ -235,14 +235,14 @@ def validiere(wurzel: Path, ausgabe: str = AUFZEICHNUNG, code: int = 1) -> int:
     return ablauf.validiere_openspec(wurzel, openspec_lauf(ausgabe, code), lambda name: "npx")
 
 
-# [utest~test_sollte_und_darf_bestehen_die_validierung~1->req~openspec-stufen~1]
+# [utest~test_sollte_und_darf_bestehen_die_validierung~1->req~EIN-0008~1]
 def test_sollte_und_darf_bestehen_die_validierung(tmp_path, capsys):
     assert validiere(openspec_projekt(tmp_path)) == 0
     ausgabe = capsys.readouterr().out
     assert "Übergangen: 2" in ausgabe and "In Ordnung." in ausgabe
 
 
-# [utest~test_ohne_stufe_und_ohne_schluesselwort_scheitert~1->req~openspec-stufen~1]
+# [utest~test_ohne_stufe_und_ohne_schluesselwort_scheitert~1->req~EIN-0008~1]
 def test_ohne_stufe_und_ohne_schluesselwort_scheitert(tmp_path, capsys):
     assert validiere(openspec_projekt(tmp_path, stufe_spec=None)) == 1
     ausgabe = capsys.readouterr().out
@@ -253,7 +253,7 @@ def test_stufe_must_ohne_schluesselwort_scheitert(tmp_path):
     assert validiere(openspec_projekt(tmp_path, stufe_spec="MUST")) == 1
 
 
-# [utest~test_anderer_befund_laesst_die_validierung_scheitern~1->req~openspec-stufen~1]
+# [utest~test_anderer_befund_laesst_die_validierung_scheitern~1->req~EIN-0008~1]
 def test_anderer_befund_laesst_die_validierung_scheitern(tmp_path, capsys):
     daten = json.loads(AUFZEICHNUNG)
     daten["items"][1]["issues"].append(
@@ -263,7 +263,7 @@ def test_anderer_befund_laesst_die_validierung_scheitern(tmp_path, capsys):
     assert "Purpose section is too brief" in capsys.readouterr().out
 
 
-# [utest~test_darf_im_aenderungsvorschlag_wird_uebergangen~1->req~openspec-stufen~1]
+# [utest~test_darf_im_aenderungsvorschlag_wird_uebergangen~1->req~EIN-0008~1]
 def test_darf_im_aenderungsvorschlag_wird_uebergangen(tmp_path):
     daten = json.loads(AUFZEICHNUNG)
     daten["items"] = daten["items"][:1]

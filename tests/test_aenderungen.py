@@ -19,7 +19,7 @@ ALT = lies(
 )
 
 
-# [utest~test_neu_geaendert_entfallen~1->req~aenderungen-zwischen-staenden~1]
+# [utest~test_neu_geaendert_entfallen~1->req~ABN-0003~1]
 def test_neu_geaendert_entfallen():
     neu = lies(
         anforderung_md("req~a~2", "A", "Das System SHALL etwas anderes tun."),
@@ -33,7 +33,7 @@ def test_neu_geaendert_entfallen():
     assert a.text_geaendert == [] and a.unveraendert == 1
 
 
-# [utest~test_umformulierung_ohne_revisionssprung~1->req~revision-ohne-sprung~1]
+# [utest~test_umformulierung_ohne_revisionssprung~1->req~ABN-0004~1]
 def test_umformulierung_ohne_revisionssprung():
     neu = lies(
         anforderung_md("req~a~1", "A", "Das System SHALL etwas Bestimmtes tun."),
@@ -45,7 +45,7 @@ def test_umformulierung_ohne_revisionssprung():
     assert a.geaendert == [] and a.unveraendert == 2
 
 
-# [utest~test_geaenderte_nachweisart_ohne_revisionssprung~1->req~revision-ohne-sprung~1]
+# [utest~test_geaenderte_nachweisart_ohne_revisionssprung~1->req~ABN-0004~1]
 def test_geaenderte_nachweisart_ohne_revisionssprung():
     neu = lies(
         anforderung_md("req~a~1", "A", needs="impl, utest, meas"),
@@ -55,7 +55,7 @@ def test_geaenderte_nachweisart_ohne_revisionssprung():
     assert [x.kennung for x in aenderungen.vergleiche(ALT, neu, "v", "b").text_geaendert] == ["req~a"]
 
 
-# [utest~test_nur_leerraum_ist_keine_aenderung~1->req~revision-ohne-sprung~1]
+# [utest~test_nur_leerraum_ist_keine_aenderung~1->req~ABN-0004~1]
 def test_nur_leerraum_ist_keine_aenderung():
     neu = lies(
         anforderung_md("req~a~1", "A", "Das System\nSHALL    etwas tun."),
@@ -71,7 +71,7 @@ def test_bloecke_ohne_eindeutige_kennung_werden_uebergangen():
     assert aenderungen.vergleiche(ALT, neu, "v", "b").leer
 
 
-# [itest~test_aenderungen_zwischen_baseline_und_head~1->req~aenderungen-zwischen-staenden~1]
+# [itest~test_aenderungen_zwischen_baseline_und_head~1->req~ABN-0003~1]
 def test_aenderungen_zwischen_baseline_und_head(git_repo, tmp_path):
     git_repo.schreibe(
         "openspec/specs/x/spec.md",
@@ -101,7 +101,7 @@ def test_aenderungen_zwischen_baseline_und_head(git_repo, tmp_path):
     assert csv.read_text(encoding="utf-8-sig").splitlines()[0] == "Änderung;Kennung;Revision alt;Revision neu;Titel"
 
 
-# [itest~test_vergleich_laesst_arbeitsverzeichnis_unberuehrt~1->req~aenderungen-zwischen-staenden~1]
+# [itest~test_vergleich_laesst_arbeitsverzeichnis_unberuehrt~1->req~ABN-0003~1]
 def test_vergleich_laesst_arbeitsverzeichnis_unberuehrt(git_repo):
     datei = git_repo.schreibe("openspec/specs/x/spec.md", spec_md(anforderung_md("req~a~1", "A")))
     git_repo.commit()

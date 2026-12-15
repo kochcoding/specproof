@@ -29,7 +29,7 @@ def lies_csv(datei):
         return list(csv.reader(f, delimiter=";"))
 
 
-# [utest~test_html_und_csv_mit_denselben_zeilen~1->req~matrix-ausgabe~4]
+# [utest~test_html_und_csv_mit_denselben_zeilen~1->req~MAT-0006~4]
 def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     m = beispiel()
     ausgabe.schreibe_html(m, tmp_path / "m.html")
@@ -47,7 +47,7 @@ def test_html_und_csv_mit_denselben_zeilen(tmp_path):
     assert "Messung: mp-01.toml – nicht bestanden (M. Muster)" in text
 
 
-# [utest~test_csv_oeffnet_in_excel~1->req~matrix-ausgabe~4]
+# [utest~test_csv_oeffnet_in_excel~1->req~MAT-0006~4]
 def test_csv_oeffnet_in_excel(tmp_path):
     ausgabe.schreibe_csv(beispiel(), tmp_path / "m.csv")
     roh = (tmp_path / "m.csv").read_bytes()
@@ -55,7 +55,7 @@ def test_csv_oeffnet_in_excel(tmp_path):
     assert b";" in roh.splitlines()[0]
 
 
-# [utest~test_zusammenfassung_oben~1->req~matrix-ausgabe~4]
+# [utest~test_zusammenfassung_oben~1->req~MAT-0006~4]
 def test_zusammenfassung_oben(tmp_path):
     ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -65,7 +65,7 @@ def test_zusammenfassung_oben(tmp_path):
         assert teil in text[summe:text.index("<table>")]
 
 
-# [utest~test_kopf_nennt_stand_ohne_entwurf~1->req~versionsstempel~1]
+# [utest~test_kopf_nennt_stand_ohne_entwurf~1->req~MAT-0005~1]
 def test_kopf_nennt_stand_ohne_entwurf(tmp_path):
     ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -73,7 +73,7 @@ def test_kopf_nennt_stand_ohne_entwurf(tmp_path):
     assert ausgabe.ENTWURF not in text
 
 
-# [utest~test_entwurf_ist_sichtbar_vermerkt~1->req~versionsstempel~1]
+# [utest~test_entwurf_ist_sichtbar_vermerkt~1->req~MAT-0005~1]
 def test_entwurf_ist_sichtbar_vermerkt(tmp_path):
     ausgabe.schreibe_html(beispiel(entwurf=True), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -87,7 +87,7 @@ def test_html_maskiert_eingaben(tmp_path):
     assert "<script>" not in text and "&lt;script&gt;" in text
 
 
-# [utest~test_matrix_nennt_ursache_des_entwurfs~1->req~entwurf-begruendet~1]
+# [utest~test_matrix_nennt_ursache_des_entwurfs~1->req~ABN-0007~1]
 def test_matrix_nennt_ursache_des_entwurfs(tmp_path):
     m = beispiel()
     m.stand = Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", True, ("__pycache__/",))
@@ -120,7 +120,7 @@ def mit_stufen() -> matrix.Matrix:
     return m
 
 
-# [utest~test_bisherige_spalten_bleiben_vorn~1->req~matrix-ausgabe~4]
+# [utest~test_bisherige_spalten_bleiben_vorn~1->req~MAT-0006~4]
 def test_bisherige_spalten_bleiben_vorn(tmp_path):
     ausgabe.schreibe_csv(mit_stufen(), tmp_path / "m.csv")
     kopf, *zeilen = lies_csv(tmp_path / "m.csv")
@@ -131,7 +131,7 @@ def test_bisherige_spalten_bleiben_vorn(tmp_path):
     assert nach_kennung["req~genau"][9] == "Messung: mp-01.toml vom 2026-03-01 – nicht bestanden"
 
 
-# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~matrix-ausgabe~4]
+# [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~MAT-0006~4]
 def test_zusammenfassung_mit_allen_fuenf_ergebnissen(tmp_path):
     ausgabe.schreibe_html(mit_stufen(), tmp_path / "m.html")
     text = (tmp_path / "m.html").read_text(encoding="utf-8")
@@ -154,7 +154,7 @@ def mit_bereich() -> matrix.Matrix:
     return m
 
 
-# [utest~test_bereich_aus_der_legende_in_html_und_csv~1->req~matrix-ausgabe~4]
+# [utest~test_bereich_aus_der_legende_in_html_und_csv~1->req~MAT-0006~4]
 def test_bereich_aus_der_legende_in_html_und_csv(tmp_path):
     ausgabe.schreibe_html(mit_bereich(), tmp_path / "m.html")
     ausgabe.schreibe_csv(mit_bereich(), tmp_path / "m.csv")
@@ -164,7 +164,7 @@ def test_bereich_aus_der_legende_in_html_und_csv(tmp_path):
     assert "<th>Bereich</th>" in text and "<td>Security</td>" in text and "<td>Safety</td>" in text
 
 
-# [utest~test_ohne_legende_keine_spalte_bereich_im_html~1->req~matrix-ausgabe~4]
+# [utest~test_ohne_legende_keine_spalte_bereich_im_html~1->req~MAT-0006~4]
 def test_ohne_legende_keine_spalte_bereich_im_html(tmp_path):
     ausgabe.schreibe_html(beispiel(), tmp_path / "m.html")
     ausgabe.schreibe_csv(beispiel(), tmp_path / "m.csv")

@@ -8,7 +8,7 @@ nachgewiesen ist. Sie ist das Dokument, das dem Kunden zur Abnahme vorgelegt wir
 ## Requirements
 
 ### Requirement: Durchgefallener Test macht die Anforderung unerfüllt
-`req~ergebnis-durchgefallen~1`
+`req~MAT-0001~1`
 
 Verbindlichkeit: MUST
 
@@ -21,7 +21,7 @@ Needs: impl, utest
 - **THEN** steht die Anforderung als „nicht erfüllt“ in der Matrix und der fehlgeschlagene Test ist genannt
 
 ### Requirement: Fehlendes Ergebnis gilt nie als bestanden
-`req~ergebnis-fehlt~1`
+`req~MAT-0002~1`
 
 Verbindlichkeit: MUST
 
@@ -38,7 +38,7 @@ Needs: impl, utest
 - **THEN** steht die Anforderung als „nicht geprüft“ in der Matrix
 
 ### Requirement: Manuelle Nachweise zählen gleichwertig
-`req~manueller-nachweis~1`
+`req~MAT-0003~1`
 
 Verbindlichkeit: MUST
 
@@ -55,7 +55,7 @@ Needs: impl, utest
 - **THEN** bricht der Generator mit einer Meldung ab, die Datei und fehlende Angabe nennt
 
 ### Requirement: Beleg zu einer alten Revision ist veraltet
-`req~veraltete-revision~1`
+`req~MAT-0004~1`
 
 Verbindlichkeit: MUST
 
@@ -68,7 +68,7 @@ Needs: impl, utest
 - **THEN** steht die Anforderung als „nicht geprüft“ und der Beleg als „veraltet“ in der Matrix
 
 ### Requirement: Jede Matrix nennt ihren Stand
-`req~versionsstempel~1`
+`req~MAT-0005~1`
 
 Verbindlichkeit: MUST
 
@@ -85,7 +85,7 @@ Needs: impl, utest
 - **THEN** trägt die Matrix gut sichtbar den Vermerk „Entwurf – nicht abnahmefähig“
 
 ### Requirement: Ausgabe als HTML und CSV
-`req~matrix-ausgabe~4`
+`req~MAT-0006~4`
 
 Verbindlichkeit: MUST
 
@@ -114,7 +114,7 @@ Needs: impl, utest
 - **THEN** nennt sie oben die Anzahl der Anforderungen je Ergebnis, auch „begründet nicht umgesetzt“ und „optional“
 
 ### Requirement: Testverweis nur auf eindeutige Testergebnisse
-`req~test-zuordnung~1`
+`req~MAT-0007~1`
 
 Verbindlichkeit: MUST
 
@@ -139,7 +139,7 @@ Needs: impl, utest
 - **THEN** zählt das Ergebnis dieses Tests
 
 ### Requirement: Varianten eines Tests zählen gemeinsam
-`req~test-varianten~1`
+`req~MAT-0008~1`
 
 Verbindlichkeit: MUST
 
@@ -160,7 +160,7 @@ Needs: impl, utest
 - **THEN** sind beide Varianten desselben Tests in der Gruppe `FooTest`, und ein Verweis auf `Init` ist nicht mehrdeutig
 
 ### Requirement: Eine Begründung nennt ihren Grund
-`req~begruendung-datensatz~1`
+`req~MAT-0009~1`
 
 Verbindlichkeit: MUST
 
@@ -177,7 +177,7 @@ Needs: impl, utest
 - **THEN** nimmt der Generator ihn an
 
 ### Requirement: Sollte-Anforderung ist offen bis Umsetzung oder Begründung
-`req~stufe-should~1`
+`req~MAT-0010~1`
 
 Verbindlichkeit: MUST
 
@@ -202,7 +202,7 @@ Needs: impl, utest
 - **THEN** steht sie als „erfüllt“ in der Matrix
 
 ### Requirement: Darf-Anforderung zählt erst mit Umsetzung
-`req~stufe-may~1`
+`req~MAT-0011~1`
 
 Verbindlichkeit: MUST
 
@@ -223,7 +223,7 @@ Needs: impl, utest
 - **THEN** steht sie als „nicht geprüft“ in der Matrix
 
 ### Requirement: Eine Muss-Anforderung lässt sich nicht wegbegründen
-`req~unumsetzbar-bei-muss~1`
+`req~MAT-0012~1`
 
 Verbindlichkeit: MUST
 
@@ -236,7 +236,7 @@ Needs: impl, utest
 - **THEN** steht sie als „nicht erfüllt“ mit der Begründung in der Matrix
 
 ### Requirement: Das jüngste Protokoll einer Methode zählt
-`req~protokoll-verlauf~1`
+`req~MAT-0013~1`
 
 Verbindlichkeit: MUST
 
@@ -261,7 +261,7 @@ Needs: impl, utest
 - **THEN** zählen beide, und die Anforderung steht als „nicht erfüllt“ in der Matrix
 
 ### Requirement: Arbeitskopien von Mutationswerkzeugen zählen nicht
-`req~arbeitskopien-ausgenommen~1`
+`req~MAT-0014~1`
 
 Verbindlichkeit: MUST
 

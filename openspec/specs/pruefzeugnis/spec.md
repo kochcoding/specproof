@@ -8,7 +8,7 @@ für Werkzeuge und KI-Assistenten. Es entsteht im selben Lauf wie Nachweismatrix
 ## Requirements
 
 ### Requirement: Maschinenlesbarer Bericht
-`req~pruefzeugnis-bericht~2`
+`req~PRZ-0001~2`
 
 Verbindlichkeit: MUST
 
@@ -33,7 +33,7 @@ Needs: impl, utest
 - **THEN** kennzeichnet der Bericht den Stand als Entwurf und nennt die Gründe mit demselben Wortlaut wie das Abnahmeprotokoll
 
 ### Requirement: Format des Berichts beschrieben
-`req~pruefzeugnis-format~1`
+`req~PRZ-0002~1`
 
 Verbindlichkeit: MUST
 
@@ -50,7 +50,7 @@ Needs: impl, utest
 - **THEN** sind sie byte-gleich
 
 ### Requirement: Prüfsumme macht Änderungen erkennbar
-`req~pruefzeugnis-pruefsumme~1`
+`req~PRZ-0003~1`
 
 Verbindlichkeit: MUST
 
@@ -71,7 +71,7 @@ Needs: impl, utest
 - **THEN** passt die Prüfsumme weiter
 
 ### Requirement: Bericht sichten
-`req~pruefzeugnis-sichten~2`
+`req~PRZ-0004~2`
 
 Verbindlichkeit: MUST
 
@@ -104,7 +104,7 @@ Needs: impl, utest
 - **THEN** endet der Befehl mit 2 und nennt Datei und Grund
 
 ### Requirement: Prüfzeugnis als PDF
-`req~pruefzeugnis-pdf~2`
+`req~PRZ-0005~2`
 
 Verbindlichkeit: MUST
 
@@ -133,7 +133,7 @@ Needs: impl, utest
 - **THEN** gibt der Text der PDF Umlaute und Anführungszeichen unverändert wieder und → als „->“
 
 ### Requirement: Prüfzeugnis für Menschen lesbar
-`req~pruefzeugnis-lesbar~1`
+`req~PRZ-0006~1`
 
 Verbindlichkeit: MUST
 
