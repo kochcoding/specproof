@@ -19,7 +19,7 @@ from pathlib import Path
 from . import __version__
 from .ablauf import OPENSPEC_VERSION
 
-REPOSITORY = "https://github.com/kochcoding/requirementManagement"
+REPOSITORY = "https://github.com/kochcoding/specproof"
 RELATIVER_LINK = re.compile(r"\]\(\.\./([^)]+)\)")
 AGENTS = "AGENTS.md"
 CLAUDE = "CLAUDE.md"

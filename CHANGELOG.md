@@ -5,6 +5,9 @@ Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX
 
 ## 1.5.0 – 2026-12-15
 
+- **Neuer Name: specproof – Proof of Spec.** Das Projekt liegt jetzt unter `kochcoding/specproof`. Paket und
+  Befehl heißen weiter `nachweis`; der Baustein heißt `kochcoding/specproof/aktion@v1.5.0`, installiert wird mit
+  `pip install "git+https://github.com/kochcoding/specproof@v1.5.0"`.
 - **Nur noch PDF für Menschen:** Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis entstehen
   als PDF mit derselben Gestaltung. Die erste Seite nennt Art, Projekt, Auftraggeber und Auftragnehmer mit
   Logos, Soll (Baseline), Ist (Tag und Commit) und einen lesbaren Zeitpunkt. Kopf- und Fußzeile stehen auf
