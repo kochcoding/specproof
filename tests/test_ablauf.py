@@ -128,7 +128,7 @@ def projekt_ohne_software(git_repo, urteil: str | None = "bestanden"):
 
     grundausstattung.lege_an(git_repo.wurzel, ohne_code=True)
     if urteil is not None:
-        git_repo.schreibe("nachweise/mp-01.toml", messprotokoll("req~beispiel-messgenauigkeit~1", urteil))
+        git_repo.schreibe("nachweise/mp-01.toml", messprotokoll("req~FNC-0001~1", urteil))
     git_repo.commit("Projekt ohne Software")
     return git_repo.wurzel
 
@@ -161,7 +161,7 @@ def test_ci_schreibt_die_dokumente_auch_bei_luecke(git_repo, monkeypatch, capsys
     assert "Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis: fehlgeschlagen" in ausgabe
 
 
-# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~3]
+# [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~4]
 def test_init_nennt_angelegt_und_vorhanden(tmp_path, capsys):
     assert main(["init", "--wurzel", str(tmp_path)]) == 0
     erste = capsys.readouterr().out

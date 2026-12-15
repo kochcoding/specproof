@@ -122,7 +122,7 @@ def test_ci_nennt_offene_anforderung_statt_des_schritts(git_repo, tmp_path, monk
     ausgabe = capsys.readouterr().out
     gruende = ausgabe.split("Kein Release-Anhang:\n", 1)[1]
     assert "  - Schritt fehlgeschlagen: Nachweiskette prüfen" in gruende
-    assert "  - 1 Anforderung(en) offen: req~beispiel-messgenauigkeit~1" in gruende
+    assert "  - 1 Anforderung(en) offen: req~FNC-0001~1" in gruende
     assert f"Schritt fehlgeschlagen: {__main__.ABNAHME_SCHRITT}" not in gruende
 
 

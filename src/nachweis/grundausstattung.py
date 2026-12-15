@@ -213,7 +213,7 @@ def _openspec_regeln() -> str:
     return text[text.index("rules:"):].rstrip()
 
 
-# [impl->req~init-grundausstattung~3]
+# [impl->req~init-grundausstattung~4]
 def fehlende_zeilen(text: str, verlangt: list[str] | tuple[str, ...], einrueckung_zaehlt: bool = False) -> list[str]:
     """Die verlangten Zeilen, die in ``text`` nicht als eigene Zeile stehen, in der verlangten Reihenfolge.
     Zeilenende und Leerzeichen am Ende zählen nie, die Einrückung nur mit ``einrueckung_zaehlt`` – Git liest
@@ -227,7 +227,7 @@ def _regelzeilen() -> list[str]:
     return [zeile.strip() for zeile in _openspec_regeln().splitlines() if zeile.strip()]
 
 
-# [impl->req~init-grundausstattung~3]
+# [impl->req~init-grundausstattung~4]
 def lege_an(wurzel: Path, ohne_code: bool = False) -> Ergebnis:
     ergebnis = Ergebnis()
     dateien = {

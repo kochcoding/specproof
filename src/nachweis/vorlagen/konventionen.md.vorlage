@@ -23,7 +23,7 @@ Baseline-Regel (Abschnitt 7) durch; die Struktur aus Abschnitt 1 prüft `python 
 Unter der Überschrift, jeweils auf eigener Zeile:
 
     ### Requirement: Alarm bei Übertemperatur
-    `req~alarm~1`
+    `req~SAF-0001~1`
 
     Verbindlichkeit: MUST
 
@@ -31,10 +31,18 @@ Unter der Überschrift, jeweils auf eigener Zeile:
 
     Needs: impl, utest
 
-- **Kennung** = `typ~kurzname~revision`. Typ ist `req`. Kurzname klein, ohne Umlaute, mit Bindestrichen,
-  im ganzen Repository eindeutig. Die Kennung steht in Backticks, sonst stellt Markdown die Tilden als
-  Durchstreichung dar.
-- **Genau eine** Kennung je Anforderung. Eine Kennung wird nie wiederverwendet, auch nicht nach dem Streichen.
+- **Kennung** = `typ~kurzname~revision`, Typ `req`. Sie steht in Backticks, sonst stellt Markdown die Tilden
+  als Durchstreichung dar. **Genau eine** Kennung je Anforderung.
+- **Kurzname mit Legende** (Voreinstellung, `python -m nachweis init` legt die Legende an): `<KÜRZEL>-<NNNN>` –
+  ein Kürzel aus dem Abschnitt `[kuerzel]` in `nachweis.toml`, ein Bindestrich und eine vierstellige Nummer,
+  fortlaufend je Kürzel: `req~SEC-0001~1`, im Text „SEC-0001 Rev. 1“. Die nächste freie Kennung nennt
+  `python -m nachweis kennung SEC`; sie zählt auch Nummern aus archivierten Vorschlägen. Mehr unter
+  „Bereichskürzel“ am Ende dieses Abschnitts.
+- **Kurzname ohne Legende:** klein, ohne Umlaute, mit Bindestrichen, etwa `req~alarm~1`. Ein Projekt mit
+  Legende hat nur Kurznamen mit Kürzel; `python -m nachweis pruefen` meldet jeden anderen.
+- **Eine Kennung ändert sich nie** – nicht beim Umbenennen der Überschrift, nicht beim Wechsel des Bereichs;
+  sonst reißen die Verweise in Code, Tests und Nachweisen. Sie ist im ganzen Repository eindeutig und wird nie
+  wiederverwendet, auch nicht nach dem Streichen.
 - **Verbindlichkeit**: genau eine Zeile mit einer der fünf Stufen unten. Ein Schlüsselwort (`MUST`, `SHALL`,
   `SHOULD`, `MAY`, `REQUIRED`, `RECOMMENDED`, `OPTIONAL`) in der Aussage meldet die Prüfung; als Wort im
   Text gehört es in Backticks.
@@ -83,6 +91,37 @@ Jede Stufe hat einen klaren Abschluss. Bis dahin ist die Anforderung **offen**.
 Eine Anforderung ohne Zeile `Verbindlichkeit:` mit `SHALL` im Satz (Format bis 1.0) gilt in allen
 Versionen 1.x weiter, mit der Stufe `MUST`. Die Schlüsselwortprüfung der Aussage gilt nur für Anforderungen
 mit Feldzeile.
+
+### Bereichskürzel
+
+Die Legende in `nachweis.toml` ordnet jedem Kürzel aus drei Großbuchstaben einen Bereich zu. Welche Bereiche
+ein Projekt hat, legt es selbst fest: nach Qualitätsmerkmalen wie in der Standardlegende unten oder nach
+Themen. Ohne den Abschnitt `[kuerzel]` gelten Kurznamen ohne Kürzel. Matrix, Bericht und PDF nennen je
+Anforderung den Bereich.
+
+    [kuerzel]
+    SEC = "Security"
+    SAF = "Safety"
+
+Passt eine Anforderung in zwei Bereiche, gilt der, dessen Verletzung schwerer wiegt: Safety vor Security vor
+allem anderen. Wechselt sie später den Bereich, behält sie ihre Kennung.
+
+**Standardlegende** (legt `python -m nachweis init` an; Grundlage sind die Qualitätsmerkmale der
+ISO/IEC 25010:2023, ergänzt um Schnittstellen und Recht):
+
+| Kürzel | Bereich | gehört dazu |
+|---|---|---|
+| `FNC` | Funktion | was das System tut, Berechnungen, Genauigkeit |
+| `PFM` | Leistung | Zeitverhalten, Verbrauch, Kapazität |
+| `INF` | Schnittstellen | Protokolle, Datenformate, eingebundene Bestandteile |
+| `SAF` | Safety | Schutz von Mensch und Umwelt vor Schaden durch das System |
+| `SEC` | Security | Schutz von System und Daten vor Angriffen |
+| `REL` | Zuverlässigkeit | Verfügbarkeit, Fehlertoleranz, Wiederanlauf |
+| `USE` | Bedienbarkeit | Bedienung, Anzeige, Barrierefreiheit |
+| `MNT` | Wartbarkeit | Änderbarkeit, Testbarkeit, Diagnose, Aktualisierung |
+| `REG` | Normen und Recht | Gesetze, Normen, Kennzeichnung, Zulassung |
+
+Übertragbarkeit (in der Norm „Flexibilität“) fehlt bewusst; ein Projekt, das sie braucht, ergänzt ein Kürzel.
 
 ## 3. Revision
 
