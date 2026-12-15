@@ -36,13 +36,14 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./aktion
 
-  # Die README verspricht Windows, Linux und macOS mit Python ab 3.11. Der Nachweis selbst läuft oben einmal.
+  # Tests unter Linux und Windows mit Python ab 3.11. Der Nachweis selbst läuft oben einmal.
+  # macOS ist ausgesetzt, solange das Repository privat ist; kurz vor der Veröffentlichung kommt es zurück (#43).
   tests:
     if: github.event_name != 'release'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
