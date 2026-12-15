@@ -42,8 +42,8 @@ def _pfad(zeile: str) -> str:
     return pfad
 
 
-# [impl->req~versionsstempel~1]
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~MAT-0005~1]
+# [impl->req~ABN-0007~1]
 def ermittle(git: GitLauf, baseline: str | None = None, jetzt: dt.datetime | None = None) -> Stand:
     commit_lauf = git(["rev-parse", "--short=12", "HEAD"])
     commit = commit_lauf.stdout.strip() if commit_lauf.returncode == 0 else "unbekannt"
@@ -58,7 +58,7 @@ def ermittle(git: GitLauf, baseline: str | None = None, jetzt: dt.datetime | Non
     return Stand(baseline=baseline, commit=commit, zeitpunkt=zeitpunkt, entwurf=entwurf, aenderungen=aenderungen)
 
 
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~ABN-0007~1]
 def entwurfsgrund(s: Stand) -> str:
     """Satz für Dokument und Konsole: warum der Stand ein Entwurf ist, mit bis zu zehn Pfaden."""
     if not s.aenderungen:

@@ -11,7 +11,7 @@ rules:
     - Jede Anforderung hat unter ihrer Überschrift eine eigene Zeile mit genau einer OpenFastTrace-Kennung in Backticks, z. B. `req~kurzname~1`, darunter die Zeile `Verbindlichkeit:` mit genau einer Stufe (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY), dann die Aussage im Indikativ ohne diese Schlüsselwörter, dann eine Zeile `Needs:` mit den verlangten Nachweisarten (impl, utest, itest, negtest, insp, meas, demo, anal).
     - SHOULD und SHOULD NOT sind offen, bis sie umgesetzt und belegt oder mit einem Nachweisdatensatz „nicht umsetzbar“ begründet sind; MAY ohne Umsetzung ist optional, umgesetzt braucht sie bestandene Nachweise.
     - 'Eine Anforderung, die nicht in den Auszug für den Kunden gehört, trägt die Zeile `Sichtbarkeit: intern`.'
-    - Kurznamen sind klein, ohne Umlaute, mit Bindestrichen, und im ganzen Repository eindeutig.
+    - 'Mit Legende in `nachweis.toml` (Abschnitt `[kuerzel]`) haben Kurznamen die Form `<KÜRZEL>-<NNNN>`, etwa `req~SEC-0001~1`; die nächste freie Kennung nennt `python -m nachweis kennung <KÜRZEL>`. Ohne Legende sind Kurznamen klein, ohne Umlaute, mit Bindestrichen. Kurznamen sind im ganzen Repository eindeutig, und eine Kennung ändert sich nie, auch nicht, wenn die Anforderung den Bereich wechselt.'
     - Ändert sich der Inhalt einer bestehenden Anforderung (MODIFIED), auch ihre Verbindlichkeit, steigt die Revision der Kennung um eins. Eine reine Umformulierung ohne Bedeutungsänderung behält die Revision; im Zweifel erhöhen.
     - Eine Kennung wird nie wiederverwendet, auch nicht nach REMOVED.
   tasks:

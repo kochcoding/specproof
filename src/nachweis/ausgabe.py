@@ -13,8 +13,9 @@ from .matrix import BEGRUENDET, ERFUELLT, ERGEBNISSE, NICHT_ERFUELLT, OPTIONAL, 
 # Neue Spalten nur hinten anfügen: Programme lesen die CSV früherer Versionen nach Spaltenposition.
 SPALTEN = [
     "Kennung", "Revision", "Titel", "Methode", "Beleg", "Geprüfte Version", "Datum", "Ergebnis", "Verbindlichkeit", "Verlauf",
-    "Mutation",
+    "Mutation", "Bereich",
 ]
+BEREICH = SPALTEN.index("Bereich")
 ENTWURF = "Entwurf – nicht abnahmefähig"
 
 
@@ -56,13 +57,14 @@ def zeilen_als_text(matrix: Matrix) -> list[list[str]]:
             z.stufe,
             _feld([_verlauf_text(b) for b in z.verlauf]),
             z.mutation,
+            z.bereich,
         ]
         for z in matrix.zeilen
     ]
 
 
-# [impl->req~matrix-ausgabe~3]
-# [impl->req~mutation-in-matrix~2]
+# [impl->req~MAT-0006~4]
+# [impl->req~MUT-0012~2]
 def schreibe_csv(matrix: Matrix, datei: Path) -> None:
     datei.parent.mkdir(parents=True, exist_ok=True)
     # utf-8-sig und Semikolon: So öffnet Excel mit deutscher Einstellung die Datei direkt richtig.
@@ -98,11 +100,11 @@ def _klasse(ergebnis: str) -> str:
     }.get(ergebnis, "e-nicht-geprueft")
 
 
-# [impl->req~matrix-ausgabe~3]
-# [impl->req~mutation-in-matrix~2]
-# [impl->req~versionsstempel~1]
-# [impl->req~werkzeugversion-im-dokument~1]
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~MAT-0006~4]
+# [impl->req~MUT-0012~2]
+# [impl->req~MAT-0005~1]
+# [impl->req~EIN-0006~1]
+# [impl->req~ABN-0007~1]
 def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") -> None:
     e = html.escape
     s = matrix.stand
@@ -127,7 +129,9 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
         + "".join(f'<span class="{_klasse(x)}">{anzahl[x]} {e(x)}</span>' for x in ERGEBNISSE)
         + "</div>"
     )
-    teile.append("<table><thead><tr>" + "".join(f"<th>{e(c)}</th>" for c in SPALTEN) + "</tr></thead><tbody>")
+    # Die Spalte Bereich nur mit Legende: leer kostete sie in der breiten Tabelle nur Platz.
+    spalten = SPALTEN if matrix.mit_bereich else SPALTEN[:BEREICH]
+    teile.append("<table><thead><tr>" + "".join(f"<th>{e(c)}</th>" for c in spalten) + "</tr></thead><tbody>")
     for z in matrix.zeilen:
         belege = "".join(f"<li>{e(_beleg_text(b))}</li>" for b in z.belege)
         if z.hinweis:
@@ -143,7 +147,9 @@ def schreibe_html(matrix: Matrix, datei: Path, titel: str = "Nachweismatrix") ->
             f'<td class="k">{versionen}</td><td>{daten}</td>'
             f'<td class="{_klasse(z.ergebnis)}">{e(z.ergebnis)}</td>'
             f'<td class="k">{e(z.stufe)}</td><td class="verlauf"><ul>{verlauf}</ul></td>'
-            f'<td class="mutation"><ul>{mutation}</ul></td></tr>'
+            f'<td class="mutation"><ul>{mutation}</ul></td>'
+            + (f"<td>{e(z.bereich)}</td>" if matrix.mit_bereich else "")
+            + "</tr>"
         )
     teile.append("</tbody></table>")
     if matrix.hinweise:

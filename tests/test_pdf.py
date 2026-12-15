@@ -31,7 +31,7 @@ def pdf_aus(m: matrix.Matrix, vorbehalte: list[str], datei: Path) -> tuple[dict,
     return daten, seiten(pdf.schreibe(daten, datei))
 
 
-# [utest~test_pdf_im_selben_lauf_mit_deckblatt~1->req~pruefzeugnis-pdf~1]
+# [utest~test_pdf_im_selben_lauf_mit_deckblatt~1->req~PRZ-0005~2]
 def test_pdf_im_selben_lauf_mit_deckblatt(tmp_path):
     m, _, dateien = abnahme_im_projekt(tmp_path, {"describe": "baseline/1.0\n"})
     namen = [d.name for d in dateien]
@@ -45,7 +45,7 @@ def test_pdf_im_selben_lauf_mit_deckblatt(tmp_path):
         assert erklaerung in " ".join(deckblatt.split()), erklaerung
 
 
-# [utest~test_pruefsumme_des_berichts_auf_dem_deckblatt~1->req~pruefzeugnis-pdf~1]
+# [utest~test_pruefsumme_des_berichts_auf_dem_deckblatt~1->req~PRZ-0005~2]
 def test_pruefsumme_des_berichts_auf_dem_deckblatt(tmp_path):
     abnahme_im_projekt(tmp_path, {})
     daten = json.loads((tmp_path / "aus" / "pruefzeugnis.json").read_text(encoding="utf-8"))
@@ -54,7 +54,7 @@ def test_pruefsumme_des_berichts_auf_dem_deckblatt(tmp_path):
     assert daten["pruefsumme"] in deckblatt  # in einer Zeile, nicht umbrochen
 
 
-# [utest~test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe~1->req~pruefzeugnis-pdf~1]
+# [utest~test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe~1->req~PRZ-0005~2]
 def test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe(tmp_path):
     gueltig = [freigaben.Baseline("baseline/1.0", "abc123def456")]
     entwurf = Stand("baseline/1.0", "abc123def456", "2026-12-14T10:00:00+01:00", True, ("nachweise/neu.toml",))
@@ -75,7 +75,7 @@ def test_entwurfsvermerk_auf_jeder_seite_mit_gegenprobe(tmp_path):
     assert "Abnahmefähig ja" in ohne[0]
 
 
-# [utest~test_offene_punkte_vor_den_einzelnen_anforderungen~1->req~pruefzeugnis-pdf~1]
+# [utest~test_offene_punkte_vor_den_einzelnen_anforderungen~1->req~PRZ-0005~2]
 def test_offene_punkte_vor_den_einzelnen_anforderungen(tmp_path):
     _, texte = pdf_aus(beispiel_matrix(), [], tmp_path / "p.pdf")
     text = "\n".join(texte)
@@ -101,7 +101,7 @@ def test_ohne_offene_punkte_und_abweichungen_steht_keine(tmp_path):
     assert "Hinweise" not in text and "optionale" not in text
 
 
-# [utest~test_deutsche_zeichen_in_der_pdf~1->req~pruefzeugnis-pdf~1]
+# [utest~test_deutsche_zeichen_in_der_pdf~1->req~PRZ-0005~2]
 def test_deutsche_zeichen_in_der_pdf(tmp_path):
     titel = "Größe „Messwert“ – Übertemperatur ±0,5 K bei 28 °C → Alarm"
     m = matrix.Matrix(SAUBER, [matrix.Zeile("req~gross", "1", titel, ("Test",), (), matrix.NICHT_GEPRUEFT)])
@@ -111,7 +111,7 @@ def test_deutsche_zeichen_in_der_pdf(tmp_path):
     assert "→" not in text
 
 
-# [utest~test_jedes_zeichen_der_spezifikationen_ist_darstellbar~1->req~pruefzeugnis-pdf~1]
+# [utest~test_jedes_zeichen_der_spezifikationen_ist_darstellbar~1->req~PRZ-0005~2]
 def test_jedes_zeichen_der_spezifikationen_ist_darstellbar():
     dateien = [
         *WURZEL.glob("openspec/specs/*/spec.md"),
@@ -130,3 +130,28 @@ def test_fusszeile_nennt_projekt_commit_und_seite(tmp_path):
     _, texte = pdf_aus(viele_anforderungen(SAUBER), [], tmp_path / "p.pdf")
     for nummer, text in enumerate(texte, 1):
         assert f"Temperaturlogger · Commit abc123def456 Seite {nummer} von {len(texte)}" in text
+
+
+# [utest~test_bereich_je_anforderung_in_der_pdf~1->req~PRZ-0005~2]
+def test_bereich_je_anforderung_in_der_pdf(tmp_path):
+    m = matrix.Matrix(
+        SAUBER,
+        [
+            matrix.Zeile("req~SEC-0001", "1", "Anmeldung", ("Test",), (), matrix.NICHT_GEPRUEFT, bereich="Security"),
+            matrix.Zeile("req~alarm", "1", "Alarm", ("Test",), (), matrix.NICHT_GEPRUEFT),
+        ],
+    )
+    _, text = pdf_aus(m, [], tmp_path / "p.pdf")
+    einzeln = " ".join(text)
+    einzeln = einzeln[einzeln.index("Anforderungen im Einzelnen"):]
+    anmeldung = einzeln[einzeln.index("Anmeldung"):einzeln.index("Alarm")]
+    alarm = einzeln[einzeln.index("Alarm"):]
+    assert "Bereich: Security" in anmeldung
+    assert "Bereich" not in alarm
+
+
+def test_pdf_aus_bericht_der_formatversion_1(tmp_path):
+    """Die Beispiel-PDF wird aus ihrem Bericht der Formatversion 1 neu gesetzt; ohne Feld kein Bereich."""
+    daten = json.loads((WURZEL / "beispiel/nachweise/in-02-sensormodul-pruefzeugnis.json").read_text(encoding="utf-8"))
+    text = " ".join(seiten(pdf.schreibe(daten, tmp_path / "alt.pdf")))
+    assert daten["format"] == 1 and "Bereich:" not in text

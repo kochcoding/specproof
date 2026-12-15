@@ -8,6 +8,7 @@
     python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--release-anhang DATEI]
     python -m nachweis sichte DATEI            # Prüfzeugnis pruefzeugnis.json prüfen und ausgeben
+    python -m nachweis kennung KÜRZEL [--wurzel PFAD]   # nächste freie Kennung, etwa req~SEC-0004~1
     python -m nachweis validiere [--wurzel PFAD]   # OpenSpec in fester Version, streng, Stufen-Warnung übergangen
     python -m nachweis mutation [--wurzel PFAD] [--bericht DATEI ...] [--mutmut ORDNER ...] [--vermerk DATEI]
     python -m nachweis init    [--wurzel PFAD] [--ohne-code]
@@ -34,6 +35,7 @@ from . import (
     grundausstattung,
     junit,
     kennungen,
+    kuerzel,
     manuell,
     matrix,
     mutation,
@@ -47,7 +49,7 @@ from . import (
 
 FEHLER = (
     oft.OftFehler, junit.JunitFehler, manuell.ManuellFehler, freigaben.FreigabeFehler, staende.StandFehler,
-    mutation.MutationFehler, pruefzeugnis.PruefzeugnisFehler,
+    mutation.MutationFehler, pruefzeugnis.PruefzeugnisFehler, kuerzel.KuerzelFehler,
 )
 
 
@@ -78,7 +80,7 @@ def _pruefen(argumente: argparse.Namespace) -> int:
     return 1
 
 
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~ABN-0007~1]
 def _matrix(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     konfig = pruefung.lies_konfiguration(wurzel)
@@ -175,7 +177,7 @@ def _export(argumente: argparse.Namespace) -> int:
     return 0
 
 
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~ABN-0007~1]
 def _freigabe(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel))
@@ -251,7 +253,7 @@ def _ci(argumente: argparse.Namespace) -> int:
     return code  # Ein Release ohne Anhang ist kein Fehler der CI.
 
 
-# [impl->req~release-anhang~1]
+# [impl->req~EIN-0014~1]
 def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]], lauf: dict) -> None:
     m: matrix.Matrix | None = lauf.get("matrix")
     # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen (--streng); die nennt die Entscheidung
@@ -269,9 +271,9 @@ def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]]
         print(f"  - {grund}")
 
 
-# [impl->req~mutation-vermerk~1]
-# [impl->req~mutation-ohne-mutanten~1]
-# [impl->req~mutation-stand~1]
+# [impl->req~MUT-0010~1]
+# [impl->req~MUT-0014~1]
+# [impl->req~MUT-0005~1]
 def _anzeige(pfad: Path, wurzel: Path) -> str:
     """Pfad relativ zum Projekt, wenn er darin liegt, mit Schrägstrichen wie in der Matrix."""
     try:
@@ -315,13 +317,21 @@ def _mutation(argumente: argparse.Namespace) -> int:
     return 0
 
 
-# [impl->req~pruefzeugnis-sichten~1]
-# [impl->req~pruefzeugnis-pruefsumme~1]
+# [impl->req~PRZ-0004~2]
+# [impl->req~PRZ-0003~1]
 def _sichte(argumente: argparse.Namespace) -> int:
     sichtung = pruefzeugnis.sichte(pruefzeugnis.lies(Path(argumente.datei)))
     for zeile in sichtung.zeilen:
         print(zeile)
     return 0 if sichtung.passt else 1
+
+
+# [impl->req~KET-0012~1]
+def _kennung(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    konfig = pruefung.lies_konfiguration(wurzel)
+    print(kuerzel.naechste(argumente.kuerzel, konfig.legende, kuerzel.suchorte(wurzel / konfig.spezifikationen)))
+    return 0
 
 
 def _validiere(argumente: argparse.Namespace) -> int:
@@ -366,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
         "ci": _ci,
         "validiere": _validiere,
         "sichte": _sichte,
+        "kennung": _kennung,
         "mutation": _mutation,
         "init": _init,
     }
@@ -398,6 +409,11 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     s = unter.add_parser("sichte", help="Prüfzeugnis prüfen (Format, Prüfsumme) und seine Angaben ausgeben")
     s.add_argument("datei", help="Bericht pruefzeugnis.json, etwa ausgabe/pruefzeugnis.json")
+    k = unter.add_parser(
+        "kennung", help="nächste freie Kennung eines Bereichskürzels ausgeben, etwa req~SEC-0004~1 (Legende in nachweis.toml)"
+    )
+    k.add_argument("kuerzel", help="Kürzel aus dem Abschnitt [kuerzel] in nachweis.toml, etwa SEC")
+    k.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     mu = unter.add_parser("mutation", help="Ergebnisse von Mutationswerkzeugen lesen und den Mutationsvermerk schreiben")
     mu.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     mu.add_argument("--bericht", action="append", help="Bericht im offenen Format, z. B. von StrykerJS oder Mull (mehrfach möglich)")

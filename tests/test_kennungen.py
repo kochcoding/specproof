@@ -22,20 +22,20 @@ def test_gueltige_anforderung_ohne_befund():
     assert befunde(text) == []
 
 
-# [utest~test_anforderung_ohne_kennung_wird_gemeldet~1->req~kennung-pflicht~1]
+# [utest~test_anforderung_ohne_kennung_wird_gemeldet~1->req~KET-0001~1]
 def test_anforderung_ohne_kennung_wird_gemeldet():
     text = spezifikation(anforderung("Ohne", "Needs: impl"))
     assert befunde(text) == ["Anforderung „Ohne“ hat keine OpenFastTrace-Kennung"]
 
 
-# [utest~test_anforderung_mit_zwei_kennungen_wird_gemeldet~1->req~kennung-pflicht~1]
+# [utest~test_anforderung_mit_zwei_kennungen_wird_gemeldet~1->req~KET-0001~1]
 def test_anforderung_mit_zwei_kennungen_wird_gemeldet():
     text = spezifikation(anforderung("Zwei", "`req~a~1` `req~b~1`\n\nNeeds: impl"))
     (befund,) = befunde(text)
     assert "mehrere Kennungen" in befund and "req~a~1" in befund and "req~b~1" in befund
 
 
-# [utest~test_doppelte_kennung_auch_mit_anderer_revision_wird_gemeldet~1->req~kennung-eindeutig~1]
+# [utest~test_doppelte_kennung_auch_mit_anderer_revision_wird_gemeldet~1->req~KET-0002~1]
 def test_doppelte_kennung_auch_mit_anderer_revision_wird_gemeldet():
     text = spezifikation(
         anforderung("Erste", "`req~gleich~1`\n\nNeeds: impl"),
@@ -46,7 +46,7 @@ def test_doppelte_kennung_auch_mit_anderer_revision_wird_gemeldet():
     assert befund.count("spec.md:") == 2
 
 
-# [utest~test_verschiedene_kennungen_sind_kein_befund~1->req~kennung-eindeutig~1]
+# [utest~test_verschiedene_kennungen_sind_kein_befund~1->req~KET-0002~1]
 def test_verschiedene_kennungen_sind_kein_befund():
     text = spezifikation(
         anforderung("Erste", "`req~eins~1`\n\nNeeds: impl"),
@@ -55,7 +55,7 @@ def test_verschiedene_kennungen_sind_kein_befund():
     assert befunde(text) == []
 
 
-# [utest~test_anforderung_ohne_needs_wird_gemeldet~1->req~needs-pflicht~1]
+# [utest~test_anforderung_ohne_needs_wird_gemeldet~1->req~KET-0003~1]
 def test_anforderung_ohne_needs_wird_gemeldet():
     text = spezifikation(anforderung("Ohne Needs", "`req~a~1`"))
     assert befunde(text) == ["Anforderung „Ohne Needs“ hat keine Needs-Zeile"]
@@ -118,43 +118,43 @@ def test_feldformat_ohne_befund_und_mit_teilen():
     assert [k for k, _ in s.schritte] == ["GIVEN", "WHEN", "THEN", "AND"]
 
 
-# [utest~test_unbekannte_verbindlichkeit_wird_gemeldet~1->req~verbindlichkeit-feld~1]
+# [utest~test_unbekannte_verbindlichkeit_wird_gemeldet~1->req~KET-0007~1]
 def test_unbekannte_verbindlichkeit_wird_gemeldet():
     (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: COULD")))
     assert "„A“" in befund and "COULD" in befund and "MUST, MUST NOT, SHOULD, SHOULD NOT, MAY" in befund
 
 
-# [utest~test_zwei_zeilen_verbindlichkeit_werden_gemeldet~1->req~verbindlichkeit-feld~1]
+# [utest~test_zwei_zeilen_verbindlichkeit_werden_gemeldet~1->req~KET-0007~1]
 def test_zwei_zeilen_verbindlichkeit_werden_gemeldet():
     (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: MUST\nVerbindlichkeit: SHOULD")))
     assert "MUST, SHOULD" in befund
 
 
-# [utest~test_schluesselwort_in_der_aussage_wird_gemeldet~1->req~verbindlichkeit-feld~1]
+# [utest~test_schluesselwort_in_der_aussage_wird_gemeldet~1->req~KET-0007~1]
 def test_schluesselwort_in_der_aussage_wird_gemeldet():
     (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: SHOULD", "Das Gerät MUST den Wert speichern.")))
     assert "Schlüsselwort MUST" in befund
 
 
-# [utest~test_schluesselwort_in_backticks_ist_erlaubt~1->req~verbindlichkeit-feld~1]
+# [utest~test_schluesselwort_in_backticks_ist_erlaubt~1->req~KET-0007~1]
 def test_schluesselwort_in_backticks_ist_erlaubt():
     assert befunde(spezifikation(neu("A", "Verbindlichkeit: MAY", "Die Stufe `MAY` gilt hier."))) == []
 
 
-# [utest~test_alte_schreibweise_hat_stufe_must~1->req~verbindlichkeit-feld~1]
+# [utest~test_alte_schreibweise_hat_stufe_must~1->req~KET-0007~1]
 def test_alte_schreibweise_hat_stufe_must():
     text = spezifikation(anforderung("A", "`req~a~1`\n\nNeeds: impl, utest"))
     (a,) = kennungen.lies_anforderungen(text, DATEI)
     assert befunde(text) == [] and a.stufe == "MUST" and "SHALL" in a.teile.aussage
 
 
-# [utest~test_unbekannte_sichtbarkeit_wird_gemeldet~1->req~sichtbarkeit-feld~1]
+# [utest~test_unbekannte_sichtbarkeit_wird_gemeldet~1->req~KET-0008~1]
 def test_unbekannte_sichtbarkeit_wird_gemeldet():
     (befund,) = befunde(spezifikation(neu("A", "Verbindlichkeit: MUST\n\nSichtbarkeit: geheim")))
     assert "geheim" in befund and "„intern“" in befund
 
 
-# [utest~test_ohne_sichtbarkeit_fuer_den_kunden~1->req~sichtbarkeit-feld~1]
+# [utest~test_ohne_sichtbarkeit_fuer_den_kunden~1->req~KET-0008~1]
 def test_ohne_sichtbarkeit_fuer_den_kunden():
     text = spezifikation(neu("A", "Verbindlichkeit: MUST"))
     (a,) = kennungen.lies_anforderungen(text, DATEI)

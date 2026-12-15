@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
-from . import freigaben, grundausstattung, kennungen, manuell, matrix, oft, stand
+from . import freigaben, grundausstattung, kennungen, kuerzel, manuell, matrix, oft, stand
 from .dokumente import Projekt
 
 KONFIGDATEI = "nachweis.toml"
@@ -56,6 +56,7 @@ class Konfiguration:
     mutation_berichte: tuple[str, ...] = ()
     mutation_mutmut: tuple[str, ...] = ()
     mutation_vermerk: str = MUTATION_VORGABEN["vermerk"]
+    legende: kuerzel.Legende | None = None  # Abschnitt [kuerzel]; None ohne Abschnitt
 
 
 def lies_konfiguration(wurzel: Path) -> Konfiguration:
@@ -63,6 +64,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
     matrix = dict(MATRIX_VORGABEN)
     projekt = dict(PROJEKT_VORGABEN)
     mutation = dict(MUTATION_VORGABEN)
+    legende = None
     datei = wurzel / KONFIGDATEI
     if datei.is_file():
         with datei.open("rb") as f:
@@ -71,6 +73,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         matrix.update(inhalt.get("matrix", {}))
         projekt.update(inhalt.get("projekt", {}))
         mutation.update(inhalt.get("mutation", {}))
+        legende = kuerzel.aus_toml(inhalt)
     return Konfiguration(
         spezifikationen=werte["spezifikationen"],
         quellen=tuple(werte["quellen"]),
@@ -86,6 +89,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         mutation_berichte=tuple(str(b) for b in mutation["berichte"]),
         mutation_mutmut=tuple(str(m) for m in mutation["mutmut"]),
         mutation_vermerk=str(mutation["vermerk"]),
+        legende=legende,
     )
 
 
@@ -111,7 +115,7 @@ def _unter(pfad: str, ordner: str) -> bool:
     return pfad.replace("\\", "/").lstrip("./").startswith(ordner + "/")
 
 
-# [impl->req~vollstaendig-gelesen~1]
+# [impl->req~KET-0005~1]
 def vergleiche_eingelesen(erwartet: set[str], elemente: list[oft.Element], spezifikationen: str) -> list[str]:
     gelesen = {e.kennung for e in elemente if _unter(e.quelldatei, spezifikationen)}
     befunde = [
@@ -124,7 +128,7 @@ def vergleiche_eingelesen(erwartet: set[str], elemente: list[oft.Element], spezi
     return befunde
 
 
-# [impl->req~luecke-bricht-ab~2]
+# [impl->req~KET-0006~2]
 def bewerte_trace(lauf: subprocess.CompletedProcess[str], ausgenommen: int = 0) -> tuple[bool, str]:
     """Liefert (ok, Bericht). Wirft OftFehler, wenn OpenFastTrace kein Urteil abgegeben hat.
 
@@ -144,7 +148,7 @@ def bewerte_trace(lauf: subprocess.CompletedProcess[str], ausgenommen: int = 0) 
     return False, bericht
 
 
-# [impl->req~weitere-dateitypen~1]
+# [impl->req~KET-0009~1]
 def weitere_verweise(wurzel: Path, quellen: list[str], zusaetzlich: tuple[str, ...] = ()) -> list[str]:
     """Verweise aus Dateien, die OpenFastTrace nicht liest, als Zeilen für die erzeugte Verweisdatei.
 
@@ -195,7 +199,7 @@ def trace_quellen(
         yield quellen
 
 
-# [impl->req~luecke-bricht-ab~2]
+# [impl->req~KET-0006~2]
 def ausnahmen(
     anforderungen: list[kennungen.Anforderung], elemente: list[oft.Element], nachweise: list[manuell.ManuellerNachweis]
 ) -> list[tuple[str, str]]:
@@ -223,7 +227,7 @@ def pruefe_projekt(
 ) -> Ergebnis:
     konfig = lies_konfiguration(wurzel)
     ergebnis = Ergebnis()
-    # [impl->req~ki-anweisungen-aktuell~1]
+    # [impl->req~EIN-0011~1]
     ergebnis.hinweise += grundausstattung.veraltete_anweisungen(wurzel)
     git = git or stand.git_lauf(wurzel)
     # Keine Baseline ohne belegte Freigabe (docs/konventionen.md Abschnitt 7).
@@ -232,6 +236,9 @@ def pruefe_projekt(
     anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
     ergebnis.anforderungen = len(anforderungen)
     ergebnis.befunde += [str(b) for b in kennungen.pruefe(anforderungen)]
+    if konfig.legende is not None:  # Kürzel sind freiwillig: ohne Legende keine Prüfung des Formats
+        ergebnis.befunde += [str(b) for b in kuerzel.pruefe_legende(konfig.legende, wurzel / KONFIGDATEI)]
+        ergebnis.befunde += [str(b) for b in kuerzel.pruefe_kurznamen(anforderungen, konfig.legende)]
     nachweise = manuell.lies(wurzel / konfig.nachweise)
 
     with trace_quellen(wurzel, konfig, anforderungen, nachweise) as quellen:

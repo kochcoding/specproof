@@ -19,18 +19,18 @@ def falsches_git(status="", tag="baseline/1.0", commit="abc123def456"):
     return git
 
 
-# [utest~test_sauberer_stand_ohne_entwurf~1->req~versionsstempel~1]
+# [utest~test_sauberer_stand_ohne_entwurf~1->req~MAT-0005~1]
 def test_sauberer_stand_ohne_entwurf():
     s = stand.ermittle(falsches_git(), jetzt=JETZT)
     assert s == stand.Stand("baseline/1.0", "abc123def456", "2026-12-04T18:00:00+01:00", False)
 
 
-# [utest~test_nicht_committete_aenderungen_machen_entwurf~1->req~versionsstempel~1]
+# [utest~test_nicht_committete_aenderungen_machen_entwurf~1->req~MAT-0005~1]
 def test_nicht_committete_aenderungen_machen_entwurf():
     assert stand.ermittle(falsches_git(status=" M src/x.py\n"), jetzt=JETZT).entwurf
 
 
-# [utest~test_ohne_git_ist_es_ein_entwurf~1->req~versionsstempel~1]
+# [utest~test_ohne_git_ist_es_ein_entwurf~1->req~MAT-0005~1]
 def test_ohne_git_ist_es_ein_entwurf():
     def kein_git(args):
         return subprocess.CompletedProcess(["git", *args], 128, "", "not a git repository")
@@ -44,14 +44,14 @@ def test_baseline_vorgegeben_oder_fehlend():
     assert stand.ermittle(falsches_git(tag=None), jetzt=JETZT).baseline == stand.KEINE_BASELINE
 
 
-# [utest~test_entwurf_nennt_liegengebliebene_dateien~1->req~entwurf-begruendet~1]
+# [utest~test_entwurf_nennt_liegengebliebene_dateien~1->req~ABN-0007~1]
 def test_entwurf_nennt_liegengebliebene_dateien():
     s = stand.ermittle(falsches_git(status="?? __pycache__/\n"), jetzt=JETZT)
     assert s.entwurf and s.aenderungen == ("__pycache__/",)
     assert "__pycache__/" in stand.entwurfsgrund(s) and ".gitignore" in stand.entwurfsgrund(s)
 
 
-# [utest~test_entwurf_nennt_zehn_pfade_und_zaehlt_den_rest~1->req~entwurf-begruendet~1]
+# [utest~test_entwurf_nennt_zehn_pfade_und_zaehlt_den_rest~1->req~ABN-0007~1]
 def test_entwurf_nennt_zehn_pfade_und_zaehlt_den_rest():
     status = "".join(f"?? datei-{n:02d}.txt\n" for n in range(24, 0, -1))
     grund = stand.entwurfsgrund(stand.ermittle(falsches_git(status=status), jetzt=JETZT))
@@ -59,7 +59,7 @@ def test_entwurf_nennt_zehn_pfade_und_zaehlt_den_rest():
     assert "und 14 weitere" in grund
 
 
-# [utest~test_sauberer_stand_ohne_pfadliste~1->req~entwurf-begruendet~1]
+# [utest~test_sauberer_stand_ohne_pfadliste~1->req~ABN-0007~1]
 def test_sauberer_stand_ohne_pfadliste():
     s = stand.ermittle(falsches_git(), jetzt=JETZT)
     assert not s.entwurf and s.aenderungen == ()

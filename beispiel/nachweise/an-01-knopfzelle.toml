@@ -1,5 +1,5 @@
-# Analyse: begründet, warum req~knopfzelle~1 (SHOULD) nicht umsetzbar ist
-kennung = "req~knopfzelle~1"
+# Analyse: begründet, warum req~PFM-0001~1 (SHOULD) nicht umsetzbar ist
+kennung = "req~PFM-0001~1"
 methode = "analyse"
 version = "Muster 1, SN 0001"
 datum   = 2026-12-04

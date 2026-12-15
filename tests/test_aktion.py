@@ -22,7 +22,7 @@ def schritte(text: str) -> list[str]:
     return bloecke
 
 
-# [utest~test_baustein_installiert_aus_eigenem_ordner~1->req~ci-baustein~1]
+# [utest~test_baustein_installiert_aus_eigenem_ordner~1->req~EIN-0004~1]
 def test_baustein_installiert_aus_eigenem_ordner():
     (installieren,) = [s for s in schritte(AKTION) if "pip install" in s]
     assert 'python -m pip install --quiet "$GITHUB_ACTION_PATH/.."' in installieren
@@ -30,7 +30,7 @@ def test_baustein_installiert_aus_eigenem_ordner():
     assert "git+" not in AKTION and "pip install nachweis" not in AKTION
 
 
-# [utest~test_baustein_fuehrt_den_festen_ablauf_aus~1->req~ci-baustein~1]
+# [utest~test_baustein_fuehrt_den_festen_ablauf_aus~1->req~EIN-0004~1]
 def test_baustein_fuehrt_den_festen_ablauf_aus():
     assert "using: composite" in AKTION
     (nachweis,) = [s for s in schritte(AKTION) if "python -m nachweis" in s]
@@ -39,7 +39,7 @@ def test_baustein_fuehrt_den_festen_ablauf_aus():
     assert reihenfolge.index(nachweis) > max(i for i, s in enumerate(reihenfolge) if "pip install" in s)
 
 
-# [utest~test_baustein_legt_dokumente_auch_bei_fehlschlag_ab~1->req~ci-baustein~1]
+# [utest~test_baustein_legt_dokumente_auch_bei_fehlschlag_ab~1->req~EIN-0004~1]
 def test_baustein_legt_dokumente_auch_bei_fehlschlag_ab():
     (ablegen,) = [s for s in schritte(AKTION) if "upload-artifact" in s]
     assert "if: always()" in ablegen
@@ -55,7 +55,7 @@ def eingaben(text: str) -> str:
     return text[text.index("inputs:"):text.index("runs:")]
 
 
-# [utest~test_baustein_haengt_nur_bei_einem_release_an~1->req~release-anhang~1]
+# [utest~test_baustein_haengt_nur_bei_einem_release_an~1->req~EIN-0014~1]
 def test_baustein_haengt_nur_bei_einem_release_an():
     (nachweis,) = [s for s in schritte(AKTION) if "python -m nachweis" in s]
     assert "EREIGNIS: ${{ github.event_name }}" in nachweis
@@ -94,7 +94,7 @@ def jobs(text: str) -> dict[str, str]:
     return bloecke
 
 
-# [utest~test_eigene_ci_haengt_das_pruefzeugnis_an_releases~1->req~release-anhang~1]
+# [utest~test_eigene_ci_haengt_das_pruefzeugnis_an_releases~1->req~EIN-0014~1]
 def test_eigene_ci_haengt_das_pruefzeugnis_an_releases():
     ci = (WURZEL / ".github" / "workflows" / "nachweis.yml").read_text(encoding="utf-8")
     kopf = ci[:ci.index("\njobs:\n")]

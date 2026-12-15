@@ -26,8 +26,8 @@ def test_stueckliste_wie_juengste_inspektion():
     for datei in sorted((PROJEKT / "nachweise").glob("*.toml")):
         with datei.open("rb") as f:
             datensatz = tomllib.load(f)
-        if datensatz.get("kennung", "").startswith("req~sensormodul~") and datensatz.get("methode") == "inspektion":
+        if datensatz.get("kennung", "").startswith("req~INF-0001~") and datensatz.get("methode") == "inspektion":
             inspektionen.append(datensatz)
-    assert inspektionen, "keine Inspektion zu req~sensormodul unter nachweise/"
+    assert inspektionen, "keine Inspektion zu req~INF-0001 unter nachweise/"
     juengste = max(inspektionen, key=lambda d: d["datum"])
     assert juengste["version"] == f"sensormodul {stueckliste()['sensormodul']['version']}"

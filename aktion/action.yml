@@ -14,8 +14,8 @@
 # Bei einem Release (Auslöser `release: types: [published]`) hängt er Prüfzeugnis-PDF und -Bericht an das Release –
 # nur bei abnahmefähigem Stand ohne offene Anforderung; sonst nennt er den Grund. Der Job braucht dafür
 # `permissions: contents: write`. Bei jedem anderen Ereignis hängt er nichts an.
-# [impl->req~ci-baustein~1]
-# [impl->req~release-anhang~1]
+# [impl->req~EIN-0004~1]
+# [impl->req~EIN-0014~1]
 name: Nachweis
 description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt das Prüfzeugnis an ein Release (requirementManagement).
 

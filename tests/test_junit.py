@@ -40,12 +40,12 @@ def test_status_je_test(tmp_path):
     assert ergebnisse.finde("test_gut").datum == "2026-12-04"
 
 
-# [utest~test_pytest_varianten_das_schlechteste_zaehlt~1->req~test-varianten~1]
+# [utest~test_pytest_varianten_das_schlechteste_zaehlt~1->req~MAT-0008~1]
 def test_pytest_varianten_das_schlechteste_zaehlt(tmp_path):
     assert junit.lies([schreibe(tmp_path, PYTEST_XML)]).finde("test_param").status == junit.FEHLGESCHLAGEN
 
 
-# [utest~test_parametrisierter_googletest_zaehlt_als_ein_test~1->req~test-varianten~1]
+# [utest~test_parametrisierter_googletest_zaehlt_als_ein_test~1->req~MAT-0008~1]
 def test_parametrisierter_googletest_zaehlt_als_ein_test(tmp_path):
     xml = suite(fall("Inst/FooTest", "DoesBlah/0"), fall("Inst/FooTest", "DoesBlah/kalt"))
     ergebnisse = junit.lies([schreibe(tmp_path, xml)])
@@ -54,13 +54,13 @@ def test_parametrisierter_googletest_zaehlt_als_ein_test(tmp_path):
     assert ergebnisse.finde("FooTest.DoesBlah").status == junit.BESTANDEN
 
 
-# [utest~test_parametrisierter_googletest_eine_variante_rot~1->req~test-varianten~1]
+# [utest~test_parametrisierter_googletest_eine_variante_rot~1->req~MAT-0008~1]
 def test_parametrisierter_googletest_eine_variante_rot(tmp_path):
     xml = suite(fall("Inst/FooTest", "DoesBlah/0"), fall("Inst/FooTest", "DoesBlah/1", "<failure/>"))
     assert junit.lies([schreibe(tmp_path, xml)]).finde("DoesBlah").status == junit.FEHLGESCHLAGEN
 
 
-# [utest~test_typisierter_googletest_ist_nicht_mehrdeutig~1->req~test-varianten~1]
+# [utest~test_typisierter_googletest_ist_nicht_mehrdeutig~1->req~MAT-0008~1]
 def test_typisierter_googletest_ist_nicht_mehrdeutig(tmp_path):
     xml = suite(fall("FooTest/0", "Init"), fall("FooTest/1", "Init"), fall("Prefix/FooTest/2", "Init"))
     treffer = junit.lies([schreibe(tmp_path, xml)]).finde("Init")
@@ -80,7 +80,7 @@ def test_einzelne_testsuite_ohne_huelle(tmp_path):
     assert junit.lies([schreibe(tmp_path, xml)]).finde("test_alarm").status == junit.BESTANDEN
 
 
-# [utest~test_gleichnamige_tests_ohne_verweis_sind_kein_fehler~1->req~test-zuordnung~1]
+# [utest~test_gleichnamige_tests_ohne_verweis_sind_kein_fehler~1->req~MAT-0007~1]
 def test_gleichnamige_tests_ohne_verweis_sind_kein_fehler(tmp_path):
     xml = suite(fall("tests.a", "test_init"), fall("tests.b", "test_init"), fall("tests.a", "test_alarm"))
     ergebnisse = junit.lies([schreibe(tmp_path, xml)])
@@ -88,13 +88,13 @@ def test_gleichnamige_tests_ohne_verweis_sind_kein_fehler(tmp_path):
     assert ergebnisse.finde("test_alarm").status == junit.BESTANDEN
 
 
-# [utest~test_verweis_auf_gleichnamige_tests_ist_mehrdeutig~1->req~test-zuordnung~1]
+# [utest~test_verweis_auf_gleichnamige_tests_ist_mehrdeutig~1->req~MAT-0007~1]
 def test_verweis_auf_gleichnamige_tests_ist_mehrdeutig(tmp_path):
     xml = suite(fall("tests.b", "test_init"), fall("tests.a", "test_init"))
     assert junit.lies([schreibe(tmp_path, xml)]).finde("test_init") == junit.Mehrdeutig(("tests.a", "tests.b"))
 
 
-# [utest~test_verweis_mit_gruppe_waehlt_den_test~1->req~test-zuordnung~1]
+# [utest~test_verweis_mit_gruppe_waehlt_den_test~1->req~MAT-0007~1]
 def test_verweis_mit_gruppe_waehlt_den_test(tmp_path):
     xml = suite(fall("Zaehler", "Init"), fall("Alarm", "Init", "<failure/>"))
     ergebnisse = junit.lies([schreibe(tmp_path, xml)])
@@ -102,7 +102,7 @@ def test_verweis_mit_gruppe_waehlt_den_test(tmp_path):
     assert ergebnisse.finde("Alarm.Init").status == junit.FEHLGESCHLAGEN
 
 
-# [utest~test_verweis_mit_gruppe_ueber_instanzteil~1->req~test-zuordnung~1]
+# [utest~test_verweis_mit_gruppe_ueber_instanzteil~1->req~MAT-0007~1]
 def test_verweis_mit_gruppe_ueber_instanzteil(tmp_path):
     xml = suite(fall("Inst/FooTest", "DoesBlah/0"), fall("Anders", "DoesBlah"))
     ergebnisse = junit.lies([schreibe(tmp_path, xml)])

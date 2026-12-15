@@ -76,7 +76,7 @@ def _seite(titel: str, teile: list[str]) -> str:
     )
 
 
-# [impl->req~werkzeugversion-im-dokument~1]
+# [impl->req~EIN-0006~1]
 def _kopf(projekt: Projekt, zeilen: list[tuple[str, str]]) -> str:
     alle = [("Projekt", projekt.name), ("Auftraggeber", projekt.auftraggeber), ("Auftragnehmer", projekt.auftragnehmer)]
     alle += zeilen
@@ -112,7 +112,7 @@ def _mehrzeilig(text: str) -> str:
     return f'<div class="text">{e(ohne_markdown(text))}</div>'
 
 
-# [impl->req~lesbare-anforderung~1]
+# [impl->req~ABN-0009~1]
 def anforderung_lesbar(a: kennungen.Anforderung, kopf: str = "h3", zusatz: str = "", anker: str = "") -> str:
     """Eine Anforderung ohne Markdown: Verbindlichkeit, Aussage und Nachweisarten als eigene Angaben,
     Szenarien als Tabelle mit Schlüsselwort und Text."""
@@ -189,7 +189,7 @@ def _aenderungen_teile(a: Aenderungen, ueberschrift: str = "h2") -> list[str]:
     return teile
 
 
-# [impl->req~aenderungen-zwischen-staenden~1]
+# [impl->req~ABN-0003~1]
 def schreibe_aenderungen(a: Aenderungen, ordner: Path, projekt: Projekt) -> tuple[Path, Path]:
     titel = "Änderungsprotokoll"
     teile = [f"<h1>{titel}</h1>", _kopf(projekt, [("Von", a.von), ("Bis", a.bis)]), *_aenderungen_teile(a)]
@@ -207,8 +207,8 @@ def schreibe_aenderungen(a: Aenderungen, ordner: Path, projekt: Projekt) -> tupl
 # ---------------------------------------------------------------- Freigabedokument
 
 
-# [impl->req~freigabe-dokument~1]
-# [impl->req~entwurf-begruendet~1]
+# [impl->req~ABN-0001~1]
+# [impl->req~ABN-0007~1]
 def schreibe_freigabe(
     anforderungen: list[kennungen.Anforderung],
     stand: Stand,
@@ -270,7 +270,7 @@ def optionale_text(anzahl: int) -> str:
     return f"{anzahl} optionale Anforderungen nicht umgesetzt"
 
 
-# [impl->req~abweichungen-im-protokoll~1]
+# [impl->req~ABN-0008~1]
 def _abweichungen(m: Matrix) -> list[str]:
     """Abschnitt „Begründete Abweichungen“; optionale Anforderungen nur als Anzahl."""
     begruendet = [z for z in m.zeilen if z.ergebnis == BEGRUENDET]
@@ -295,8 +295,8 @@ def _abweichungen(m: Matrix) -> list[str]:
     return teile
 
 
-# [impl->req~abnahmeprotokoll~1]
-# [impl->req~abnahme-vorbehalt~1]
+# [impl->req~ABN-0005~1]
+# [impl->req~ABN-0006~1]
 def schreibe_abnahme(
     m: Matrix, projekt: Projekt, vorbehalte: list[str], datei: Path, matrix_datei: str = "nachweismatrix.html"
 ) -> Path:
@@ -380,9 +380,9 @@ def _anhang_zusatz(z: Zeile | None) -> str:
     return '<dl class="angaben">' + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in angaben) + "</dl>"
 
 
-# [impl->req~export~1]
-# [impl->req~export-filter~1]
-# [impl->req~lesbare-anforderung~1]
+# [impl->req~ABN-0010~1]
+# [impl->req~ABN-0011~1]
+# [impl->req~ABN-0009~1]
 def schreibe_export(
     m: Matrix,
     anforderungen: list[kennungen.Anforderung],

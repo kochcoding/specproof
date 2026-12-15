@@ -132,7 +132,7 @@ def _absolut(pfad: str) -> bool:
     return pfad.startswith("/") or bool(_LAUFWERK.match(pfad))
 
 
-# [impl->req~mutation-pfade~1]
+# [impl->req~MUT-0004~1]
 def ordne_pfad(pfad: str, dateien: Dateien, wurzel_im_bericht: str = "") -> str:
     """Pfad aus einem Bericht → Pfad relativ zum Projekt. Liegt er nicht unter dem Projektordner, zählt die Datei,
     deren Pfad mit dem längsten Endstück übereinstimmt."""
@@ -176,10 +176,10 @@ def _kurz(text: str) -> str:
     return text if len(text) <= BESCHREIBUNG_MAX else text[: BESCHREIBUNG_MAX - 1] + "…"
 
 
-# [impl->req~mutation-bericht~1]
-# [impl->req~mutation-bericht-abgelehnt~1]
-# [impl->req~mutation-stand~1]
-# [impl->req~mutation-kein-code~1]
+# [impl->req~MUT-0001~1]
+# [impl->req~MUT-0002~1]
+# [impl->req~MUT-0005~1]
+# [impl->req~MUT-0011~1]
 def lies_bericht(datei: Path, dateien: Dateien) -> Bericht:
     try:
         daten = json.loads(datei.read_text(encoding="utf-8"))
@@ -285,8 +285,8 @@ def _aenderung(zeilen: list[str], spannen: dict, name: str) -> str:
     return "Änderung unbekannt"
 
 
-# [impl->req~mutation-mutmut~1]
-# [impl->req~mutation-kein-code~1]
+# [impl->req~MUT-0003~1]
+# [impl->req~MUT-0011~1]
 def lies_mutmut(ordner: Path, wurzel: Path) -> Bericht:
     """Liest ``mutants/`` von mutmut 3.10. Die Pfade darin spiegeln den Ordner, in dem mutmut lief (``ordner.parent``)."""
     statistik = ordner / "mutmut-stats.json"
@@ -421,8 +421,8 @@ def _umfang_klammern(text: str, zeile: int, ohne_semikolon: bool) -> tuple[int, 
     return None
 
 
-# [impl->req~mutation-umfang~1]
-# [impl->req~mutation-umfang-klammern~1]
+# [impl->req~MUT-0006~1]
+# [impl->req~MUT-0007~1]
 def umfang(text: str, endung: str, zeile: int) -> tuple[int, int] | None:
     """Erste und letzte Zeile (ab 1) des Blocks, der in ``zeile`` oder danach beginnt; None: nicht bestimmt."""
     text = _einheitlich(text)
@@ -516,7 +516,7 @@ def _tests_der_anforderung(bericht: Bericht, namen: list[str]) -> set[Test]:
     return gefunden
 
 
-# [impl->req~mutation-zaehlung~1]
+# [impl->req~MUT-0008~1]
 def bewerte_mutant(m: Mutant, eigene: set[Test] | None) -> str | None:
     """None: erkannt; sonst der Grund. ``eigene`` None: gesamte Testsuite."""
     if m.status == NO_COVERAGE:
@@ -533,9 +533,9 @@ def bewerte_mutant(m: Mutant, eigene: set[Test] | None) -> str | None:
     return FREMD if m.erreicht_von else UNERREICHT
 
 
-# [impl->req~mutation-zaehlung~1]
-# [impl->req~mutation-zuordnung~1]
-# [impl->req~mutation-ohne-mutanten~1]
+# [impl->req~MUT-0008~1]
+# [impl->req~MUT-0009~1]
+# [impl->req~MUT-0014~1]
 def werte_aus(berichte: list[Bericht], je_anforderung: dict[str, list[Stelle]], quellen: Quelltexte) -> list[Auswertung]:
     """Je Anforderung mit mindestens einer Umsetzungsstelle in einer untersuchten Datei."""
     untersucht = set().union(*(b.untersucht for b in berichte)) if berichte else set()
@@ -590,8 +590,8 @@ def _ort(s: Stelle) -> dict:
     return {"datei": s.datei, "zeile": s.zeile}
 
 
-# [impl->req~mutation-vermerk~1]
-# [impl->req~mutation-kein-code~1]
+# [impl->req~MUT-0010~1]
+# [impl->req~MUT-0011~1]
 def vermerk(auswertungen: list[Auswertung], werkzeuge: list[str], commit: str, zeitpunkt: str, version: str) -> dict:
     return {
         "format": VERMERK_FORMAT,
@@ -636,7 +636,7 @@ def _orte(eintraege: list[dict]) -> str:
     return ", ".join(f"{e['datei']}:{e['zeile']}" for e in eintraege)
 
 
-# [impl->req~mutation-in-matrix~2]
+# [impl->req~MUT-0012~2]
 def auszug(nicht_erkannt: list[dict]) -> tuple[list[dict], int]:
     """Die ersten nicht erkannten Mutanten für Matrix und Konsole und die Zahl der übrigen: zuerst die von keinem
     Test erreichten, dann die überlebenden, dann die nur von anderen Tests erkannten, jeweils nach Datei und Zeile."""
@@ -652,10 +652,10 @@ def weitere_text(anzahl: int, vermerk: str) -> str:
     return f"… und {anzahl} weitere nicht erkannt, vollständig in {vermerk}"
 
 
-# [impl->req~mutation-in-matrix~2]
-# [impl->req~mutation-veraltet~1]
-# [impl->req~mutation-ohne-mutanten~1]
-# [impl->req~mutation-umfang~1]
+# [impl->req~MUT-0012~2]
+# [impl->req~MUT-0013~1]
+# [impl->req~MUT-0014~1]
+# [impl->req~MUT-0006~1]
 def matrixtext(
     daten: dict, kennung: str, liste: list[Stelle], quellen: Quelltexte, vermerk: str
 ) -> str:

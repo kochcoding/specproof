@@ -1,0 +1,80 @@
+﻿alt;neu;Titel
+req~freigabe-dokument;req~ABN-0001;Freigabedokument mit vollständigem Anforderungsstand
+req~baseline-belegt;req~ABN-0002;Baseline nur mit belegter Freigabe
+req~aenderungen-zwischen-staenden;req~ABN-0003;Änderungsprotokoll zwischen zwei Ständen
+req~revision-ohne-sprung;req~ABN-0004;Textänderung ohne Revisionssprung wird sichtbar
+req~abnahmeprotokoll;req~ABN-0005;Abnahmeprotokoll aus demselben Lauf wie die Matrix
+req~abnahme-vorbehalt;req~ABN-0006;Kein abnahmefähiges Protokoll ohne sauberen, freigegebenen Stand
+req~entwurf-begruendet;req~ABN-0007;Entwurfsvermerk nennt seine Ursache
+req~abweichungen-im-protokoll;req~ABN-0008;Begründete Abweichungen im Abnahmeprotokoll
+req~lesbare-anforderung;req~ABN-0009;Anforderungen erscheinen ohne Markdown
+req~export;req~ABN-0010;Export als zusammenhängendes Dokument
+req~export-filter;req~ABN-0011;Export ohne interne Anforderungen
+req~manuell-im-trace;req~EIN-0001;Manuelle Nachweise zählen in der Prüfung
+req~ci-ablauf;req~EIN-0002;Ein Ablauf für jede CI
+req~flacher-checkout;req~EIN-0003;Flacher Klon wird abgelehnt
+req~ci-baustein;req~EIN-0004;GitHub-Baustein in fester Version
+req~init-grundausstattung;req~EIN-0005;Grundausstattung ohne Überschreiben
+req~werkzeugversion-im-dokument;req~EIN-0006;Dokumente nennen die Werkzeugversion
+req~beispielprojekt;req~EIN-0007;Beispielprojekt belegt die Anleitung
+req~openspec-stufen;req~EIN-0008;OpenSpec-Validierung kennt die Stufen
+req~ki-anweisungen;req~EIN-0009;Anweisungen für KI-Assistenten
+req~ki-skill-vollstaendig;req~EIN-0010;Skill erklärt jeden Befehl
+req~ki-anweisungen-aktuell;req~EIN-0011;Anweisungen bleiben aktuell
+req~ki-anweisungen-wirken;req~EIN-0012;Anweisungen wirken
+req~vorlagen-frei;req~EIN-0013;Vorlagen ohne Bedingungen
+req~release-anhang;req~EIN-0014;Prüfzeugnis am Release
+req~ki-pruefzeugnis-sichten;req~EIN-0015;Skill erklärt das Sichten eines Prüfzeugnisses
+req~ki-pruefzeugnis-wirkt;req~EIN-0016;Sichtung durch einen KI-Assistenten wirkt
+req~mutation-bericht;req~MUT-0001;Mutationsberichte im offenen Format lesen
+req~mutation-bericht-abgelehnt;req~MUT-0002;Unbrauchbarer Bericht wird abgelehnt
+req~mutation-mutmut;req~MUT-0003;Ergebnisse von mutmut lesen
+req~mutation-pfade;req~MUT-0004;Pfade aus anderen Umgebungen
+req~mutation-stand;req~MUT-0005;Bericht passt zum Stand
+req~mutation-umfang;req~MUT-0006;Umfang einer Stelle im Code
+req~mutation-umfang-klammern;req~MUT-0007;Umfang in Sprachen mit geschweiften Klammern
+req~mutation-zaehlung;req~MUT-0008;Zählung je Anforderung
+req~mutation-zuordnung;req~MUT-0009;Tests der Anforderung im Bericht
+req~mutation-vermerk;req~MUT-0010;Vermerk des Laufs
+req~mutation-kein-code;req~MUT-0011;Vermerk ohne mutierten Code
+req~mutation-in-matrix;req~MUT-0012;Vermerk als Hinweis in der Matrix
+req~mutation-veraltet;req~MUT-0013;Veralteter Vermerk
+req~mutation-ohne-mutanten;req~MUT-0014;Stellen ohne Mutanten
+req~kennung-pflicht;req~KET-0001;Jede Anforderung trägt genau eine Kennung
+req~kennung-eindeutig;req~KET-0002;Kennungen sind eindeutig
+req~needs-pflicht;req~KET-0003;Jede Anforderung nennt ihre Nachweisarten
+req~oft-fest;req~KET-0004;OpenFastTrace in fester Version und mit geprüfter Prüfsumme
+req~vollstaendig-gelesen;req~KET-0005;OpenFastTrace liest alle Anforderungen
+req~luecke-bricht-ab;req~KET-0006;Eine Lücke lässt die Prüfung scheitern
+req~verbindlichkeit-feld;req~KET-0007;Verbindlichkeit steht in einer eigenen Zeile
+req~sichtbarkeit-feld;req~KET-0008;Sichtbarkeit steht in einer eigenen Zeile
+req~weitere-dateitypen;req~KET-0009;Verweise aus Dateien, die OpenFastTrace nicht liest
+req~kuerzel-legende;req~KET-0010;Legende der Bereichskürzel
+req~kuerzel-format;req~KET-0011;Kennungen folgen der Legende
+req~kuerzel-naechste;req~KET-0012;Nächste freie Kennung
+req~ergebnis-durchgefallen;req~MAT-0001;Durchgefallener Test macht die Anforderung unerfüllt
+req~ergebnis-fehlt;req~MAT-0002;Fehlendes Ergebnis gilt nie als bestanden
+req~manueller-nachweis;req~MAT-0003;Manuelle Nachweise zählen gleichwertig
+req~veraltete-revision;req~MAT-0004;Beleg zu einer alten Revision ist veraltet
+req~versionsstempel;req~MAT-0005;Jede Matrix nennt ihren Stand
+req~matrix-ausgabe;req~MAT-0006;Ausgabe als HTML und CSV
+req~test-zuordnung;req~MAT-0007;Testverweis nur auf eindeutige Testergebnisse
+req~test-varianten;req~MAT-0008;Varianten eines Tests zählen gemeinsam
+req~begruendung-datensatz;req~MAT-0009;Eine Begründung nennt ihren Grund
+req~stufe-should;req~MAT-0010;Sollte-Anforderung ist offen bis Umsetzung oder Begründung
+req~stufe-may;req~MAT-0011;Darf-Anforderung zählt erst mit Umsetzung
+req~unumsetzbar-bei-muss;req~MAT-0012;Eine Muss-Anforderung lässt sich nicht wegbegründen
+req~protokoll-verlauf;req~MAT-0013;Das jüngste Protokoll einer Methode zählt
+req~arbeitskopien-ausgenommen;req~MAT-0014;Arbeitskopien von Mutationswerkzeugen zählen nicht
+req~pruefzeugnis-bericht;req~PRZ-0001;Maschinenlesbarer Bericht
+req~pruefzeugnis-format;req~PRZ-0002;Format des Berichts beschrieben
+req~pruefzeugnis-pruefsumme;req~PRZ-0003;Prüfsumme macht Änderungen erkennbar
+req~pruefzeugnis-sichten;req~PRZ-0004;Bericht sichten
+req~pruefzeugnis-pdf;req~PRZ-0005;Prüfzeugnis als PDF
+req~pruefzeugnis-lesbar;req~PRZ-0006;Prüfzeugnis für Menschen lesbar
+req~alarm;req~SAF-0001;Alarm bei Übertemperatur
+req~messgenauigkeit;req~FNC-0001;Messgenauigkeit
+req~typenschild;req~REG-0001;Typenschild
+req~knopfzelle;req~PFM-0001;Ein Jahr mit einer Knopfzelle
+req~fahrenheit;req~USE-0001;Anzeige in Fahrenheit
+req~sensormodul;req~INF-0001;Sensormodul

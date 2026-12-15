@@ -23,7 +23,7 @@ Baseline-Regel (Abschnitt 7) durch; die Struktur aus Abschnitt 1 prüft `python 
 Unter der Überschrift, jeweils auf eigener Zeile:
 
     ### Requirement: Alarm bei Übertemperatur
-    `req~alarm~1`
+    `req~SAF-0001~1`
 
     Verbindlichkeit: MUST
 
@@ -31,10 +31,18 @@ Unter der Überschrift, jeweils auf eigener Zeile:
 
     Needs: impl, utest
 
-- **Kennung** = `typ~kurzname~revision`. Typ ist `req`. Kurzname klein, ohne Umlaute, mit Bindestrichen,
-  im ganzen Repository eindeutig. Die Kennung steht in Backticks, sonst stellt Markdown die Tilden als
-  Durchstreichung dar.
-- **Genau eine** Kennung je Anforderung. Eine Kennung wird nie wiederverwendet, auch nicht nach dem Streichen.
+- **Kennung** = `typ~kurzname~revision`, Typ `req`. Sie steht in Backticks, sonst stellt Markdown die Tilden
+  als Durchstreichung dar. **Genau eine** Kennung je Anforderung.
+- **Kurzname mit Legende** (Voreinstellung, `python -m nachweis init` legt die Legende an): `<KÜRZEL>-<NNNN>` –
+  ein Kürzel aus dem Abschnitt `[kuerzel]` in `nachweis.toml`, ein Bindestrich und eine vierstellige Nummer,
+  fortlaufend je Kürzel: `req~SEC-0001~1`, im Text „SEC-0001 Rev. 1“. Die nächste freie Kennung nennt
+  `python -m nachweis kennung SEC`; sie zählt auch Nummern aus archivierten Vorschlägen. Mehr unter
+  „Bereichskürzel“ am Ende dieses Abschnitts.
+- **Kurzname ohne Legende:** klein, ohne Umlaute, mit Bindestrichen, etwa `req~alarm~1`. Ein Projekt mit
+  Legende hat nur Kurznamen mit Kürzel; `python -m nachweis pruefen` meldet jeden anderen.
+- **Eine Kennung ändert sich nie** – nicht beim Umbenennen der Überschrift, nicht beim Wechsel des Bereichs;
+  sonst reißen die Verweise in Code, Tests und Nachweisen. Sie ist im ganzen Repository eindeutig und wird nie
+  wiederverwendet, auch nicht nach dem Streichen.
 - **Verbindlichkeit**: genau eine Zeile mit einer der fünf Stufen unten. Ein Schlüsselwort (`MUST`, `SHALL`,
   `SHOULD`, `MAY`, `REQUIRED`, `RECOMMENDED`, `OPTIONAL`) in der Aussage meldet die Prüfung; als Wort im
   Text gehört es in Backticks.
@@ -84,6 +92,37 @@ Eine Anforderung ohne Zeile `Verbindlichkeit:` mit `SHALL` im Satz (Format bis 1
 Versionen 1.x weiter, mit der Stufe `MUST`. Die Schlüsselwortprüfung der Aussage gilt nur für Anforderungen
 mit Feldzeile.
 
+### Bereichskürzel
+
+Die Legende in `nachweis.toml` ordnet jedem Kürzel aus drei Großbuchstaben einen Bereich zu. Welche Bereiche
+ein Projekt hat, legt es selbst fest: nach Qualitätsmerkmalen wie in der Standardlegende unten oder nach
+Themen. Ohne den Abschnitt `[kuerzel]` gelten Kurznamen ohne Kürzel. Matrix, Bericht und PDF nennen je
+Anforderung den Bereich.
+
+    [kuerzel]
+    SEC = "Security"
+    SAF = "Safety"
+
+Passt eine Anforderung in zwei Bereiche, gilt der, dessen Verletzung schwerer wiegt: Safety vor Security vor
+allem anderen. Wechselt sie später den Bereich, behält sie ihre Kennung.
+
+**Standardlegende** (legt `python -m nachweis init` an; Grundlage sind die Qualitätsmerkmale der
+ISO/IEC 25010:2023, ergänzt um Schnittstellen und Recht):
+
+| Kürzel | Bereich | gehört dazu |
+|---|---|---|
+| `FNC` | Funktion | was das System tut, Berechnungen, Genauigkeit |
+| `PFM` | Leistung | Zeitverhalten, Verbrauch, Kapazität |
+| `INF` | Schnittstellen | Protokolle, Datenformate, eingebundene Bestandteile |
+| `SAF` | Safety | Schutz von Mensch und Umwelt vor Schaden durch das System |
+| `SEC` | Security | Schutz von System und Daten vor Angriffen |
+| `REL` | Zuverlässigkeit | Verfügbarkeit, Fehlertoleranz, Wiederanlauf |
+| `USE` | Bedienbarkeit | Bedienung, Anzeige, Barrierefreiheit |
+| `MNT` | Wartbarkeit | Änderbarkeit, Testbarkeit, Diagnose, Aktualisierung |
+| `REG` | Normen und Recht | Gesetze, Normen, Kennzeichnung, Zulassung |
+
+Übertragbarkeit (in der Norm „Flexibilität“) fehlt bewusst; ein Projekt, das sie braucht, ergänzt ein Kürzel.
+
 ## 3. Revision
 
 - Ändert sich die **Bedeutung** einer Anforderung, steigt die Revision: `~1` → `~2`. Damit gelten alle
@@ -97,16 +136,16 @@ mit Feldzeile.
 
 - Umsetzung, als Kommentar über der Stelle:
 
-      # [impl->req~alarm~1]
+      # [impl->req~SAF-0001~1]
 
 - Test, als Kommentar **direkt über der Testfunktion**, in der langen Form mit dem Testnamen:
 
-      # [utest~test_alarm_ueber_28_grad~1->req~alarm~1]
+      # [utest~test_alarm_ueber_28_grad~1->req~SAF-0001~1]
       def test_alarm_ueber_28_grad(): ...
 
   Der Name im Tag muss dem Testnamen entsprechen, den der Testrahmen ins JUnit-XML schreibt. Daran ordnet
   der Nachweisgenerator das Ergebnis zu. Belegt ein Test mehrere Anforderungen, nennt **ein** Tag alle:
-  `# [utest~test_alarm_ueber_28_grad~1->req~alarm~1, req~anzeige~1]`. Zwei Tags mit demselben Testnamen
+  `# [utest~test_alarm_ueber_28_grad~1->req~SAF-0001~1, req~USE-0002~1]`. Zwei Tags mit demselben Testnamen
   meldet OpenFastTrace als Duplikat.
 - Das Kommentarzeichen richtet sich nach der Sprache (`//` in C, C++, TypeScript, `;` in Assembler).
 
@@ -132,7 +171,7 @@ OpenFastTrace liest sie auch aus Zeichenketten.
 - Der Name im Tag nennt den Test (`name` im JUnit-XML) oder seine Gruppe und den Test (`classname.name`).
   Bei GoogleTest ist die Gruppe die Testgruppe:
 
-      // [utest~Zaehler.Init~1->req~zaehler~1]
+      // [utest~Zaehler.Init~1->req~FNC-0002~1]
       TEST(Zaehler, Init) { … }
 
 - Gleichnamige Tests ohne Verweis stören nicht. Nennt ein Verweis ohne Gruppe einen Namen, der in mehreren
@@ -152,7 +191,7 @@ OpenFastTrace liest sie auch aus Zeichenketten.
 Inspektion, Messung, Demonstration und Analyse werden als je eine TOML-Datei unter `nachweise/` abgelegt
 und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../tests/daten/mp-01-messgenauigkeit.toml).
 
-    kennung = "req~messgenauigkeit~1"   # Pflicht: Kennung MIT Revision
+    kennung = "req~FNC-0001~1"   # Pflicht: Kennung MIT Revision
     methode = "messung"                 # Pflicht: inspektion | messung | demonstration | analyse
     version = "v1.1 (a3f9c2e)"          # Pflicht: geprüfter Stand (Version, Commit, Seriennummer …)
     datum   = 2026-12-03                # Pflicht
@@ -331,7 +370,7 @@ die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
 
 | Feld | Inhalt |
 |---|---|
-| `format` | Formatversion, Zahl, heute 1. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. |
+| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich`; `sichte` liest beide. |
 | `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
 | `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
 | `stand.baseline` | Name der Baseline oder „keine Baseline“ |
@@ -342,9 +381,10 @@ die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
 | `zusammenfassung.anzahl` | Zahl der Anforderungen |
 | `zusammenfassung.erfuellt`, `.nicht_erfuellt`, `.nicht_geprueft`, `.begruendet`, `.optional` | Zahl je Ergebnis |
 | `anforderungen` | Liste, sortiert nach Kennung |
-| `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~alarm` |
+| `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~SAF-0001` |
 | `anforderungen[].revision` | Revision, Zahl |
 | `anforderungen[].titel` | Überschrift der Anforderung |
+| `anforderungen[].bereich` | Bereich aus der Legende der Bereichskürzel (Abschnitt 2), etwa „Security“; leer ohne Legende |
 | `anforderungen[].stufe` | `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY` |
 | `anforderungen[].intern` | `true` bei `Sichtbarkeit: intern` |
 | `anforderungen[].ergebnis` | `erfüllt`, `nicht erfüllt`, `nicht geprüft`, `begründet nicht umgesetzt` oder `optional` |
@@ -543,7 +583,7 @@ das richtige ist.
   Zusammenfassung eines KI-Assistenten (Abschnitt 11). Dann legt er den Inspektionsdatensatz an (Abschnitt 5):
   `version` nennt Bestandteil und Version, `anhaenge` den Bericht und die PDF, abgelegt neben dem Datensatz.
 
-      kennung  = "req~sensormodul~1"
+      kennung  = "req~INF-0001~1"
       methode  = "inspektion"
       version  = "sensormodul 2.1.0"
       datum    = 2026-12-14

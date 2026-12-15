@@ -2,7 +2,7 @@
 
 Beispiel ``nachweise/mp-01-messgenauigkeit.toml``::
 
-    kennung = "req~messgenauigkeit~1"
+    kennung = "req~FNC-0001~1"
     methode = "messung"
     version = "v1.1 (a3f9c2e)"
     datum   = 2026-12-03
@@ -68,8 +68,8 @@ def _datum(wert: object, datei: Path) -> str:
     raise ManuellFehler(f"{datei}: Angabe „datum“ ist kein Datum (JJJJ-MM-TT): {wert!r}")
 
 
-# [impl->req~manueller-nachweis~1]
-# [impl->req~begruendung-datensatz~1]
+# [impl->req~MAT-0003~1]
+# [impl->req~MAT-0009~1]
 def lies_datei(datei: Path) -> ManuellerNachweis:
     try:
         with datei.open("rb") as f:
@@ -130,7 +130,7 @@ def element_name(nachweis: ManuellerNachweis, ordner: Path) -> str:
     return gueltiger_name(pfad)
 
 
-# [impl->req~protokoll-verlauf~1]
+# [impl->req~MAT-0013~1]
 def juengste(nachweise: list[ManuellerNachweis]) -> tuple[list[ManuellerNachweis], list[ManuellerNachweis]]:
     """Teilt Datensätze in (zählende, Verlauf): je Kennung und Methode der jüngste, bei Gleichstand das schlechteste
     Urteil. Sortiert wird nach Datum, nicht nach ``version`` – das ist freier Text."""
@@ -147,7 +147,7 @@ def juengste(nachweise: list[ManuellerNachweis]) -> tuple[list[ManuellerNachweis
     return sorted(zaehlend, key=lambda n: reihenfolge[id(n)]), sorted(verlauf, key=lambda n: (n.datum, n.datei.as_posix()))
 
 
-# [impl->req~manuell-im-trace~2]
+# [impl->req~EIN-0001~2]
 def verweise(nachweise: list[ManuellerNachweis], aktuelle_kennungen: set[str], ordner: Path) -> list[str]:
     """Je Datensatz zur AKTUELLEN Revision mit Urteil „bestanden“ oder „nicht bestanden“ eine Verweiszeile.
 

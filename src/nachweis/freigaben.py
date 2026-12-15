@@ -111,7 +111,7 @@ def baselines(git: GitLauf) -> list[Baseline]:
     return ergebnis
 
 
-# [impl->req~baseline-belegt~1]
+# [impl->req~ABN-0002~1]
 def pruefe(alle_baselines: list[Baseline], freigaben: list[Freigabe]) -> list[str]:
     befunde: list[str] = []
     nach_name: dict[str, list[Freigabe]] = {}

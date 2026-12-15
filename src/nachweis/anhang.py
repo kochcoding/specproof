@@ -20,7 +20,7 @@ class Entscheidung:
     gruende: tuple[str, ...] = ()
 
 
-# [impl->req~release-anhang~1]
+# [impl->req~EIN-0014~1]
 def entscheide(fehlgeschlagen: list[str], vorbehalte: list[str], offene: list[Zeile]) -> Entscheidung:
     """``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` (keine Baseline, Baseline ohne gültigen
     Freigabedatensatz, nicht committete Änderungen mit Pfaden). Treffen mehrere Gründe zu, stehen alle darin."""
@@ -31,7 +31,7 @@ def entscheide(fehlgeschlagen: list[str], vorbehalte: list[str], offene: list[Ze
     return Entscheidung(not gruende, tuple(gruende))
 
 
-# [impl->req~release-anhang~1]
+# [impl->req~EIN-0014~1]
 def schreibe(entscheidung: Entscheidung, datei: Path, anhaenge: list[Path]) -> Path:
     """Je Zeile ein Pfad, wenn angehängt wird; sonst eine leere Datei."""
     datei.parent.mkdir(parents=True, exist_ok=True)

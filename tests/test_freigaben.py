@@ -48,27 +48,27 @@ def test_ungueltiger_commit_wird_abgelehnt(tmp_path):
         datensatz(tmp_path / "freigaben", commit="abc")
 
 
-# [utest~test_tag_ohne_freigabedatensatz~1->req~baseline-belegt~1]
+# [utest~test_tag_ohne_freigabedatensatz~1->req~ABN-0002~1]
 def test_tag_ohne_freigabedatensatz():
     befunde = freigaben.pruefe([freigaben.Baseline("baseline/1.0", COMMIT)], [])
     assert len(befunde) == 1 and "baseline/1.0" in befunde[0] and "keinen Freigabedatensatz" in befunde[0]
 
 
-# [utest~test_verschobener_tag_nennt_beide_commits~1->req~baseline-belegt~1]
+# [utest~test_verschobener_tag_nennt_beide_commits~1->req~ABN-0002~1]
 def test_verschobener_tag_nennt_beide_commits(tmp_path):
     f = datensatz(tmp_path / "freigaben")
     befunde = freigaben.pruefe([freigaben.Baseline("baseline/1.0", "0" * 40)], [f])
     assert len(befunde) == 1 and "000000000000" in befunde[0] and COMMIT[:12] in befunde[0]
 
 
-# [utest~test_fehlendes_freigabedokument~1->req~baseline-belegt~1]
+# [utest~test_fehlendes_freigabedokument~1->req~ABN-0002~1]
 def test_fehlendes_freigabedokument(tmp_path):
     f = datensatz(tmp_path / "freigaben", mit_dokument=False)
     befunde = freigaben.pruefe([freigaben.Baseline("baseline/1.0", COMMIT)], [f])
     assert befunde == ["freigaben/baseline-1.0.toml: Freigabedokument freigabe.pdf fehlt neben dem Datensatz"]
 
 
-# [utest~test_belegte_baseline_ohne_befund~1->req~baseline-belegt~1]
+# [utest~test_belegte_baseline_ohne_befund~1->req~ABN-0002~1]
 def test_belegte_baseline_ohne_befund(tmp_path):
     f = datensatz(tmp_path / "freigaben")
     baseline = freigaben.Baseline("baseline/1.0", COMMIT)
@@ -88,7 +88,7 @@ def test_ohne_git_keine_baselines():
     assert freigaben.baselines(kein_git) == []
 
 
-# [itest~test_baseline_pruefung_mit_echtem_git~1->req~baseline-belegt~1]
+# [itest~test_baseline_pruefung_mit_echtem_git~1->req~ABN-0002~1]
 def test_baseline_pruefung_mit_echtem_git(git_repo):
     git_repo.schreibe("openspec/specs/x/spec.md", spec_md(anforderung_md("req~a~1", "A")))
     commit = git_repo.commit()
@@ -104,7 +104,7 @@ def test_baseline_pruefung_mit_echtem_git(git_repo):
     assert befunde == ["Baseline-Tag baseline/0.9 hat keinen Freigabedatensatz – ein Tag ohne Freigabe ist keine Baseline"]
 
 
-# [itest~test_pruefung_meldet_unbelegte_baseline~1->req~baseline-belegt~1]
+# [itest~test_pruefung_meldet_unbelegte_baseline~1->req~ABN-0002~1]
 def test_pruefung_meldet_unbelegte_baseline(git_repo):
     git_repo.schreibe("openspec/specs/x/spec.md", spec_md(anforderung_md("req~a~1", "A", needs="impl")))
     git_repo.commit()

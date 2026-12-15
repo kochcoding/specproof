@@ -9,21 +9,25 @@ Am Ende eines Projekts belegt es für jede vereinbarte Anforderung, **womit, wan
 Ergebnis** sie geprüft wurde. Alle Unterlagen entstehen aus dem Repository, deshalb passen Kennungen,
 Texte, Commit und Ergebnisse immer zusammen.
 
-| Kennung | Revision | Titel | Beleg | Geprüfte Version | Datum | Ergebnis |
-|---|---|---|---|---|---|---|
-| `req~alarm` | 2 | Alarm über 28 °C | Test: test_alarm – bestanden | a3f9c2e81b07 | 2026-12-04 | erfüllt |
-| `req~messgenauigkeit` | 1 | Messgenauigkeit ±0,5 K | Messung: mp-01.toml – bestanden (M. Muster) | v1.1 | 2026-12-03 | erfüllt |
-| `req~export` | 1 | CSV-Export | Test: test_export – kein Ergebnis | | | nicht geprüft |
-| `req~knopfzelle` | 1 | Ein Jahr mit einer Knopfzelle | Analyse: an-01.toml – nicht umsetzbar (M. Muster): Sensor braucht 45 µA … | Muster 1 | 2026-12-04 | begründet nicht umgesetzt |
+| Kennung | Revision | Titel | Beleg | Geprüfte Version | Datum | Ergebnis | Bereich |
+|---|---|---|---|---|---|---|---|
+| `req~SAF-0001` | 2 | Alarm über 28 °C | Test: test_alarm – bestanden | a3f9c2e81b07 | 2026-12-04 | erfüllt | Safety |
+| `req~FNC-0001` | 1 | Messgenauigkeit ±0,5 K | Messung: mp-01.toml – bestanden (M. Muster) | v1.1 | 2026-12-03 | erfüllt | Funktion |
+| `req~FNC-0002` | 1 | CSV-Export | Test: test_export – kein Ergebnis | | | nicht geprüft | Funktion |
+| `req~PFM-0001` | 1 | Ein Jahr mit einer Knopfzelle | Analyse: an-01.toml – nicht umsetzbar (M. Muster): Sensor braucht 45 µA … | Muster 1 | 2026-12-04 | begründet nicht umgesetzt | Leistung |
 
 *Ausschnitt einer Nachweismatrix. Sie entsteht als HTML und CSV, im Kopf stehen Baseline, Commit und
-Zeitpunkt.*
+Zeitpunkt. Das Kürzel vor der Nummer nennt den Bereich; welche Bereiche es gibt, legt jedes Projekt selbst
+fest.*
 
 ## Was es kann
 
 - **Nachweiskette prüfen:** Jede Anforderung trägt eine feste Kennung mit Revision. Umsetzung und Tests
   verweisen darauf, und die Prüfung meldet jede Lücke, jede doppelte Kennung und jeden Verweis auf eine
   veraltete Revision – auch aus Assembler, VHDL, Makefiles und weiteren Dateitypen.
+- **Kurze Kennungen mit Bereich:** `SEC-0001`, `SAF-0003` – das Kürzel nennt den Bereich aus einer Legende,
+  die jedes Projekt selbst festlegt; `init` legt eine Standardlegende an, `python -m nachweis kennung SEC`
+  nennt die nächste freie Nummer. Matrix und Prüfzeugnis nennen den Bereich je Anforderung.
 - **Fünf Stufen der Verbindlichkeit** (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), jede mit klarem
   Abschluss: Eine `SHOULD`-Anforderung ist offen, bis sie umgesetzt und belegt oder mit Nachweis begründet
   ist; eine `MAY`-Anforderung zählt erst, wenn sie umgesetzt ist.
@@ -202,6 +206,7 @@ Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben 
 | `python -m nachweis matrix` | Nachweismatrix als HTML und CSV |
 | `python -m nachweis abnahme` | Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis (PDF und Bericht) aus einem Lauf |
 | `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben ausgeben |
+| `python -m nachweis kennung KÜRZEL` | nächste freie Kennung eines Bereichskürzels, etwa `req~SEC-0004~1` (Legende in `nachweis.toml`) |
 | `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument, Matrix im selben Lauf |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND` | Änderungsprotokoll zwischen zwei Ständen |

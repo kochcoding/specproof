@@ -14,14 +14,14 @@ import tomllib
 from pathlib import Path
 
 from hilfen import GitRepo
-from nachweis import grundausstattung, kennungen, manuell, mutation, pruefung, pruefzeugnis
+from nachweis import grundausstattung, kennungen, kuerzel, manuell, mutation, pruefung, pruefzeugnis
 
 REPO = Path(__file__).resolve().parents[1]
 BEISPIEL = REPO / "beispiel"
 ANLEITUNG = (BEISPIEL / "README.md").read_text(encoding="utf-8")
 SECHS = (
-    "req~alarm~1", "req~messgenauigkeit~1", "req~typenschild~1", "req~knopfzelle~1", "req~fahrenheit~1",
-    "req~sensormodul~1",
+    "req~SAF-0001~1", "req~FNC-0001~1", "req~REG-0001~1", "req~PFM-0001~1", "req~USE-0001~1",
+    "req~INF-0001~1",
 )
 ZUSAMMENFASSUNG = "4 erfüllt, 0 nicht erfüllt, 0 nicht geprüft, 1 begründet nicht umgesetzt, 1 optional (von 6)"
 BESTANDTEIL = "nachweise/in-02-sensormodul-pruefzeugnis.json"
@@ -64,7 +64,7 @@ def _git(repo: GitRepo, befehl: str) -> str:
     return repo.git(*shlex.split(befehl)[1:])
 
 
-# [itest~test_beispiel_bis_zur_abnahme~1->req~beispielprojekt~4]
+# [itest~test_beispiel_bis_zur_abnahme~1->req~EIN-0007~5]
 def test_beispiel_bis_zur_abnahme(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -110,7 +110,7 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     assert "Prüfsumme: passt (" in sichte.stdout and "Abnahmefähig: ja\n" in sichte.stdout
     assert f"Ergebnis: {ZUSAMMENFASSUNG}" in sichte.stdout and "Stand: Baseline baseline/1.0 · " in sichte.stdout
     abweichungen = protokoll[protokoll.index("<h2>Begründete Abweichungen</h2>"):protokoll.index("Weitere Mängel")]
-    assert "req~knopfzelle~1" in abweichungen and "sieben Monate" in abweichungen
+    assert "req~PFM-0001~1" in abweichungen and "sieben Monate" in abweichungen
     assert "1 optionale Anforderung nicht umgesetzt" in abweichungen
 
     # 5. Export
@@ -121,7 +121,7 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
         assert kennung in dokument
 
 
-# [itest~test_beispiel_mutationslauf~1->req~beispielprojekt~4]
+# [itest~test_beispiel_mutationslauf~1->req~EIN-0007~5]
 def test_beispiel_mutationslauf(tmp_path):
     projekt = tmp_path / "temperaturlogger"
     shutil.copytree(BEISPIEL, projekt)
@@ -134,7 +134,7 @@ def test_beispiel_mutationslauf(tmp_path):
     assert lauf.returncode == 0, lauf.stdout + lauf.stderr
     vermerk = _befehl(projekt, "python -m nachweis mutation")
     assert vermerk.returncode == 0, vermerk.stdout + vermerk.stderr
-    assert "req~alarm~1: 1 von 1 erkannt (gesamte Testsuite)" in vermerk.stdout
+    assert "req~SAF-0001~1: 1 von 1 erkannt (gesamte Testsuite)" in vermerk.stdout
     _git(repo, "git add nachweise/mutation.json")
     _git(repo, 'git commit -m "Mutationsvermerk"')
     assert repo.git("status", "--porcelain") == "", "mutants/ steht in der .gitignore"
@@ -147,27 +147,27 @@ def test_beispiel_mutationslauf(tmp_path):
     assert ZUSAMMENFASSUNG in ci.stdout, "der Vermerk ändert kein Ergebnis"
     with (projekt / "ausgabe/nachweismatrix.csv").open(encoding="utf-8-sig", newline="") as f:
         zeilen = {z[0]: z for z in csv.reader(f, delimiter=";")}
-    alarm = zeilen["req~alarm"]
+    alarm = zeilen["req~SAF-0001"]
     assert alarm[7] == "erfüllt"
     assert alarm[10].startswith(f"1 von 1 erkannt ({mutation.TESTSUITE}, Lauf vom "), alarm[10]
-    assert all(z[10] == "" for k, z in zeilen.items() if k not in ("Kennung", "req~alarm"))
+    assert all(z[10] == "" for k, z in zeilen.items() if k not in ("Kennung", "req~SAF-0001"))
 
 
-# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~beispielprojekt~4]
+# [itest~test_beispiel_zeigt_jeden_abschluss~1->req~EIN-0007~5]
 def test_beispiel_zeigt_jeden_abschluss():
     anforderungen = kennungen.sammle(BEISPIEL / "openspec/specs")
     stufen = {a.kennungen[0]: a.stufe for a in anforderungen}
     assert stufen == {
-        "req~alarm~1": "MUST", "req~messgenauigkeit~1": "MUST", "req~typenschild~1": "MUST",
-        "req~knopfzelle~1": "SHOULD", "req~fahrenheit~1": "MAY", "req~sensormodul~1": "MUST",
+        "req~SAF-0001~1": "MUST", "req~FNC-0001~1": "MUST", "req~REG-0001~1": "MUST",
+        "req~PFM-0001~1": "SHOULD", "req~USE-0001~1": "MAY", "req~INF-0001~1": "MUST",
     }
     assert [a.teile.verbindlichkeit for a in anforderungen] == [(s,) for s in stufen.values()]  # alle im Feldformat
     assert kennungen.pruefe(anforderungen) == []
     begruendungen = [n for n in manuell.lies(BEISPIEL / "nachweise") if n.urteil == manuell.NICHT_UMSETZBAR]
-    assert [n.kennung for n in begruendungen] == ["req~knopfzelle~1"]
+    assert [n.kennung for n in begruendungen] == ["req~PFM-0001~1"]
 
 
-# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~beispielprojekt~4]
+# [itest~test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette~1->req~EIN-0007~5]
 def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     konfig = pruefung.lies_konfiguration(REPO)
     assert not any(q == "beispiel" or q.startswith("beispiel/") for q in konfig.quellen)
@@ -177,17 +177,29 @@ def test_beispiel_bleibt_ausserhalb_der_eigenen_nachweiskette():
     assert not eigene & beispiel
 
 
+# [itest~test_beispiel_mit_kennungen_aus_der_standardlegende~1->req~EIN-0007~5]
+def test_beispiel_mit_kennungen_aus_der_standardlegende():
+    konfig = pruefung.lies_konfiguration(BEISPIEL)
+    standard = tomllib.loads(grundausstattung.vorlage("nachweis.toml"))["kuerzel"]
+    assert konfig.legende is not None and konfig.legende.bereiche == standard
+    anforderungen = kennungen.sammle(BEISPIEL / "openspec/specs")
+    assert kuerzel.pruefe_legende(konfig.legende, BEISPIEL / "nachweis.toml") == []
+    assert kuerzel.pruefe_kurznamen(anforderungen, konfig.legende) == []
+    bereiche = {a.kennungen[0]: kuerzel.bereich(a.kennungen[0], konfig.legende.bereiche) for a in anforderungen}
+    assert bereiche["req~SAF-0001~1"] == "Safety" and len(set(bereiche.values())) == 6  # je eine ein anderer Bereich
+
+
 def stueckliste() -> dict[str, dict]:
     with (BEISPIEL / "bestandteile.toml").open("rb") as f:
         return {b["name"]: b for b in tomllib.load(f)["bestandteil"]}
 
 
-# [itest~test_beispiel_mit_bestandteil~1->req~beispielprojekt~4]
+# [itest~test_beispiel_mit_bestandteil~1->req~EIN-0007~5]
 def test_beispiel_mit_bestandteil(tmp_path):
     sensormodul = stueckliste()["sensormodul"]
     assert sensormodul["version"] == "2.1.0" and sensormodul["pruefzeugnis"].endswith("/pruefzeugnis.json")
 
-    (inspektion,) = [n for n in manuell.lies(BEISPIEL / "nachweise") if n.kennung == "req~sensormodul~1"]
+    (inspektion,) = [n for n in manuell.lies(BEISPIEL / "nachweise") if n.kennung == "req~INF-0001~1"]
     assert inspektion.methode == "inspektion" and inspektion.urteil == manuell.BESTANDEN
     assert inspektion.version == "sensormodul 2.1.0"
     with (BEISPIEL / "nachweise" / "in-02-sensormodul.toml").open("rb") as f:
@@ -195,8 +207,11 @@ def test_beispiel_mit_bestandteil(tmp_path):
     assert anhaenge == ["in-02-sensormodul-pruefzeugnis.json", "in-02-sensormodul-pruefzeugnis.pdf"]
     assert all((BEISPIEL / "nachweise" / a).is_file() for a in anhaenge)
 
+    # Der Bericht stammt aus nachweis 1.4.0 und bleibt in Formatversion 1; sichte liest ihn weiter.
+    assert pruefzeugnis.lies(BEISPIEL / BESTANDTEIL)["format"] == 1
     sichte = _befehl(BEISPIEL, f"python -m nachweis sichte {BESTANDTEIL}")
     assert sichte.returncode == 0, sichte.stdout + sichte.stderr
+    assert "· Format 1\n" in sichte.stdout
     assert f"Prüfsumme: passt ({sensormodul['pruefsumme']})" in sichte.stdout
     assert "Abnahmefähig: ja\n" in sichte.stdout and "Offen: keine\n" in sichte.stdout
 

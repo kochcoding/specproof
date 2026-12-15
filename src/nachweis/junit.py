@@ -51,12 +51,12 @@ class Mehrdeutig:
     gruppen: tuple[str, ...]
 
 
-# [impl->req~test-varianten~1]
+# [impl->req~MAT-0008~1]
 def basisname(name: str) -> str:
     return PARAMETER.sub("", name.strip()).split("/", 1)[0]
 
 
-# [impl->req~test-varianten~1]
+# [impl->req~MAT-0008~1]
 def basisgruppe(gruppe: str) -> str:
     teile = [t for t in gruppe.strip().split("/") if t and not t.isdigit()]
     return teile[-1] if teile else gruppe.strip()
@@ -69,7 +69,7 @@ def _schlechter(a: TestErgebnis, b: TestErgebnis) -> TestErgebnis:
 class Testergebnisse:
     """Alle Testfälle eines Laufs, je Gruppe und Name zusammengefasst."""
 
-    # [impl->req~test-varianten~1]
+    # [impl->req~MAT-0008~1]
     def __init__(self, faelle: Iterable[TestErgebnis] = (), uebergangen: int = 0):
         self.uebergangen = uebergangen  # Testfälle aus Arbeitskopien von Mutationswerkzeugen
         self._faelle: dict[tuple[str, str], TestErgebnis] = {}
@@ -90,7 +90,7 @@ class Testergebnisse:
     def __iter__(self):
         return iter(self._faelle.values())
 
-    # [impl->req~test-zuordnung~1]
+    # [impl->req~MAT-0007~1]
     def finde(self, verweis: str) -> TestErgebnis | Mehrdeutig | None:
         """Ergebnis zum Namensteil eines Verweises: erst ``Gruppe.Name``, sonst ``Name``."""
         voll = self._nach_voller_kennung.get(verweis)
@@ -114,8 +114,8 @@ def _status(testfall: ET.Element) -> str:
     return BESTANDEN
 
 
-# [impl->req~test-zuordnung~1]
-# [impl->req~arbeitskopien-ausgenommen~1]
+# [impl->req~MAT-0007~1]
+# [impl->req~MAT-0014~1]
 def lies(dateien: list[Path]) -> Testergebnisse:
     """Liest alle Testfälle. Gleiche Namen in verschiedenen Gruppen sind kein Fehler. Testfälle aus Arbeitskopien
     von Mutationswerkzeugen zählen nicht, nur ihre Anzahl."""

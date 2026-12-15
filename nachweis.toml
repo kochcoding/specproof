@@ -20,6 +20,16 @@ titel = "Nachweismatrix requirementManagement"
 name = "requirementManagement"
 freigaben = "freigaben"
 
+# Bereichskürzel (docs/konventionen.md Abschnitt 2): Bereiche nach Themen, je Ordner der Spezifikation eins.
+# Die nächste freie Kennung nennt: python -m nachweis kennung KET
+[kuerzel]
+ABN = "Abnahmeunterlagen"
+EIN = "Einbindung"
+KET = "Nachweiskette"
+MAT = "Nachweismatrix"
+MUT = "Mutationstests"
+PRZ = "Prüfzeugnis"
+
 # Einstellungen für `python -m nachweis mutation` (siehe docs/konventionen.md Abschnitt 9).
 [mutation]
 # Arbeitsordner von mutmut 3.10 nach `mutmut run`

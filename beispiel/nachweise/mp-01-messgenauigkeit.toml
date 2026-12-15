@@ -1,5 +1,5 @@
-# Messprotokoll: belegt req~messgenauigkeit~1 (Needs: meas)
-kennung = "req~messgenauigkeit~1"
+# Messprotokoll: belegt req~FNC-0001~1 (Needs: meas)
+kennung = "req~FNC-0001~1"
 methode = "messung"
 version = "Muster 1, SN 0001"
 datum   = 2026-12-03
