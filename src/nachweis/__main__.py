@@ -8,6 +8,7 @@
     python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--release-anhang DATEI]
     python -m nachweis sichte DATEI            # Prüfzeugnis pruefzeugnis.json prüfen und ausgeben
+    python -m nachweis kennung KÜRZEL [--wurzel PFAD]   # nächste freie Kennung, etwa req~SEC-0004~1
     python -m nachweis validiere [--wurzel PFAD]   # OpenSpec in fester Version, streng, Stufen-Warnung übergangen
     python -m nachweis mutation [--wurzel PFAD] [--bericht DATEI ...] [--mutmut ORDNER ...] [--vermerk DATEI]
     python -m nachweis init    [--wurzel PFAD] [--ohne-code]
@@ -34,6 +35,7 @@ from . import (
     grundausstattung,
     junit,
     kennungen,
+    kuerzel,
     manuell,
     matrix,
     mutation,
@@ -47,7 +49,7 @@ from . import (
 
 FEHLER = (
     oft.OftFehler, junit.JunitFehler, manuell.ManuellFehler, freigaben.FreigabeFehler, staende.StandFehler,
-    mutation.MutationFehler, pruefzeugnis.PruefzeugnisFehler,
+    mutation.MutationFehler, pruefzeugnis.PruefzeugnisFehler, kuerzel.KuerzelFehler,
 )
 
 
@@ -324,6 +326,14 @@ def _sichte(argumente: argparse.Namespace) -> int:
     return 0 if sichtung.passt else 1
 
 
+# [impl->req~kuerzel-naechste~1]
+def _kennung(argumente: argparse.Namespace) -> int:
+    wurzel = Path(argumente.wurzel).resolve()
+    konfig = pruefung.lies_konfiguration(wurzel)
+    print(kuerzel.naechste(argumente.kuerzel, konfig.legende, kuerzel.suchorte(wurzel / konfig.spezifikationen)))
+    return 0
+
+
 def _validiere(argumente: argparse.Namespace) -> int:
     return ablauf.validiere_openspec(Path(argumente.wurzel).resolve())
 
@@ -366,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
         "ci": _ci,
         "validiere": _validiere,
         "sichte": _sichte,
+        "kennung": _kennung,
         "mutation": _mutation,
         "init": _init,
     }
@@ -398,6 +409,11 @@ def parser() -> argparse.ArgumentParser:
     v.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     s = unter.add_parser("sichte", help="Prüfzeugnis prüfen (Format, Prüfsumme) und seine Angaben ausgeben")
     s.add_argument("datei", help="Bericht pruefzeugnis.json, etwa ausgabe/pruefzeugnis.json")
+    k = unter.add_parser(
+        "kennung", help="nächste freie Kennung eines Bereichskürzels ausgeben, etwa req~SEC-0004~1 (Legende in nachweis.toml)"
+    )
+    k.add_argument("kuerzel", help="Kürzel aus dem Abschnitt [kuerzel] in nachweis.toml, etwa SEC")
+    k.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     mu = unter.add_parser("mutation", help="Ergebnisse von Mutationswerkzeugen lesen und den Mutationsvermerk schreiben")
     mu.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     mu.add_argument("--bericht", action="append", help="Bericht im offenen Format, z. B. von StrykerJS oder Mull (mehrfach möglich)")

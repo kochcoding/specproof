@@ -64,7 +64,12 @@ Die Kette: Anforderung → Umsetzung → Beleg.
    - **THEN** …
    ```
 
-   - Kurzname klein, ohne Umlaute, mit Bindestrichen, im ganzen Repository eindeutig und nie wiederverwendet.
+   - Kurzname: Hat `nachweis.toml` einen Abschnitt `[kuerzel]`, heißt er `<KÜRZEL>-<NNNN>`, etwa `SEC-0004`. Die
+     Kennung holt `python -m nachweis kennung <KÜRZEL>`, nie selbst hochzählen. Das Kürzel nennt den Bereich aus
+     der Legende; passt eine Anforderung in zwei Bereiche, gilt der, dessen Verletzung schwerer wiegt (in der
+     Standardlegende SAF vor SEC vor allem anderen). Ohne Legende: klein, ohne Umlaute, mit Bindestrichen.
+   - Eine Kennung ist im ganzen Repository eindeutig, wird nie wiederverwendet und ändert sich nie, auch nicht,
+     wenn die Anforderung später den Bereich wechselt.
    - Verbindlichkeit: `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY`, nur in dieser Zeile.
    - Needs: `impl` (Umsetzung), `utest`, `itest`, `negtest` (Tests), `insp`, `meas`, `demo`, `anal` (Inspektion,
      Messung, Demonstration, Analyse; belegt durch einen Datensatz eines Menschen).
@@ -99,6 +104,8 @@ Die Kette: Anforderung → Umsetzung → Beleg.
 | `hat keine OpenFastTrace-Kennung`, `hat keine Needs-Zeile` | Feldzeile fehlt. | Im Vorschlag ergänzen. |
 | `die Aussage enthält das Schlüsselwort …` | `MUST` und Co. stehen im Satz. | Aus der Aussage nehmen; als Wort im Text in Backticks setzen. |
 | `Kennung … ist mehrfach vergeben` | Zwei Anforderungen, eine Kennung. | Einer einen neuen Kurznamen geben. |
+| `hat nicht das Format <KÜRZEL>-<NNNN>`, `Kürzel … steht nicht in der Legende` | Der Kurzname passt nicht zur Legende. | In einem Vorschlag, der noch nicht freigegeben ist, die Kennung mit `python -m nachweis kennung <KÜRZEL>` neu holen; sonst einem Menschen melden. |
+| `Kürzel … in [kuerzel] …`, `Abschnitt [kuerzel] hat keinen Eintrag` | Die Legende selbst ist fehlerhaft. | Einem Menschen melden; die Legende legt das Projekt fest. |
 | `Baseline-Tag … hat keinen Freigabedatensatz` | Ein Tag ohne Freigabe. | Einem Menschen melden; nicht selbst beheben. |
 
 Belegt ein Test zwar, scheitert aber, steht die Anforderung in der Matrix als „nicht erfüllt“. Das ist ein
@@ -236,6 +243,7 @@ Optionen.
 | `python -m nachweis aenderungen --von STAND [--bis STAND]` | Änderungsprotokoll zwischen zwei Git-Ständen |
 | `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs als Vermerk ablegen |
 | `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben in fester Reihenfolge ausgeben |
+| `python -m nachweis kennung KÜRZEL` | nächste freie Kennung eines Bereichskürzels ausgeben, etwa `req~SEC-0004~1` |
 | `python -m nachweis init [--ohne-code]` | Grundausstattung anlegen; aktualisiert diesen Skill und den Abschnitt in `AGENTS.md` |
 | `python -m nachweis oft …` | OpenFastTrace in der festgelegten Version direkt aufrufen |
 

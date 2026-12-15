@@ -202,6 +202,7 @@ Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben 
 | `python -m nachweis matrix` | Nachweismatrix als HTML und CSV |
 | `python -m nachweis abnahme` | Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis (PDF und Bericht) aus einem Lauf |
 | `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben ausgeben |
+| `python -m nachweis kennung KÜRZEL` | nächste freie Kennung eines Bereichskürzels, etwa `req~SEC-0004~1` (Legende in `nachweis.toml`) |
 | `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument, Matrix im selben Lauf |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND` | Änderungsprotokoll zwischen zwei Ständen |
