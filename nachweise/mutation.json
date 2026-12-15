@@ -1,8 +1,8 @@
 {
   "format": 1,
-  "erzeugt_mit": "nachweis 1.3.0",
-  "zeitpunkt": "2026-12-14T16:55:45+01:00",
-  "commit": "09c6d02460ee",
+  "erzeugt_mit": "nachweis 1.4.0",
+  "zeitpunkt": "2026-12-15T10:33:01+01:00",
+  "commit": "6d3bc5a26ba2",
   "werkzeuge": [
     "mutmut"
   ],
@@ -340,8 +340,8 @@
     },
     "req~abnahmeprotokoll~1": {
       "zuordnung": "gesamte Testsuite",
-      "gueltig": 158,
-      "erkannt": 104,
+      "gueltig": 179,
+      "erkannt": 126,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/dokumente.py",
@@ -639,31 +639,25 @@
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 141,
+          "zeile": 143,
           "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, )",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 141,
+          "zeile": 143,
           "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 144,
+          "zeile": 146,
           "beschreibung": "protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / \"abnahmeprotokoll.html\", html_datei.name) →…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 144,
-          "beschreibung": "protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / \"abnahmeprotokoll.html\", html_datei.name) →…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/generator.py",
-          "zeile": 144,
+          "zeile": 146,
           "beschreibung": "protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / \"abnahmeprotokoll.html\", html_datei.name) →…",
           "grund": "überlebt"
         }
@@ -680,17 +674,17 @@
         [
           "impl",
           "src/nachweis/generator.py",
-          "4a678aea517ca02e24ea2ff9cb7a242ed721b9f074deed3ecb447cea6dcd9bd4"
-        ],
-        [
-          "utest",
-          "tests/test_dokumente.py",
-          "185461ec8c377c7190baf979bb9e2bf8f98907ac796ddb9b8324f4be7761d8f7"
+          "206aca391bfd35ae54a534bab638a8dc85446b5152ee678a0d49d3b6796e8bcc"
         ],
         [
           "utest",
           "tests/test_dokumente.py",
           "644976cfb4e054c5c083cbe69c2c6b32961acfdae0cd59b4e579ae16bfe73700"
+        ],
+        [
+          "utest",
+          "tests/test_dokumente.py",
+          "f0bdb2afc2585fcae1174cfaa333515bb61167ef3da4ab9476369242baeae767"
         ]
       ]
     },
@@ -1381,10 +1375,10 @@
         ]
       ]
     },
-    "req~ci-ablauf~1": {
+    "req~ci-ablauf~2": {
       "zuordnung": "gesamte Testsuite",
-      "gueltig": 75,
-      "erkannt": 36,
+      "gueltig": 78,
+      "erkannt": 39,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/ablauf.py",
@@ -1520,103 +1514,103 @@
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 151,
+          "zeile": 155,
           "beschreibung": "print(f\"\\n== {schritt.name} ==\", flush=True) → print(None, flush=True)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 151,
+          "zeile": 155,
           "beschreibung": "print(f\"\\n== {schritt.name} ==\", flush=True) → print(f\"\\n== {schritt.name} ==\", )",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 151,
+          "zeile": 155,
           "beschreibung": "print(f\"\\n== {schritt.name} ==\", flush=True) → print(f\"\\n== {schritt.name} ==\", flush=False)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 151,
+          "zeile": 155,
           "beschreibung": "print(f\"\\n== {schritt.name} ==\", flush=True) → print(f\"\\n== {schritt.name} ==\", flush=None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 151,
+          "zeile": 155,
           "beschreibung": "print(f\"\\n== {schritt.name} ==\", flush=True) → print(flush=True)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 155,
+          "zeile": 159,
           "beschreibung": "print(f\"Fehler: {ausnahme}\") → print(None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 158,
+          "zeile": 162,
           "beschreibung": "print(\"\\n== Zusammenfassung ==\") → print(\"XX\\n== Zusammenfassung ==XX\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 158,
+          "zeile": 162,
           "beschreibung": "print(\"\\n== Zusammenfassung ==\") → print(\"\\n== ZUSAMMENFASSUNG ==\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 158,
+          "zeile": 162,
           "beschreibung": "print(\"\\n== Zusammenfassung ==\") → print(\"\\n== zusammenfassung ==\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 158,
+          "zeile": 162,
           "beschreibung": "print(\"\\n== Zusammenfassung ==\") → print(None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 160,
+          "zeile": 164,
           "beschreibung": "print(f\" {name}: {'in Ordnung' if code == 0 else f'fehlgeschlagen (Rückgabewert {code})'}\") → print(f\" {name}: {'IN ORD…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 160,
+          "zeile": 164,
           "beschreibung": "print(f\" {name}: {'in Ordnung' if code == 0 else f'fehlgeschlagen (Rückgabewert {code})'}\") → print(f\" {name}: {'XXin O…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 160,
+          "zeile": 164,
           "beschreibung": "print(f\" {name}: {'in Ordnung' if code == 0 else f'fehlgeschlagen (Rückgabewert {code})'}\") → print(f\" {name}: {'in Ord…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 160,
+          "zeile": 164,
           "beschreibung": "print(f\" {name}: {'in Ordnung' if code == 0 else f'fehlgeschlagen (Rückgabewert {code})'}\") → print(f\" {name}: {'in ord…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 161,
+          "zeile": 165,
           "beschreibung": "return max((code for _, code in ergebnisse), default=0) → return max((code for _, code in ergebnisse), )",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 161,
+          "zeile": 165,
           "beschreibung": "return max((code for _, code in ergebnisse), default=0) → return max((code for _, code in ergebnisse), default=1)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/ablauf.py",
-          "zeile": 161,
+          "zeile": 165,
           "beschreibung": "return max((code for _, code in ergebnisse), default=0) → return max((code for _, code in ergebnisse), default=None)",
           "grund": "überlebt"
         }
@@ -1633,7 +1627,7 @@
         [
           "impl",
           "src/nachweis/ablauf.py",
-          "d959adab2cf81a087748ec5d80345486efd7045aacd692cdb50d1efaa1186b3e"
+          "e58ea295b0b9c22d053f944630f10fe8005905f964a78f87af39e9342190c6c3"
         ],
         [
           "utest",
@@ -1658,587 +1652,587 @@
         [
           "utest",
           "tests/test_ablauf.py",
-          "84505542cb9350066ac1669af38e14c94e719788bd25a9fa93be6c4696b06ee6"
+          "b66ae6e7722f7db7739e3dd8a5f6c69a42dd65e63daf48a3c533dfd39ec68eaf"
         ],
         [
           "utest",
           "tests/test_ablauf.py",
-          "94d132ebda95b75a249a359aaff96b5846318a85127ca73f5c03c6705f9867db"
+          "d37a15199528503ece65428682397d2c34af22bf0c1231519e1b3630768cd2b8"
         ]
       ]
     },
     "req~entwurf-begruendet~1": {
       "zuordnung": "gesamte Testsuite",
       "gueltig": 408,
-      "erkannt": 200,
+      "erkannt": 209,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 78,
+          "zeile": 83,
           "beschreibung": "wurzel = Path(argumente.wurzel).resolve() → wurzel = None",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 78,
+          "zeile": 83,
           "beschreibung": "wurzel = Path(argumente.wurzel).resolve() → wurzel = Path(None).resolve()",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 79,
+          "zeile": 84,
           "beschreibung": "konfig = pruefung.lies_konfiguration(wurzel) → konfig = None",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 79,
+          "zeile": 84,
           "beschreibung": "konfig = pruefung.lies_konfiguration(wurzel) → konfig = pruefung.lies_konfiguration(None)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 80,
+          "zeile": 85,
           "beschreibung": "programm = oft.hole(_zwischenspeicher(wurzel)) → programm = None",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 80,
+          "zeile": 85,
           "beschreibung": "programm = oft.hole(_zwischenspeicher(wurzel)) → programm = oft.hole(None)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 80,
+          "zeile": 85,
           "beschreibung": "programm = oft.hole(_zwischenspeicher(wurzel)) → programm = oft.hole(_zwischenspeicher(None))",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 83,
+          "zeile": 88,
           "beschreibung": "return oft.fuehre_aus(programm, args, wurzel) → return oft.fuehre_aus(None, args, wurzel)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 83,
+          "zeile": 88,
           "beschreibung": "return oft.fuehre_aus(programm, args, wurzel) → return oft.fuehre_aus(args, wurzel)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 83,
+          "zeile": 88,
           "beschreibung": "return oft.fuehre_aus(programm, args, wurzel) → return oft.fuehre_aus(programm, None, wurzel)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 83,
+          "zeile": 88,
           "beschreibung": "return oft.fuehre_aus(programm, args, wurzel) → return oft.fuehre_aus(programm, args, )",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 83,
+          "zeile": 88,
           "beschreibung": "return oft.fuehre_aus(programm, args, wurzel) → return oft.fuehre_aus(programm, args, None)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 83,
+          "zeile": 88,
           "beschreibung": "return oft.fuehre_aus(programm, args, wurzel) → return oft.fuehre_aus(programm, wurzel)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 85,
+          "zeile": 90,
           "beschreibung": "junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None → junit_dateien = None",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 85,
+          "zeile": 90,
           "beschreibung": "junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None → junit_dateien = [Path(None)…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 85,
+          "zeile": 90,
           "beschreibung": "junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None → junit_dateien = [Path(j).re…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 85,
-          "beschreibung": "junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None → junit_dateien = [Path(j).re…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = None",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 86,
-          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 87,
-          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = None",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 87,
-          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(None).reso…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 87,
-          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(argumente.…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 87,
-          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(argumente.…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 87,
-          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(argumente.…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 88,
-          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = None",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 88,
-          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(None, …",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 88,
-          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, Non…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 88,
-          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, kon…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 88,
-          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, ord…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 88,
-          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, ord…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 88,
-          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(ordner…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
           "zeile": 90,
+          "beschreibung": "junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None → junit_dateien = [Path(j).re…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = None",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 91,
+          "beschreibung": "m = generator.erzeuge(wurzel, lauf, stand.git_lauf(wurzel), junit_dateien, argumente.baseline) → m = generator.erzeuge(…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 92,
+          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = None",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 92,
+          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(None).reso…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 92,
+          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(argumente.…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 92,
+          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(argumente.…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 92,
+          "beschreibung": "ordner = Path(argumente.ausgabe).resolve() if argumente.ausgabe else wurzel / konfig.ausgabe → ordner = Path(argumente.…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 93,
+          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = None",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 93,
+          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(None, …",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 93,
+          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, Non…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 93,
+          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, kon…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 93,
+          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, ord…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 93,
+          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(m, ord…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 93,
+          "beschreibung": "html_datei, csv_datei = generator.schreibe(m, ordner, konfig.titel) → html_datei, csv_datei = generator.schreibe(ordner…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 95,
           "beschreibung": "anzahl = m.anzahl() → anzahl = None",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 91,
+          "zeile": 96,
           "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 91,
-          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 91,
-          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 91,
-          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 91,
-          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 91,
-          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 91,
-          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 93,
-          "beschreibung": "print(f\" {stand.entwurfsgrund(m.stand)}\") → print(None)",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 93,
-          "beschreibung": "print(f\" {stand.entwurfsgrund(m.stand)}\") → print(f\" {stand.entwurfsgrund(None)}\")",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 94,
-          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(\", \".join(None) + f…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 94,
-          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(\", \".join(f\"{anzahl…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 94,
-          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(\"XX, XX\".join(f\"{an…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 94,
-          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(None)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
           "zeile": 96,
-          "beschreibung": "if z.ergebnis != matrix.ERFUELLT: → if z.ergebnis == matrix.ERFUELLT:",
+          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 97,
-          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(None)",
+          "zeile": 96,
+          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 97,
-          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "zeile": 96,
+          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 97,
-          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "zeile": 96,
+          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 97,
-          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "zeile": 96,
+          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 97,
-          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "zeile": 96,
+          "beschreibung": "print(f\"Nachweismatrix · Baseline {m.stand.baseline} · Commit {m.stand.commit}\" + (\" · ENTWURF\" if m.stand.entwurf else…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 98,
+          "beschreibung": "print(f\" {stand.entwurfsgrund(m.stand)}\") → print(None)",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 98,
+          "beschreibung": "print(f\" {stand.entwurfsgrund(m.stand)}\") → print(f\" {stand.entwurfsgrund(None)}\")",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
           "zeile": 99,
-          "beschreibung": "print(f\" Hinweis: {h}\") → print(None)",
+          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(\", \".join(None) + f…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 100,
-          "beschreibung": "print(f\"\\n{html_datei}\\n{csv_datei}\") → print(None)",
+          "zeile": 99,
+          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(\", \".join(f\"{anzahl…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 99,
+          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(\"XX, XX\".join(f\"{an…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 99,
+          "beschreibung": "print(\", \".join(f\"{anzahl[e]} {e}\" for e in matrix.ERGEBNISSE) + f\" (von {len(m.zeilen)})\") → print(None)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
           "zeile": 101,
-          "beschreibung": "if argumente.streng and m.offene(): → if argumente.streng or m.offene():",
+          "beschreibung": "if z.ergebnis != matrix.ERFUELLT: → if z.ergebnis == matrix.ERFUELLT:",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
           "zeile": 102,
+          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(None)",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 102,
+          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 102,
+          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 102,
+          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 102,
+          "beschreibung": "print(f\" - {z.kennung}~{z.revision}: {z.ergebnis}\" + (f\" ({z.hinweis})\" if z.hinweis else \"\")) → print(f\" - {z.kennung}…",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 104,
+          "beschreibung": "print(f\" Hinweis: {h}\") → print(None)",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 105,
+          "beschreibung": "print(f\"\\n{html_datei}\\n{csv_datei}\") → print(None)",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 106,
+          "beschreibung": "if argumente.streng and m.offene(): → if argumente.streng or m.offene():",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 107,
           "beschreibung": "return 1 → return 2",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 103,
+          "zeile": 108,
           "beschreibung": "return 0 → return 1",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 172,
+          "zeile": 180,
           "beschreibung": "wurzel = Path(argumente.wurzel).resolve() → wurzel = None",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 172,
+          "zeile": 180,
           "beschreibung": "wurzel = Path(argumente.wurzel).resolve() → wurzel = Path(None).resolve()",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 173,
+          "zeile": 181,
           "beschreibung": "datei, s, aend = generator.freigabe(wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel)) → d…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 174,
+          "zeile": 182,
           "beschreibung": "print(f\"Freigabedokument · {argumente.baseline} · Commit {s.commit}\" + (\" · ENTWURF\" if s.entwurf else \"\")) → print(Non…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 174,
+          "zeile": 182,
           "beschreibung": "print(f\"Freigabedokument · {argumente.baseline} · Commit {s.commit}\" + (\" · ENTWURF\" if s.entwurf else \"\")) → print(f\"F…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 174,
+          "zeile": 182,
           "beschreibung": "print(f\"Freigabedokument · {argumente.baseline} · Commit {s.commit}\" + (\" · ENTWURF\" if s.entwurf else \"\")) → print(f\"F…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 174,
+          "zeile": 182,
           "beschreibung": "print(f\"Freigabedokument · {argumente.baseline} · Commit {s.commit}\" + (\" · ENTWURF\" if s.entwurf else \"\")) → print(f\"F…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 174,
+          "zeile": 182,
           "beschreibung": "print(f\"Freigabedokument · {argumente.baseline} · Commit {s.commit}\" + (\" · ENTWURF\" if s.entwurf else \"\")) → print(f\"F…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 174,
+          "zeile": 182,
           "beschreibung": "print(f\"Freigabedokument · {argumente.baseline} · Commit {s.commit}\" + (\" · ENTWURF\" if s.entwurf else \"\")) → print(f\"F…",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 174,
+          "zeile": 182,
           "beschreibung": "print(f\"Freigabedokument · {argumente.baseline} · Commit {s.commit}\" + (\" · ENTWURF\" if s.entwurf else \"\")) → print(f\"F…",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 176,
-          "beschreibung": "print(f\" {stand.entwurfsgrund(s)}\") → print(None)",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 176,
-          "beschreibung": "print(f\" {stand.entwurfsgrund(s)}\") → print(f\" {stand.entwurfsgrund(None)}\")",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 177,
-          "beschreibung": "if aend is not None: → if aend is None:",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 178,
-          "beschreibung": "f\"Änderungen gegenüber {aend.von}: {len(aend.neu)} neu, {len(aend.geaendert)} geändert, \" → None",
-          "grund": "von keinem Test erreicht"
-        },
-        {
-          "datei": "src/nachweis/__main__.py",
-          "zeile": 183,
-          "beschreibung": "print(datei) → print(None)",
           "grund": "von keinem Test erreicht"
         },
         {
           "datei": "src/nachweis/__main__.py",
           "zeile": 184,
+          "beschreibung": "print(f\" {stand.entwurfsgrund(s)}\") → print(None)",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 184,
+          "beschreibung": "print(f\" {stand.entwurfsgrund(s)}\") → print(f\" {stand.entwurfsgrund(None)}\")",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 185,
+          "beschreibung": "if aend is not None: → if aend is None:",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 186,
+          "beschreibung": "f\"Änderungen gegenüber {aend.von}: {len(aend.neu)} neu, {len(aend.geaendert)} geändert, \" → None",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 191,
+          "beschreibung": "print(datei) → print(None)",
+          "grund": "von keinem Test erreicht"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 192,
           "beschreibung": "return 0 → return 1",
           "grund": "von keinem Test erreicht"
         },
@@ -2784,54 +2778,6 @@
         },
         {
           "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--TAGS\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--ABBREV=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"XX--abbrev…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"XX--tagsXX\", \"--abbr…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
           "zeile": 56,
           "beschreibung": "baseline = tag.stdout.strip() if tag.returncode == 0 and tag.stdout.strip() else KEINE_BASELINE → baseline = tag.stdout…",
           "grund": "überlebt"
@@ -2888,12 +2834,6 @@
           "datei": "src/nachweis/stand.py",
           "zeile": 67,
           "beschreibung": "return \"Das Arbeitsverzeichnis enthält nicht committete Änderungen.\" → return \"das arbeitsverzeichnis enthält nicht com…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 68,
-          "beschreibung": "genannt = \", \".join(s.aenderungen[:HOECHSTENS_GENANNT]) → genannt = \"XX, XX\".join(s.aenderungen[:HOECHSTENS_GENANNT])",
           "grund": "überlebt"
         },
         {
@@ -3470,31 +3410,31 @@
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 161,
+          "zeile": 166,
           "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, )",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 161,
+          "zeile": 166,
           "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 162,
+          "zeile": 167,
           "beschreibung": "gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git)) → gruende = None",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 166,
+          "zeile": 171,
           "beschreibung": "m, anforderungen, konfig.projekt, gruende, ordner / name, ohne_intern=ohne_intern, matrix_datei=html_datei.name → m, an…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 166,
+          "zeile": 171,
           "beschreibung": "m, anforderungen, konfig.projekt, gruende, ordner / name, ohne_intern=ohne_intern, matrix_datei=html_datei.name → m, an…",
           "grund": "überlebt"
         }
@@ -3855,31 +3795,31 @@
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 161,
+          "zeile": 166,
           "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, )",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 161,
+          "zeile": 166,
           "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 162,
+          "zeile": 167,
           "beschreibung": "gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git)) → gruende = None",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 166,
+          "zeile": 171,
           "beschreibung": "m, anforderungen, konfig.projekt, gruende, ordner / name, ohne_intern=ohne_intern, matrix_datei=html_datei.name → m, an…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 166,
+          "zeile": 171,
           "beschreibung": "m, anforderungen, konfig.projekt, gruende, ordner / name, ohne_intern=ohne_intern, matrix_datei=html_datei.name → m, an…",
           "grund": "überlebt"
         }
@@ -4133,13 +4073,13 @@
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 180,
+          "zeile": 185,
           "beschreibung": "vorige = next((b for b in gueltige_baselines(wurzel, git) if b.name != baseline), None) → vorige = next((b for b in gue…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/generator.py",
-          "zeile": 181,
+          "zeile": 186,
           "beschreibung": "aend = None → aend = \"\"",
           "grund": "überlebt"
         }
@@ -4175,350 +4115,296 @@
         ]
       ]
     },
-    "req~init-grundausstattung~2": {
+    "req~init-grundausstattung~3": {
       "zuordnung": "gesamte Testsuite",
-      "gueltig": 136,
-      "erkannt": 79,
+      "gueltig": 169,
+      "erkannt": 121,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 218,
+          "zeile": 234,
           "beschreibung": "\"nachweis.toml\": vorlage(\"nachweis-ohne-code.toml\" if ohne_code else \"nachweis.toml\"), → \"nachweis.toml\": vorlage(\"NACH…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 218,
+          "zeile": 234,
           "beschreibung": "\"nachweis.toml\": vorlage(\"nachweis-ohne-code.toml\" if ohne_code else \"nachweis.toml\"), → \"nachweis.toml\": vorlage(\"nach…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 220,
+          "zeile": 236,
           "beschreibung": "\"nachweise/README.md\": vorlage(\"nachweise-README.md\"), → \"nachweise/README.md\": vorlage(\"NACHWEISE-README.MD\"),",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 220,
+          "zeile": 236,
           "beschreibung": "\"nachweise/README.md\": vorlage(\"nachweise-README.md\"), → \"nachweise/README.md\": vorlage(\"nachweise-readme.md\"),",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 221,
+          "zeile": 237,
           "beschreibung": "\"freigaben/README.md\": vorlage(\"freigaben-README.md\"), → \"freigaben/README.md\": vorlage(\"FREIGABEN-README.MD\"),",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 221,
+          "zeile": 237,
           "beschreibung": "\"freigaben/README.md\": vorlage(\"freigaben-README.md\"), → \"freigaben/README.md\": vorlage(\"freigaben-readme.md\"),",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 222,
+          "zeile": 238,
           "beschreibung": "\"openspec/config.yaml\": vorlage(\"openspec-config.yaml\"), → \"openspec/config.yaml\": vorlage(\"OPENSPEC-CONFIG.YAML\"),",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 223,
+          "zeile": 239,
           "beschreibung": "\".gitignore\": vorlage(\"gitignore\"), → \".gitignore\": vorlage(\"GITIGNORE\"),",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 226,
+          "zeile": 242,
           "beschreibung": "dateien[\"openspec/specs/beispiel/spec.md\"] = vorlage(\"beispiel-spec.md\") → dateien[\"openspec/specs/beispiel/spec.md\"] =…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 234,
+          "zeile": 250,
           "beschreibung": "ziel.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → ziel.write_text(inhalt, encoding=\"UTF-8\", newline=\"\\n\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 234,
+          "zeile": 250,
           "beschreibung": "ziel.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → ziel.write_text(inhalt, encoding=\"utf-8\", )",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 234,
+          "zeile": 250,
           "beschreibung": "ziel.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → ziel.write_text(inhalt, encoding=\"utf-8\", newline=None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 242,
+          "zeile": 260,
           "beschreibung": "\"openspec/config.yaml gibt es schon und bleibt unverändert. Diese Regeln bitte übernehmen \" → \"openspec/config.yaml gib…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 243,
+          "zeile": 261,
           "beschreibung": "\"(und im Abschnitt context auf docs/konventionen.md verweisen):\\n\\n\" + _openspec_regeln() → \"(UND IM ABSCHNITT CONTEXT …",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 243,
+          "zeile": 261,
           "beschreibung": "\"(und im Abschnitt context auf docs/konventionen.md verweisen):\\n\\n\" + _openspec_regeln() → \"(und im abschnitt context …",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 243,
+          "zeile": 261,
           "beschreibung": "\"(und im Abschnitt context auf docs/konventionen.md verweisen):\\n\\n\" + _openspec_regeln() → \"XX(und im Abschnitt contex…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 245,
-          "beschreibung": "if \".gitignore\" in ergebnis.vorhanden: → if \".GITIGNORE\" in ergebnis.vorhanden:",
+          "zeile": 264,
+          "beschreibung": "fehlend = fehlende_zeilen(_lies(wurzel / \".gitignore\"), GITIGNORE_PFLICHT, einrueckung_zaehlt=True) → fehlend = fehlend…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 245,
-          "beschreibung": "if \".gitignore\" in ergebnis.vorhanden: → if \".gitignore\" not in ergebnis.vorhanden:",
+          "zeile": 268,
+          "beschreibung": "+ \" und \".join(f\"`{zeile}`\" for zeile in fehlend) → + \" UND \".join(f\"`{zeile}`\" for zeile in fehlend)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 245,
-          "beschreibung": "if \".gitignore\" in ergebnis.vorhanden: → if \"XX.gitignoreXX\" in ergebnis.vorhanden:",
+          "zeile": 268,
+          "beschreibung": "+ \" und \".join(f\"`{zeile}`\" for zeile in fehlend) → + \"XX und XX\".join(f\"`{zeile}`\" for zeile in fehlend)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 246,
-          "beschreibung": "\".gitignore gibt es schon und bleibt unverändert. Bitte `ausgabe/` und `.cache/` aufnehmen, sonst \" → None",
+          "zeile": 269,
+          "beschreibung": "+ \" aufnehmen, sonst gilt jeder Stand nach einem Lauf als Entwurf.\" → + \" aufnehmen, sonst gilt jeder stand nach einem …",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 247,
-          "beschreibung": "\".gitignore gibt es schon und bleibt unverändert. Bitte `ausgabe/` und `.cache/` aufnehmen, sonst \" → \".GITIGNORE GIBT …",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 247,
-          "beschreibung": "\".gitignore gibt es schon und bleibt unverändert. Bitte `ausgabe/` und `.cache/` aufnehmen, sonst \" → \".gitignore gibt …",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 247,
-          "beschreibung": "\".gitignore gibt es schon und bleibt unverändert. Bitte `ausgabe/` und `.cache/` aufnehmen, sonst \" → \"XX.gitignore gib…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 248,
-          "beschreibung": "\"gilt jeder Stand nach einem Lauf als Entwurf.\" → \"GILT JEDER STAND NACH EINEM LAUF ALS ENTWURF.\"",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 248,
-          "beschreibung": "\"gilt jeder Stand nach einem Lauf als Entwurf.\" → \"XXgilt jeder Stand nach einem Lauf als Entwurf.XX\"",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 248,
-          "beschreibung": "\"gilt jeder Stand nach einem Lauf als Entwurf.\" → \"gilt jeder stand nach einem lauf als entwurf.\"",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 251,
-          "beschreibung": "\"Nächste Schritte:\", → \"NÄCHSTE SCHRITTE:\",",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 251,
-          "beschreibung": "\"Nächste Schritte:\", → \"XXNächste Schritte:XX\",",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 251,
-          "beschreibung": "\"Nächste Schritte:\", → \"nächste schritte:\",",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 252,
+          "zeile": 273,
           "beschreibung": "\" 1. Angaben unter [projekt] in nachweis.toml ausfüllen.\", → \" 1. ANGABEN UNTER [PROJEKT] IN NACHWEIS.TOML AUSFÜLLEN.\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 252,
+          "zeile": 273,
           "beschreibung": "\" 1. Angaben unter [projekt] in nachweis.toml ausfüllen.\", → \" 1. angaben unter [projekt] in nachweis.toml ausfüllen.\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 252,
+          "zeile": 273,
           "beschreibung": "\" 1. Angaben unter [projekt] in nachweis.toml ausfüllen.\", → \"XX 1. Angaben unter [projekt] in nachweis.toml ausfüllen.…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 253,
+          "zeile": 274,
           "beschreibung": "\" 2. OpenSpec einrichten, mit seinen Skills für den KI-Assistenten im Projekt (mit DO_NOT_TRACK=1, sonst \" → \" 2. OPENS…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 253,
+          "zeile": 274,
           "beschreibung": "\" 2. OpenSpec einrichten, mit seinen Skills für den KI-Assistenten im Projekt (mit DO_NOT_TRACK=1, sonst \" → \" 2. opens…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 253,
+          "zeile": 274,
           "beschreibung": "\" 2. OpenSpec einrichten, mit seinen Skills für den KI-Assistenten im Projekt (mit DO_NOT_TRACK=1, sonst \" → \"XX 2. Ope…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 254,
+          "zeile": 275,
           "beschreibung": "\"sendet OpenSpec Nutzungsdaten):\", → \"SENDET OPENSPEC NUTZUNGSDATEN):\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 254,
+          "zeile": 275,
           "beschreibung": "\"sendet OpenSpec Nutzungsdaten):\", → \"XXsendet OpenSpec Nutzungsdaten):XX\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 254,
+          "zeile": 275,
           "beschreibung": "\"sendet OpenSpec Nutzungsdaten):\", → \"sendet openspec nutzungsdaten):\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 256,
+          "zeile": 277,
           "beschreibung": "\" Ohne --language: Die Sprache steht schon in openspec/config.yaml, und mit --language bricht OpenSpec \" → \"XX Ohne --l…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 257,
+          "zeile": 278,
           "beschreibung": "\"ab, wenn die Datei existiert. Statt claude geht jeder Assistent, den `openspec init --help` nennt.\", → \"AB, WENN DIE D…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 257,
+          "zeile": 278,
           "beschreibung": "\"ab, wenn die Datei existiert. Statt claude geht jeder Assistent, den `openspec init --help` nennt.\", → \"XXab, wenn die…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 257,
+          "zeile": 278,
           "beschreibung": "\"ab, wenn die Datei existiert. Statt claude geht jeder Assistent, den `openspec init --help` nennt.\", → \"ab, wenn die d…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 258,
+          "zeile": 279,
           "beschreibung": "\" 3. Anforderungen über einen OpenSpec-Änderungsvorschlag anlegen (Regeln: docs/konventionen.md; \" → \" 3. ANFORDERUNGEN…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 258,
+          "zeile": 279,
           "beschreibung": "\" 3. Anforderungen über einen OpenSpec-Änderungsvorschlag anlegen (Regeln: docs/konventionen.md; \" → \" 3. anforderungen…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 258,
+          "zeile": 279,
           "beschreibung": "\" 3. Anforderungen über einen OpenSpec-Änderungsvorschlag anlegen (Regeln: docs/konventionen.md; \" → \"XX 3. Anforderung…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 259,
+          "zeile": 280,
           "beschreibung": "\"Abläufe für KI-Assistenten: Skill nachweis).\", → \"ABLÄUFE FÜR KI-ASSISTENTEN: SKILL NACHWEIS).\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 259,
+          "zeile": 280,
           "beschreibung": "\"Abläufe für KI-Assistenten: Skill nachweis).\", → \"XXAbläufe für KI-Assistenten: Skill nachweis).XX\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 259,
+          "zeile": 280,
           "beschreibung": "\"Abläufe für KI-Assistenten: Skill nachweis).\", → \"abläufe für ki-assistenten: skill nachweis).\",",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 263,
+          "zeile": 284,
           "beschreibung": "\" 4. Die Beispielanforderung (openspec/specs/beispiel/) ersetzen; sie ist unbelegt, bis ein echtes \" → \" 4. DIE BEISPIE…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 263,
+          "zeile": 284,
           "beschreibung": "\" 4. Die Beispielanforderung (openspec/specs/beispiel/) ersetzen; sie ist unbelegt, bis ein echtes \" → \" 4. die beispie…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 263,
+          "zeile": 284,
           "beschreibung": "\" 4. Die Beispielanforderung (openspec/specs/beispiel/) ersetzen; sie ist unbelegt, bis ein echtes \" → \"XX 4. Die Beisp…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 264,
+          "zeile": 285,
           "beschreibung": "\"Messprotokoll unter nachweise/ liegt.\" → \"MESSPROTOKOLL UNTER NACHWEISE/ LIEGT.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 264,
+          "zeile": 285,
           "beschreibung": "\"Messprotokoll unter nachweise/ liegt.\" → \"XXMessprotokoll unter nachweise/ liegt.XX\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 264,
+          "zeile": 285,
           "beschreibung": "\"Messprotokoll unter nachweise/ liegt.\" → \"messprotokoll unter nachweise/ liegt.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 266,
+          "zeile": 287,
           "beschreibung": "schritte.append(\" Prüfen: python -m nachweis ci (braucht volle Git-Historie und Node.js).\") → schritte.append(\" PRÜFEN:…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 266,
+          "zeile": 287,
           "beschreibung": "schritte.append(\" Prüfen: python -m nachweis ci (braucht volle Git-Historie und Node.js).\") → schritte.append(\" prüfen:…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 266,
+          "zeile": 287,
           "beschreibung": "schritte.append(\" Prüfen: python -m nachweis ci (braucht volle Git-Historie und Node.js).\") → schritte.append(\"XX Prüfe…",
           "grund": "überlebt"
         }
@@ -4530,12 +4416,17 @@
         [
           "impl",
           "src/nachweis/grundausstattung.py",
-          "124d87fff453d66c72d11a07f3f63f587a9ac2f87d66b39485d6e9d3f55a82e4"
+          "46c0792bdfdda9031967155921809fee6893c27fb16c4a66418d3391fafe27c5"
+        ],
+        [
+          "impl",
+          "src/nachweis/grundausstattung.py",
+          "f944ab88505b2b274859e001ee1cfc8e51e54f61598cb19ab4bce3997cf758dd"
         ],
         [
           "utest",
           "tests/test_ablauf.py",
-          "4d4396bcee5bb8d65d4387debc28513f2ce80eb793d7d6a2b7ed9cbe53d764c9"
+          "a74e97b6399b33509648129313c11453950e1c27ea5c48c89b22da3f898ca0ca"
         ],
         [
           "utest",
@@ -4550,7 +4441,17 @@
         [
           "utest",
           "tests/test_grundausstattung.py",
+          "2d6a6781a86016ac48d9e90b257ca249a5f955ecc93b3cc2aeb7b2bffbd1813e"
+        ],
+        [
+          "utest",
+          "tests/test_grundausstattung.py",
           "8a2a4ce913b755427250fd06a796685626e6781c8243285cb0ac44d2dbde8d70"
+        ],
+        [
+          "utest",
+          "tests/test_grundausstattung.py",
+          "c1cf5cb3b679c1651176f26c5c1ffa91ed9d8478b695b3659806ac04a2024c93"
         ],
         [
           "utest",
@@ -4561,6 +4462,11 @@
           "utest",
           "tests/test_grundausstattung.py",
           "e3d2e1d5af650dbf5a1a9b6dfc3368a579c874449f692fe2d352905cbeb93dea"
+        ],
+        [
+          "utest",
+          "tests/test_grundausstattung.py",
+          "e7d1b25565f4c3c9c73c0528088ab8ab120bd169aea5de0fcbf99411c3a408c5"
         ]
       ]
     },
@@ -4781,91 +4687,91 @@
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 132,
+          "zeile": 134,
           "beschreibung": "neu = agents_abschnitt().rstrip(\"\\n\") → neu = agents_abschnitt().rstrip(\"XX\\nXX\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 132,
+          "zeile": 134,
           "beschreibung": "neu = agents_abschnitt().rstrip(\"\\n\") → neu = agents_abschnitt().rstrip(None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 134,
+          "zeile": 136,
           "beschreibung": "neu = neu.replace(\"\\n\", \"\\r\\n\") → neu = neu.replace(\"\\n\", \"XX\\r\\nXX\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"DANN HÄLT `PYTHON -M NACHWE…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"XXdann hält `python -m nach…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"dann hält `python -m nachwe…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"dann hält `python -m nachwe…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"dann hält `python -m nachwe…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 147,
+          "zeile": 149,
           "beschreibung": "\"die Datei bleibt unverändert.\" → \"DIE DATEI BLEIBT UNVERÄNDERT.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 147,
+          "zeile": 149,
           "beschreibung": "\"die Datei bleibt unverändert.\" → \"XXdie Datei bleibt unverändert.XX\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 147,
+          "zeile": 149,
           "beschreibung": "\"die Datei bleibt unverändert.\" → \"die datei bleibt unverändert.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 184,
+          "zeile": 186,
           "beschreibung": "\"löschen und `python -m nachweis init` erneut aufrufen.\" → \"LÖSCHEN UND `PYTHON -M NACHWEIS INIT` ERNEUT AUFRUFEN.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 184,
+          "zeile": 186,
           "beschreibung": "\"löschen und `python -m nachweis init` erneut aufrufen.\" → \"XXlöschen und `python -m nachweis init` erneut aufrufen.XX\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 200,
+          "zeile": 202,
           "beschreibung": "veraltet.append(f\"Abschnitt in AGENTS.md ({'.'.join(map(str, lage.version))})\") → veraltet.append(f\"Abschnitt in AGENTS…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 204,
+          "zeile": 206,
           "beschreibung": "f\"Die Anweisungen für KI-Assistenten stammen von einer älteren Version: {', '.join(veraltet)}. \" → f\"Die Anweisungen fü…",
           "grund": "überlebt"
         },
@@ -4924,121 +4830,121 @@
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 64,
+          "zeile": 65,
           "beschreibung": "\"Änderungen hier gehen verloren -->\\n\" → \"XXÄnderungen hier gehen verloren -->\\nXX\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 64,
+          "zeile": 65,
           "beschreibung": "\"Änderungen hier gehen verloren -->\\n\" → \"ÄNDERUNGEN HIER GEHEN VERLOREN -->\\n\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 64,
+          "zeile": 65,
           "beschreibung": "\"Änderungen hier gehen verloren -->\\n\" → \"änderungen hier gehen verloren -->\\n\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 66,
+          "zeile": 67,
           "beschreibung": "return anfang + vorlage(\"agents-abschnitt.md\") + ENDE + \"\\n\" → return anfang + vorlage(\"AGENTS-ABSCHNITT.MD\") + ENDE + …",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 132,
+          "zeile": 134,
           "beschreibung": "neu = agents_abschnitt().rstrip(\"\\n\") → neu = agents_abschnitt().rstrip(\"XX\\nXX\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 132,
+          "zeile": 134,
           "beschreibung": "neu = agents_abschnitt().rstrip(\"\\n\") → neu = agents_abschnitt().rstrip(None)",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 134,
+          "zeile": 136,
           "beschreibung": "neu = neu.replace(\"\\n\", \"\\r\\n\") → neu = neu.replace(\"\\n\", \"XX\\r\\nXX\")",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"DANN HÄLT `PYTHON -M NACHWE…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"XXdann hält `python -m nach…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"dann hält `python -m nachwe…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"dann hält `python -m nachwe…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 142,
+          "zeile": 144,
           "beschreibung": "\"dann hält `python -m nachweis init` ihn aktuell:\\n\\n\" + agents_abschnitt().rstrip(\"\\n\") → \"dann hält `python -m nachwe…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 147,
+          "zeile": 149,
           "beschreibung": "\"die Datei bleibt unverändert.\" → \"DIE DATEI BLEIBT UNVERÄNDERT.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 147,
+          "zeile": 149,
           "beschreibung": "\"die Datei bleibt unverändert.\" → \"XXdie Datei bleibt unverändert.XX\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 147,
+          "zeile": 149,
           "beschreibung": "\"die Datei bleibt unverändert.\" → \"die datei bleibt unverändert.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 162,
+          "zeile": 164,
           "beschreibung": "\"dann liest Claude Code die Regeln aus AGENTS.md.\" → \"DANN LIEST CLAUDE CODE DIE REGELN AUS AGENTS.MD.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 162,
+          "zeile": 164,
           "beschreibung": "\"dann liest Claude Code die Regeln aus AGENTS.md.\" → \"XXdann liest Claude Code die Regeln aus AGENTS.md.XX\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 162,
+          "zeile": 164,
           "beschreibung": "\"dann liest Claude Code die Regeln aus AGENTS.md.\" → \"dann liest claude code die regeln aus agents.md.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 184,
+          "zeile": 186,
           "beschreibung": "\"löschen und `python -m nachweis init` erneut aufrufen.\" → \"LÖSCHEN UND `PYTHON -M NACHWEIS INIT` ERNEUT AUFRUFEN.\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 184,
+          "zeile": 186,
           "beschreibung": "\"löschen und `python -m nachweis init` erneut aufrufen.\" → \"XXlöschen und `python -m nachweis init` erneut aufrufen.XX\"",
           "grund": "überlebt"
         }
@@ -5089,14 +4995,14 @@
         ]
       ]
     },
-    "req~ki-skill-vollstaendig~1": {
+    "req~ki-pruefzeugnis-sichten~1": {
       "zuordnung": "gesamte Testsuite",
       "gueltig": 15,
       "erkannt": 14,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 72,
+          "zeile": 74,
           "beschreibung": "return vorlage(\"skill.md\").replace(\"{{VERSION}}\", __version__).replace(\"{{OPENSPEC}}\", OPENSPEC_VERSION) → return vorla…",
           "grund": "überlebt"
         }
@@ -5113,7 +5019,40 @@
         [
           "utest",
           "tests/test_grundausstattung.py",
-          "35e77a6be2392226fe5665220d351f9bff8998c8c0dc58389e05f4d6d5878ca4"
+          "44dd358099cb89deb78cc43d0576562c5f9fb7bb3f647ceaaa17f43d1f7e3f3c"
+        ],
+        [
+          "utest",
+          "tests/test_grundausstattung.py",
+          "fcd5c824db143cf1bcfe26a6b73fe66c96efb986fed9eccc4949ed50f1a36f9a"
+        ]
+      ]
+    },
+    "req~ki-skill-vollstaendig~1": {
+      "zuordnung": "gesamte Testsuite",
+      "gueltig": 15,
+      "erkannt": 14,
+      "nicht_erkannt": [
+        {
+          "datei": "src/nachweis/grundausstattung.py",
+          "zeile": 74,
+          "beschreibung": "return vorlage(\"skill.md\").replace(\"{{VERSION}}\", __version__).replace(\"{{OPENSPEC}}\", OPENSPEC_VERSION) → return vorla…",
+          "grund": "überlebt"
+        }
+      ],
+      "ohne_mutanten": [],
+      "nicht_bestimmt": [],
+      "nicht_untersucht": [],
+      "pruefsummen": [
+        [
+          "impl",
+          "src/nachweis/grundausstattung.py",
+          "f3d928dc2ac195c7e418a3e1795fc17fb7d4bd94d8e1f50338880c987c469396"
+        ],
+        [
+          "utest",
+          "tests/test_grundausstattung.py",
+          "7557d6a691d2350dff40ddef67cb94bfe026b142f605c7161d3a026794a72b8b"
         ],
         [
           "utest",
@@ -8870,7 +8809,7 @@
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 240,
+          "zeile": 280,
           "beschreibung": "return str(pfad) → return str(None)",
           "grund": "überlebt"
         },
@@ -9466,7 +9405,7 @@
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 240,
+          "zeile": 280,
           "beschreibung": "return str(pfad) → return str(None)",
           "grund": "überlebt"
         },
@@ -10401,7 +10340,7 @@
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/__main__.py",
-          "zeile": 240,
+          "zeile": 280,
           "beschreibung": "return str(pfad) → return str(None)",
           "grund": "überlebt"
         },
@@ -11419,7 +11358,7 @@
     "req~protokoll-verlauf~1": {
       "zuordnung": "gesamte Testsuite",
       "gueltig": 153,
-      "erkannt": 138,
+      "erkannt": 140,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/manuell.py",
@@ -11483,18 +11422,6 @@
         },
         {
           "datei": "src/nachweis/matrix.py",
-          "zeile": 232,
-          "beschreibung": "intern=a.intern, → )",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/matrix.py",
-          "zeile": 232,
-          "beschreibung": "intern=a.intern, → intern=None,",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/matrix.py",
           "zeile": 236,
           "beschreibung": "methoden=tuple(METHODEN.get(n, n) for n in verlangt), → methoden=tuple(METHODEN.get(n) for n in verlangt),",
           "grund": "überlebt"
@@ -11545,6 +11472,636 @@
           "utest",
           "tests/test_matrix.py",
           "dbd1439c1d0ca5916e0f8d6cc79ee8b289fc2cc9bfa6943df5b09d386654e30a"
+        ]
+      ]
+    },
+    "req~pruefzeugnis-bericht~1": {
+      "zuordnung": "gesamte Testsuite",
+      "gueltig": 125,
+      "erkannt": 121,
+      "nicht_erkannt": [
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 143,
+          "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, )",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 143,
+          "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, None)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 146,
+          "beschreibung": "protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / \"abnahmeprotokoll.html\", html_datei.name) →…",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 146,
+          "beschreibung": "protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / \"abnahmeprotokoll.html\", html_datei.name) →…",
+          "grund": "überlebt"
+        }
+      ],
+      "ohne_mutanten": [],
+      "nicht_bestimmt": [],
+      "nicht_untersucht": [],
+      "pruefsummen": [
+        [
+          "impl",
+          "src/nachweis/generator.py",
+          "206aca391bfd35ae54a534bab638a8dc85446b5152ee678a0d49d3b6796e8bcc"
+        ],
+        [
+          "impl",
+          "src/nachweis/pruefzeugnis.py",
+          "6ae8f2b7150b6de86de35dd4d71f3fb07ca77fbc0a24af2a685ad2a5031f31f1"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "65ba72f6d6371ace3482788de598a2f964af327218467440c2e89d342ed3d8ae"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "896cbc6b88624110f5cdf561725787bd70a6e9b3959ae23e3a1d0d6b9e6c007c"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "f1d06faab175c5c96a4364f3af81117cc24ebba270e6b66c7f2f2241987c479c"
+        ]
+      ]
+    },
+    "req~pruefzeugnis-format~1": {
+      "zuordnung": "gesamte Testsuite",
+      "gueltig": 61,
+      "erkannt": 61,
+      "nicht_erkannt": [],
+      "ohne_mutanten": [],
+      "nicht_bestimmt": [],
+      "nicht_untersucht": [],
+      "pruefsummen": [
+        [
+          "impl",
+          "src/nachweis/pruefzeugnis.py",
+          "6ae8f2b7150b6de86de35dd4d71f3fb07ca77fbc0a24af2a685ad2a5031f31f1"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "23c46dc6522c8e7e106a6374d01d83c5e915f9270e85885a72f09dba2bf6b797"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "9c687d2ace1a7b6a1a32390e3c6b7c612e49440e3235311bb49ef656e65880d9"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "c83ecf66b1b000cd27cbd2f61e07ce1f45d614f1dabb651f9f1f059696d02932"
+        ]
+      ]
+    },
+    "req~pruefzeugnis-pdf~1": {
+      "zuordnung": "gesamte Testsuite",
+      "gueltig": 137,
+      "erkannt": 111,
+      "nicht_erkannt": [
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 143,
+          "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, )",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 143,
+          "beschreibung": "m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline) → m = erzeuge(wurzel, oft_lauf, git, junit_dateien, None)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 146,
+          "beschreibung": "protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / \"abnahmeprotokoll.html\", html_datei.name) →…",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/generator.py",
+          "zeile": 146,
+          "beschreibung": "protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / \"abnahmeprotokoll.html\", html_datei.name) →…",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 266,
+          "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(exist_ok=True)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 266,
+          "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(parents=False, exist_ok=True)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 266,
+          "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(parents=None, exist_ok=True)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "author=\"nachweis\", → (entfernt)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "author=\"nachweis\", → author=None,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "bottomMargin=RAND + 4 * mm, → (entfernt)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "creator=daten[\"erzeugt_mit\"], → (entfernt)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "creator=daten[\"erzeugt_mit\"], → creator=None,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "invariant=1, → )",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "invariant=1, → invariant=None,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "pagesize=A4, → (entfernt)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "subject=f\"Commit {s['commit']}\", → (entfernt)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "subject=f\"Commit {s['commit']}\", → subject=None,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "title=ersetze(f\"Prüfzeugnis {projekt['name']}\".strip()), → (entfernt)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "title=ersetze(f\"Prüfzeugnis {projekt['name']}\".strip()), → title=None,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 269,
+          "beschreibung": "topMargin=RAND, → (entfernt)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 275,
+          "beschreibung": "bottomMargin=RAND + 4 * mm, → bottomMargin=RAND + 4 / mm,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 275,
+          "beschreibung": "bottomMargin=RAND + 4 * mm, → bottomMargin=RAND + 5 * mm,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 275,
+          "beschreibung": "bottomMargin=RAND + 4 * mm, → bottomMargin=RAND - 4 * mm,",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 277,
+          "beschreibung": "author=\"nachweis\", → author=\"NACHWEIS\",",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 277,
+          "beschreibung": "author=\"nachweis\", → author=\"XXnachweisXX\",",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pdf.py",
+          "zeile": 280,
+          "beschreibung": "invariant=1, → invariant=2,",
+          "grund": "überlebt"
+        }
+      ],
+      "ohne_mutanten": [],
+      "nicht_bestimmt": [],
+      "nicht_untersucht": [],
+      "pruefsummen": [
+        [
+          "impl",
+          "src/nachweis/generator.py",
+          "206aca391bfd35ae54a534bab638a8dc85446b5152ee678a0d49d3b6796e8bcc"
+        ],
+        [
+          "impl",
+          "src/nachweis/pdf.py",
+          "dc462c1747a391b80cb975f85395c68d55eda315a4bdd543e38ca896f27eeee4"
+        ],
+        [
+          "utest",
+          "tests/test_pdf.py",
+          "0b81d332d099ff4f283496b6d346c0ae8329248b1c9e9c03bba5834cea39b168"
+        ],
+        [
+          "utest",
+          "tests/test_pdf.py",
+          "0f5070911a6d1faaf532fd8f42dbad6d39154a3d71a0dd12907b6dbbf5e4348f"
+        ],
+        [
+          "utest",
+          "tests/test_pdf.py",
+          "56777cf1f0e2fa8ca411328772950dcadb974346afe49ae5c9eeae402e0d5076"
+        ],
+        [
+          "utest",
+          "tests/test_pdf.py",
+          "5fb71da2d332d57ed91d2afd474437ec20d0fcca22710bbb860cdb0bf6211244"
+        ],
+        [
+          "utest",
+          "tests/test_pdf.py",
+          "7fb3e2f768ce7df5234daacbf6e626933d286f9a645ea03f4ab00d3f8b8ccbf7"
+        ],
+        [
+          "utest",
+          "tests/test_pdf.py",
+          "a6d0fe78bbb579f5fcf8910520c4e3b8a3057d7bd4a5fcde5841a78f8f02a412"
+        ]
+      ]
+    },
+    "req~pruefzeugnis-pruefsumme~1": {
+      "zuordnung": "gesamte Testsuite",
+      "gueltig": 188,
+      "erkannt": 184,
+      "nicht_erkannt": [
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 119,
+          "beschreibung": "kanonisch = json.dumps(inhalt, ensure_ascii=False, sort_keys=True, separators=(\",\", \":\")) → kanonisch = json.dumps(inha…",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 120,
+          "beschreibung": "return VERFAHREN + hashlib.sha256(kanonisch.encode(\"utf-8\")).hexdigest() → return VERFAHREN + hashlib.sha256(kanonisch.…",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 202,
+          "beschreibung": "if s[\"entwurf\"] or s[\"vorbehalte\"]: → if s[\"entwurf\"] and s[\"vorbehalte\"]:",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 231,
+          "beschreibung": "zeilen.append(\"Hinweise: keine\" if not daten[\"hinweise\"] else \"Hinweise:\") → zeilen.append(\"Hinweise: keine\" if (not da…",
+          "grund": "überlebt"
+        }
+      ],
+      "ohne_mutanten": [],
+      "nicht_bestimmt": [],
+      "nicht_untersucht": [],
+      "pruefsummen": [
+        [
+          "impl",
+          "src/nachweis/__main__.py",
+          "55e12efc848974bbb7a1dd1fdb02b4b16e47256b3a575bdf317819d1c1e480d0"
+        ],
+        [
+          "impl",
+          "src/nachweis/pruefzeugnis.py",
+          "308a7e821d033a4cdf57df699d152f50611405488e96cf766e72b859d9b76f1e"
+        ],
+        [
+          "impl",
+          "src/nachweis/pruefzeugnis.py",
+          "eb392321676be32e293465aab94079a727f9e9d03486ba935f52585e99ad0016"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "18183f866b493e8bb40a6018a16b6f0107eb4215e224f30dca1898474b195fbf"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "67bbaf5fecf249fa4b57bf0ab6f584bfff65183457057e894bab2e25ae770d9d"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "68f32f97ef7d0877ad28ac0850a7428327288a7b06db1adaa9fd03885bf9f921"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "c83ecf66b1b000cd27cbd2f61e07ce1f45d614f1dabb651f9f1f059696d02932"
+        ]
+      ]
+    },
+    "req~pruefzeugnis-sichten~1": {
+      "zuordnung": "gesamte Testsuite",
+      "gueltig": 195,
+      "erkannt": 188,
+      "nicht_erkannt": [
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 151,
+          "beschreibung": "text = datei.read_text(encoding=\"utf-8\") → text = datei.read_text(encoding=\"UTF-8\")",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 155,
+          "beschreibung": "raise PruefzeugnisFehler(f\"{datei}: nicht lesbar ({fehler})\") from None → raise PruefzeugnisFehler(None) from None",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 166,
+          "beschreibung": "\"eine neuere Version von nachweis verwenden\" → \"EINE NEUERE VERSION VON NACHWEIS VERWENDEN\"",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 166,
+          "beschreibung": "\"eine neuere Version von nachweis verwenden\" → \"XXeine neuere Version von nachweis verwendenXX\"",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 166,
+          "beschreibung": "\"eine neuere Version von nachweis verwenden\" → \"eine neuere version von nachweis verwenden\"",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 202,
+          "beschreibung": "if s[\"entwurf\"] or s[\"vorbehalte\"]: → if s[\"entwurf\"] and s[\"vorbehalte\"]:",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/pruefzeugnis.py",
+          "zeile": 231,
+          "beschreibung": "zeilen.append(\"Hinweise: keine\" if not daten[\"hinweise\"] else \"Hinweise:\") → zeilen.append(\"Hinweise: keine\" if (not da…",
+          "grund": "überlebt"
+        }
+      ],
+      "ohne_mutanten": [],
+      "nicht_bestimmt": [],
+      "nicht_untersucht": [],
+      "pruefsummen": [
+        [
+          "impl",
+          "src/nachweis/__main__.py",
+          "55e12efc848974bbb7a1dd1fdb02b4b16e47256b3a575bdf317819d1c1e480d0"
+        ],
+        [
+          "impl",
+          "src/nachweis/pruefzeugnis.py",
+          "54620cd98763e8538c8cea2bdeebaa839f6acee42436868217eb30ef49124afa"
+        ],
+        [
+          "impl",
+          "src/nachweis/pruefzeugnis.py",
+          "eb392321676be32e293465aab94079a727f9e9d03486ba935f52585e99ad0016"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "37bbc0ee951b2f131ce56502ed2fe995571d085456d6b6ba38b84dc3b75dfa66"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "7e12b90159b2019b7927754d4e6a9d778012b78e610a0cd5b6e43ef4b281aa81"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "7e3ccff44f62f81ec3e47c68d1cfd9f9ad969963c977e1d3e26a9eb843ea88a5"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "8ee57f8303215f3dcdfae5322da6843c962cee24fafb71e7bc30cdd6db1ed3af"
+        ],
+        [
+          "utest",
+          "tests/test_pruefzeugnis.py",
+          "b62642fdbd3d9af0281c9ab6972a8d7236a71acd1e263d922d455be81df7c2de"
+        ]
+      ]
+    },
+    "req~release-anhang~1": {
+      "zuordnung": "gesamte Testsuite",
+      "gueltig": 87,
+      "erkannt": 74,
+      "nicht_erkannt": [
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 263,
+          "beschreibung": "print(\"\\n== Release-Anhang ==\") → print(\"XX\\n== Release-Anhang ==XX\")",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 263,
+          "beschreibung": "print(\"\\n== Release-Anhang ==\") → print(\"\\n== RELEASE-ANHANG ==\")",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 263,
+          "beschreibung": "print(\"\\n== Release-Anhang ==\") → print(\"\\n== release-anhang ==\")",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/__main__.py",
+          "zeile": 263,
+          "beschreibung": "print(\"\\n== Release-Anhang ==\") → print(None)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 30,
+          "beschreibung": "gruende.append(f\"{len(offene)} Anforderung(en) offen: \" + \", \".join(f\"{z.kennung}~{z.revision}\" for z in offene)) → gru…",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 37,
+          "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(exist_ok=True)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 37,
+          "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(parents=False, exist_ok=True)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 37,
+          "beschreibung": "datei.parent.mkdir(parents=True, exist_ok=True) → datei.parent.mkdir(parents=None, exist_ok=True)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 39,
+          "beschreibung": "datei.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → datei.write_text(inhalt, encoding=\"UTF-8\", newline=\"\\n\")",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 39,
+          "beschreibung": "datei.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → datei.write_text(inhalt, encoding=\"utf-8\", )",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 39,
+          "beschreibung": "datei.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → datei.write_text(inhalt, encoding=\"utf-8\", newline=None)",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 39,
+          "beschreibung": "datei.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → datei.write_text(inhalt, encoding=None, newline=\"\\n\")",
+          "grund": "überlebt"
+        },
+        {
+          "datei": "src/nachweis/anhang.py",
+          "zeile": 39,
+          "beschreibung": "datei.write_text(inhalt, encoding=\"utf-8\", newline=\"\\n\") → datei.write_text(inhalt, newline=\"\\n\")",
+          "grund": "überlebt"
+        }
+      ],
+      "ohne_mutanten": [],
+      "nicht_bestimmt": [
+        {
+          "datei": "aktion/action.yml",
+          "zeile": 18
+        }
+      ],
+      "nicht_untersucht": [],
+      "pruefsummen": [
+        [
+          "impl",
+          "aktion/action.yml",
+          ""
+        ],
+        [
+          "impl",
+          "src/nachweis/__main__.py",
+          "c5eb2bb5a7597f08fc36fb50668cd1344284b4e9aed0cef6119c4220b6934e22"
+        ],
+        [
+          "impl",
+          "src/nachweis/anhang.py",
+          "5ad551f5ecdc9a27c241365c9fe2de9e500fc9ae1a8e32f61e177be83e591387"
+        ],
+        [
+          "impl",
+          "src/nachweis/anhang.py",
+          "d8e9e25e5506cafb593856f35181f901e08661a9d4e0ef002ab06818de8c9cfd"
+        ],
+        [
+          "utest",
+          "tests/test_aktion.py",
+          "2915a1f7dc339ce5624e423554ee4607bd629c51aca784a0dc36e4d1eb422b94"
+        ],
+        [
+          "utest",
+          "tests/test_aktion.py",
+          "6015d0ba66327835a5d4d121511e9d2d054be09b0221f2094eb9ea647039ad70"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "1834274e20eb2ce68b263c4daa44beef58bf13c932c884b998546f9c48b52651"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "44878298271f990bb5f94ee09d28b86603353d3d3a3e6191e7d6b2c51cf7f4ce"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "59bf1a26e79dee14e96bf08cea35ae31f62891ba112af4e6489a81545449bba9"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "6c82d2ad552f54c6fd8ce42f9394fc1e34102cb50cc69d9b2cae83b92e59238a"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "9152b1dcf8b3f5705fb2fab95448560399f9384f68e491c2af924876479fae71"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "a1df1f9dbcd505afe880238b1467c04b552da26ddbffe48f06fb6884f120ac4f"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "a8cc1a58f1a8fde2acd6746c01874d91e537a33da96075aebd9b72835d147e41"
+        ],
+        [
+          "utest",
+          "tests/test_anhang.py",
+          "c970c7f0a96825855d08ebcb286019b6edb4da934ff197e0705f4dc69b094e5a"
         ]
       ]
     },
@@ -11807,7 +12364,7 @@
     "req~stufe-may~1": {
       "zuordnung": "gesamte Testsuite",
       "gueltig": 117,
-      "erkannt": 105,
+      "erkannt": 107,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/matrix.py",
@@ -11849,18 +12406,6 @@
           "datei": "src/nachweis/matrix.py",
           "zeile": 221,
           "beschreibung": "belege += [ → belege = [",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/matrix.py",
-          "zeile": 232,
-          "beschreibung": "intern=a.intern, → )",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/matrix.py",
-          "zeile": 232,
-          "beschreibung": "intern=a.intern, → intern=None,",
           "grund": "überlebt"
         },
         {
@@ -11916,7 +12461,7 @@
     "req~stufe-should~1": {
       "zuordnung": "gesamte Testsuite",
       "gueltig": 117,
-      "erkannt": 105,
+      "erkannt": 107,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/matrix.py",
@@ -11958,18 +12503,6 @@
           "datei": "src/nachweis/matrix.py",
           "zeile": 221,
           "beschreibung": "belege += [ → belege = [",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/matrix.py",
-          "zeile": 232,
-          "beschreibung": "intern=a.intern, → )",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/matrix.py",
-          "zeile": 232,
-          "beschreibung": "intern=a.intern, → intern=None,",
           "grund": "überlebt"
         },
         {
@@ -12622,7 +13155,7 @@
     "req~versionsstempel~1": {
       "zuordnung": "gesamte Testsuite",
       "gueltig": 189,
-      "erkannt": 120,
+      "erkannt": 128,
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/ausgabe.py",
@@ -12986,54 +13519,6 @@
         },
         {
           "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--TAGS\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--ABBREV=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"--abbrev=0…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"--tags\", \"XX--abbrev…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
-          "zeile": 55,
-          "beschreibung": "tag = git([\"describe\", \"--tags\", \"--abbrev=0\", \"--match\", \"baseline/*\"]) → tag = git([\"describe\", \"XX--tagsXX\", \"--abbr…",
-          "grund": "überlebt"
-        },
-        {
-          "datei": "src/nachweis/stand.py",
           "zeile": 56,
           "beschreibung": "baseline = tag.stdout.strip() if tag.returncode == 0 and tag.stdout.strip() else KEINE_BASELINE → baseline = tag.stdout…",
           "grund": "überlebt"
@@ -13113,73 +13598,73 @@
       "nicht_erkannt": [
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 49,
+          "zeile": 50,
           "beschreibung": "text = RELATIVER_LINK.sub(lambda m: f\"]({REPOSITORY}/blob/v{__version__}/{m.group(1)})\", vorlage(\"konventionen.md\")) → …",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 52,
+          "zeile": 53,
           "beschreibung": "\" Mit `python -m nachweis init` angelegt; bei einem Versionswechsel bewusst aktualisieren.\\n\" → \" MIT `PYTHON -M NACHWE…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 52,
+          "zeile": 53,
           "beschreibung": "\" Mit `python -m nachweis init` angelegt; bei einem Versionswechsel bewusst aktualisieren.\\n\" → \" mit `python -m nachwe…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 52,
+          "zeile": 53,
           "beschreibung": "\" Mit `python -m nachweis init` angelegt; bei einem Versionswechsel bewusst aktualisieren.\\n\" → \"XX Mit `python -m nach…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 53,
+          "zeile": 54,
           "beschreibung": "\" Lizenz: CC0-1.0 – frei verwendbar und veränderbar, ohne Bedingungen. -->\\n\\n\" → \" LIZENZ: CC0-1.0 – FREI VERWENDBAR U…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 53,
+          "zeile": 54,
           "beschreibung": "\" Lizenz: CC0-1.0 – frei verwendbar und veränderbar, ohne Bedingungen. -->\\n\\n\" → \" lizenz: cc0-1.0 – frei verwendbar u…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 53,
+          "zeile": 54,
           "beschreibung": "\" Lizenz: CC0-1.0 – frei verwendbar und veränderbar, ohne Bedingungen. -->\\n\\n\" → \"XX Lizenz: CC0-1.0 – frei verwendbar…",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 64,
+          "zeile": 65,
           "beschreibung": "\"Änderungen hier gehen verloren -->\\n\" → \"XXÄnderungen hier gehen verloren -->\\nXX\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 64,
+          "zeile": 65,
           "beschreibung": "\"Änderungen hier gehen verloren -->\\n\" → \"ÄNDERUNGEN HIER GEHEN VERLOREN -->\\n\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 64,
+          "zeile": 65,
           "beschreibung": "\"Änderungen hier gehen verloren -->\\n\" → \"änderungen hier gehen verloren -->\\n\"",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 66,
+          "zeile": 67,
           "beschreibung": "return anfang + vorlage(\"agents-abschnitt.md\") + ENDE + \"\\n\" → return anfang + vorlage(\"AGENTS-ABSCHNITT.MD\") + ENDE + …",
           "grund": "überlebt"
         },
         {
           "datei": "src/nachweis/grundausstattung.py",
-          "zeile": 72,
+          "zeile": 74,
           "beschreibung": "return vorlage(\"skill.md\").replace(\"{{VERSION}}\", __version__).replace(\"{{OPENSPEC}}\", OPENSPEC_VERSION) → return vorla…",
           "grund": "überlebt"
         }

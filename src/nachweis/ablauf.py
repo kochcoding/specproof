@@ -1,6 +1,6 @@
 """Der feste Ablauf für jede CI: ``python -m nachweis ci``.
 
-Reihenfolge: flacher Klon? → OpenSpec validieren → Nachweiskette prüfen → Abnahmeprotokoll und Matrix.
+Reihenfolge: flacher Klon? → OpenSpec validieren → Nachweiskette prüfen → Abnahmeprotokoll, Matrix und Prüfzeugnis.
 Alle Schritte laufen auch nach einem Fehlschlag weiter, damit die Dokumente zur Fehlersuche vorliegen;
 der Rückgabewert ist der schlechteste.
 """
@@ -126,7 +126,7 @@ def bewerte_openspec(wurzel: Path, ausgabe: str, rueckgabe: int) -> int:
     return 0
 
 
-# [impl->req~ci-ablauf~1]
+# [impl->req~ci-ablauf~2]
 # [impl->req~openspec-stufen~1]
 def validiere_openspec(wurzel: Path, lauf: Lauf = subprocess.run, finde: Callable[[str], str | None] = shutil.which) -> int:
     npx = finde("npx")
@@ -144,9 +144,13 @@ def validiere_openspec(wurzel: Path, lauf: Lauf = subprocess.run, finde: Callabl
     return bewerte_openspec(wurzel, ergebnis.stdout or "", ergebnis.returncode)
 
 
-# [impl->req~ci-ablauf~1]
-def fuehre_aus(schritte: list[Schritt], fehler: tuple[type[BaseException], ...] = ()) -> int:
-    ergebnisse: list[tuple[str, int]] = []
+# [impl->req~ci-ablauf~2]
+def fuehre_aus(
+    schritte: list[Schritt], fehler: tuple[type[BaseException], ...] = (), ergebnisse: list[tuple[str, int]] | None = None
+) -> int:
+    """Führt alle Schritte aus und gibt den schlechtesten Rückgabewert zurück; ``ergebnisse`` nimmt je Schritt
+    Name und Rückgabewert auf."""
+    ergebnisse = [] if ergebnisse is None else ergebnisse
     for schritt in schritte:
         print(f"\n== {schritt.name} ==", flush=True)
         try:

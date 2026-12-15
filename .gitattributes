@@ -1,2 +1,5 @@
 # Zeilenenden einheitlich (Windows und macOS): im Repository und beim Auschecken LF.
 * text=auto eol=lf
+
+# Erzeugte PDF-Dateien unverändert lassen: Ihre Querverweise zählen Bytes.
+*.pdf binary

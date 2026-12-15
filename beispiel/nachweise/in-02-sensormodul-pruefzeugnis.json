@@ -1,0 +1,85 @@
+{
+  "anforderungen": [
+    {
+      "belege": [
+        {
+          "art": "utest",
+          "begruendung": "",
+          "datum": "2026-12-14",
+          "ergebnis": "bestanden",
+          "name": "test_auf_ein_zehntel_gerundet",
+          "pruefer": "",
+          "version": "1c16505f70b3"
+        }
+      ],
+      "ergebnis": "erfüllt",
+      "intern": false,
+      "kennung": "req~aufloesung",
+      "revision": 1,
+      "stufe": "SHOULD",
+      "titel": "Auflösung"
+    },
+    {
+      "belege": [
+        {
+          "art": "utest",
+          "begruendung": "",
+          "datum": "2026-12-14",
+          "ergebnis": "bestanden",
+          "name": "test_untere_und_obere_grenze",
+          "pruefer": "",
+          "version": "1c16505f70b3"
+        }
+      ],
+      "ergebnis": "erfüllt",
+      "intern": false,
+      "kennung": "req~celsius",
+      "revision": 1,
+      "stufe": "MUST",
+      "titel": "Temperatur in Grad Celsius"
+    },
+    {
+      "belege": [
+        {
+          "art": "utest",
+          "begruendung": "",
+          "datum": "2026-12-14",
+          "ergebnis": "bestanden",
+          "name": "test_zu_grosser_rohwert",
+          "pruefer": "",
+          "version": "1c16505f70b3"
+        }
+      ],
+      "ergebnis": "erfüllt",
+      "intern": false,
+      "kennung": "req~rohwert-pruefen",
+      "revision": 1,
+      "stufe": "MUST",
+      "titel": "Ungültiger Rohwert"
+    }
+  ],
+  "erzeugt_mit": "nachweis 1.4.0",
+  "format": 1,
+  "hinweise": [],
+  "projekt": {
+    "auftraggeber": "Beispiel Entwicklung",
+    "auftragnehmer": "Muster Sensorik",
+    "name": "Sensormodul"
+  },
+  "pruefsumme": "sha256:f2524cd302b84fc947bf58ccda4cc7be7658b2f9e14a2cef3a0e9d560a01df7e",
+  "stand": {
+    "baseline": "baseline/2.1",
+    "commit": "1c16505f70b3",
+    "entwurf": false,
+    "vorbehalte": [],
+    "zeitpunkt": "2026-12-14T20:29:36+01:00"
+  },
+  "zusammenfassung": {
+    "anzahl": 3,
+    "begruendet": 0,
+    "erfuellt": 3,
+    "nicht_erfuellt": 0,
+    "nicht_geprueft": 0,
+    "optional": 0
+  }
+}

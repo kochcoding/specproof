@@ -6,8 +6,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import (
-    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, mutation, oft, pruefung,
-    staende, stand,
+    __version__, aenderungen, ausgabe, dokumente, freigaben, junit, kennungen, manuell, matrix, mutation, oft, pdf,
+    pruefung, pruefzeugnis, staende, stand,
 )
 
 
@@ -128,6 +128,8 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
 
 
 # [impl->req~abnahmeprotokoll~1]
+# [impl->req~pruefzeugnis-bericht~1]
+# [impl->req~pruefzeugnis-pdf~1]
 def abnahme(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,
@@ -136,13 +138,16 @@ def abnahme(
     junit_dateien: list[Path] | None = None,
     baseline: str | None = None,
 ) -> tuple[matrix.Matrix, list[str], list[Path]]:
-    """Schreibt Nachweismatrix und Abnahmeprotokoll aus EINEM Lauf, also mit demselben Stand."""
+    """Schreibt Nachweismatrix, Abnahmeprotokoll und Prüfzeugnis aus EINEM Lauf, also mit demselben Stand."""
     konfig = pruefung.lies_konfiguration(wurzel)
     m = erzeuge(wurzel, oft_lauf, git, junit_dateien, baseline)
     gruende = vorbehalte(m.stand, gueltige_baselines(wurzel, git))
     html_datei, csv_datei = schreibe(m, ordner, konfig.titel)
     protokoll = dokumente.schreibe_abnahme(m, konfig.projekt, gruende, ordner / "abnahmeprotokoll.html", html_datei.name)
-    return m, gruende, [protokoll, html_datei, csv_datei]
+    daten = pruefzeugnis.bericht(m, konfig.projekt, gruende, __version__)
+    bericht_datei = pruefzeugnis.schreibe(daten, ordner / pruefzeugnis.DATEI)
+    pdf_datei = pdf.schreibe(daten, ordner / pdf.DATEI)
+    return m, gruende, [protokoll, html_datei, csv_datei, pdf_datei, bericht_datei]
 
 
 # [impl->req~export~1]

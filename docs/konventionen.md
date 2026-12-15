@@ -270,11 +270,11 @@ aber vor der nächsten Freigabe bewusst ansehen. Zeilenumbrüche und Leerzeichen
 
     python -m nachweis abnahme [--baseline baseline/1.0] [--streng]
 
-Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix – beide nennen denselben
-Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene Anforderung als
-offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die Anzahl der
-nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich / unwesentlich,
-Frist), die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
+Schreibt `ausgabe/abnahmeprotokoll.html` und im selben Lauf die Nachweismatrix und das Prüfzeugnis (unten) –
+alle nennen denselben Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene
+Anforderung als offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die
+Anzahl der nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich /
+unwesentlich, Frist), die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
 
 Es trägt den Vermerk **„Entwurf – nicht abnahmefähig“** mit Grund, wenn nicht committete Änderungen bestehen
 oder die Baseline keinen gültigen Freigabedatensatz hat. Für die Abnahme gilt das Protokoll aus der CI
@@ -300,6 +300,85 @@ Projektangaben für die Dokumente stehen in `nachweis.toml`:
     freigaben     = "freigaben"   # Ordner der Freigabedatensätze (Vorgabe)
 
 Fehlt eine Angabe, steht im Dokument eine Leerzeile zum Ausfüllen.
+
+### Prüfzeugnis
+
+`python -m nachweis abnahme` schreibt im selben Lauf das **Prüfzeugnis** eines Stands in zwei Formen: einen
+maschinenlesbaren Bericht `ausgabe/pruefzeugnis.json` für Werkzeuge und KI-Assistenten und
+`ausgabe/pruefzeugnis.pdf` für Menschen. Beide nennen denselben Stand wie Abnahmeprotokoll und Matrix. Das
+Prüfzeugnis ist ein eigenes Dokument: Es bezeugt, was ein Release belegt hat – Stand, Ergebnis und je
+Anforderung die Belege –, ohne Szenarien und ohne Unterschriftsfelder. Es enthält alle Anforderungen, interne
+sind als intern gekennzeichnet; den Auszug für Kunden liefert weiterhin `export --ohne-intern`.
+
+    python -m nachweis sichte ausgabe/pruefzeugnis.json
+
+prüft einen Bericht und gibt seine Angaben in fester Reihenfolge aus: Projekt, Werkzeug- und Formatversion,
+Prüfsumme, Stand, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen, begründete
+Abweichungen und Hinweise. Rückgabewert 0: Prüfsumme passt; 1: passt nicht – die Angaben folgen trotzdem; 2: die
+Datei fehlt, ist kein JSON, ein Pflichtfeld fehlt oder die Formatversion ist neuer als die, die das Werkzeug
+kennt.
+
+**PDF `pruefzeugnis.pdf`:** A4, Schrift Vera eingebettet. Das Deckblatt nennt Projekt, Auftraggeber,
+Auftragnehmer, Baseline, Commit, Zeitpunkt, ob der Stand abnahmefähig ist, die Werkzeugversion und die Prüfsumme
+des Berichts aus demselben Lauf; so gehören PDF und Bericht erkennbar zusammen. Bei Vorbehalten steht darauf der
+Kasten „Entwurf – nicht abnahmefähig“ mit den Gründen, Wortlaut wie im Abnahmeprotokoll. Es folgen die
+Zusammenfassung, die offenen Punkte, die begründeten Abweichungen, je Anforderung Verbindlichkeit, Ergebnis und
+Belege (Art, Name, Ergebnis, Version, Datum, Prüfer) und die Hinweise. Die Fußzeile jeder Seite nennt Projekt,
+Commit und Seite, bei Vorbehalten davor „Entwurf“ – so geht keine einzelne Seite als abnahmefähig durch. Zeichen,
+die Vera nicht darstellt, ersetzt eine feste Tabelle, etwa → durch „->“.
+
+**Bericht `pruefzeugnis.json`:** UTF-8, Schlüssel sortiert, zwei Leerzeichen Einzug. Jedes Feld ist Pflicht.
+
+| Feld | Inhalt |
+|---|---|
+| `format` | Formatversion, Zahl, heute 1. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. |
+| `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
+| `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
+| `stand.baseline` | Name der Baseline oder „keine Baseline“ |
+| `stand.commit` | Commit, 12 Zeichen |
+| `stand.zeitpunkt` | Zeitpunkt des Laufs, ISO 8601 mit Zeitzone |
+| `stand.entwurf` | `true`, wenn es einen Vorbehalt gibt – derselbe Fall wie der Vermerk „Entwurf – nicht abnahmefähig“ |
+| `stand.vorbehalte` | die Gründe als Sätze, wie im Abnahmeprotokoll; leer bei abnahmefähigem Stand |
+| `zusammenfassung.anzahl` | Zahl der Anforderungen |
+| `zusammenfassung.erfuellt`, `.nicht_erfuellt`, `.nicht_geprueft`, `.begruendet`, `.optional` | Zahl je Ergebnis |
+| `anforderungen` | Liste, sortiert nach Kennung |
+| `anforderungen[].kennung` | Kennung ohne Revision, etwa `req~alarm` |
+| `anforderungen[].revision` | Revision, Zahl |
+| `anforderungen[].titel` | Überschrift der Anforderung |
+| `anforderungen[].stufe` | `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY` |
+| `anforderungen[].intern` | `true` bei `Sichtbarkeit: intern` |
+| `anforderungen[].ergebnis` | `erfüllt`, `nicht erfüllt`, `nicht geprüft`, `begründet nicht umgesetzt` oder `optional` |
+| `anforderungen[].belege` | Liste der Belege, wie in der Matrix; ohne Verlauf |
+| `….belege[].art` | `utest`, `itest`, `negtest`, `insp`, `meas`, `demo` oder `anal` |
+| `….belege[].name` | Testname oder Datei des Nachweisdatensatzes |
+| `….belege[].ergebnis` | `bestanden`, `nicht bestanden`, `kein Ergebnis`, `übersprungen`, `veraltet`, `mehrdeutig` oder `nicht umsetzbar` |
+| `….belege[].version`, `.datum` | geprüfte Version und Datum: aus dem Nachweisdatensatz; bei einem Test mit Ergebnis der Commit und das Datum des Testlaufs, wie in der Matrix |
+| `….belege[].pruefer`, `.begruendung` | aus dem Nachweisdatensatz; leer bei Tests |
+| `hinweise` | Hinweise der Matrix als Sätze |
+| `pruefsumme` | `sha256:` und 64 Hexadezimalzeichen |
+
+**Prüfsumme:** SHA-256 über den Bericht ohne das Feld `pruefsumme`, in kanonischer Form – Schlüssel sortiert,
+ohne Leerraum, UTF-8. Gerechnet wird über den Inhalt, nicht über die Datei: Ein anders eingerückter oder anders
+sortierter Bericht behält seine Prüfsumme, jeder geänderte Wert ändert sie. Nachrechnen ohne `nachweis`, im Ordner
+des Berichts:
+
+    import hashlib, json
+    bericht = json.load(open("pruefzeugnis.json", encoding="utf-8")); angegeben = bericht.pop("pruefsumme")
+    kanonisch = json.dumps(bericht, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    print("passt" if angegeben == "sha256:" + hashlib.sha256(kanonisch).hexdigest() else "passt nicht")
+
+Die Prüfsumme ist **keine Signatur**: Wer den Bericht ändert, kann sie neu rechnen. Gegen eine absichtliche
+Fälschung schützen das Release, das nur die Pflegenden ändern können, und der Wert, den ein Systemrepository in
+seine Stückliste übernimmt (Abschnitt 12).
+
+**Am Release:** `python -m nachweis ci --release-anhang DATEI` schreibt die Pfade von `pruefzeugnis.pdf` und
+`pruefzeugnis.json` in `DATEI`, wenn sie an ein Release gehören: jeder Schritt von `ci` bestanden, der Stand ohne
+Vorbehalt – Baseline mit gültigem Freigabedatensatz, nichts uncommittet – und keine Anforderung offen. Sonst
+bleibt `DATEI` leer, und die Ausgabe nennt unter „Release-Anhang“ jeden Grund. Ein Release ohne Anhang ist kein
+Fehler: Der Rückgabewert bleibt der der Schritte. Der GitHub-Baustein nutzt das beim Ereignis `release`
+(Auslöser `release: types: [published]`) und hängt die Dateien mit `gh release upload --clobber` an das Release,
+dessen Tag den Lauf ausgelöst hat; der Job braucht `permissions: contents: write`. Bei jedem anderen Ereignis
+hängt er nichts an. Ein Prüfzeugnis mit dem Vermerk Entwurf hängt nie an einem Release.
 
 ## 9. Mutationstests
 
@@ -415,11 +494,14 @@ ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein 
 |---|---|---|
 | `AGENTS.md` | Abschnitt zu `nachweis`: Regeln, Prüfbefehle vor einem Pull Request, Grenzen | dem Projekt; nur der Text zwischen den Marken `<!-- nachweis:anfang … -->` und `<!-- nachweis:ende -->` dem Werkzeug |
 | `CLAUDE.md` | die Zeile `@AGENTS.md`, damit Claude Code `AGENTS.md` liest | dem Projekt |
-| `.claude/skills/nachweis/SKILL.md` und `.agents/skills/nachweis/SKILL.md` | Skill `nachweis`: alle Befehle und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung | dem Werkzeug |
+| `.claude/skills/nachweis/SKILL.md` und `.agents/skills/nachweis/SKILL.md` | Skill `nachweis`: alle Befehle und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung und das Sichten des Prüfzeugnisses eines Bestandteils | dem Werkzeug |
 
 - **Grenzen:** Ein KI-Assistent legt keine Datensätze unter `nachweise/` und `freigaben/` an, ändert keine
   (Abschnitte 5 und 7) und setzt keine Tags. Diese Datensätze bezeugen, dass ein Mensch geprüft oder
   unterschrieben hat. Der Assistent schlägt ihren Inhalt als Text vor; den Datensatz legt der Mensch an.
+- **Prüfzeugnis eines Bestandteils:** Der Assistent prüft es mit `python -m nachweis sichte`, vergleicht die
+  Prüfsumme mit der Stückliste, fasst es in fester Form zusammen und schlägt den Inspektionsdatensatz als Text
+  vor (Abschnitt 12) – Schritt für Schritt im Skill, Ablauf 8.
 - **Aktuell halten:** Abschnitt und Skill tragen die Werkzeugversion. Stammen sie von einer älteren Version,
   ersetzt `python -m nachweis init` den Skill und in `AGENTS.md` nur den Text zwischen den Marken;
   `python -m nachweis pruefen` weist darauf hin, ohne dass es ein Befund ist. Gibt es `AGENTS.md` oder
@@ -433,3 +515,51 @@ ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein 
   Ohne `--scope project` legt OpenSpec die Skills für alle Projekte des Rechners an statt im Repository.
 - **Lizenz:** Was `init` anlegt – diese Konventionen, Abschnitt, Skill und die übrigen Vorlagen –, steht unter
   CC0-1.0 und darf ohne Bedingungen verwendet und verändert werden. Das Werkzeug selbst steht unter Apache-2.0.
+
+## 12. Bestandteile aus anderen Repositorys
+
+Ein System besteht oft aus Bestandteilen, die anderswo entstehen: Firmware, ein Modul, eine Bibliothek. Das
+System prüft sie nicht noch einmal, es übernimmt ihr Prüfzeugnis – und belegt mit einer Inspektion, dass es
+das richtige ist.
+
+- **Jeder Bestandteil** benutzt selbst `nachweis` und hängt sein Prüfzeugnis an jedes Release (GitHub-Baustein
+  ab 1.4.0, Abschnitt 8). Nur ein abnahmefähiger Stand ohne offene Anforderung bekommt es.
+- **Stückliste:** Das Systemrepository führt die Datei `bestandteile.toml`. Das Werkzeug liest sie nicht; das
+  Format ist eine Empfehlung:
+
+      [[bestandteil]]
+      name         = "sensormodul"
+      repository   = "https://github.example/muster/sensormodul"
+      version      = "2.1.0"
+      pruefzeugnis = "https://github.example/muster/sensormodul/releases/download/v2.1.0/pruefzeugnis.json"
+      pruefsumme   = "sha256:…"   # aus dem Bericht, bei der Sichtung übernommen
+
+- **Integrationstest:** Er prüft zu Beginn, dass die laufenden Bestandteile die Versionen der Stückliste haben,
+  und bricht sonst ab – er würde die falschen Teile prüfen.
+- **Anforderung:** je Bestandteil eine, mit `Needs: insp`, etwa „Das Sensormodul ist in der Version der
+  Stückliste eingebunden, und sein Prüfzeugnis ist abnahmefähig, ohne offene Anforderung.“
+- **Inspektion:** Ein Mensch holt den Bericht vom Fundort der Stückliste, prüft ihn mit
+  `python -m nachweis sichte` und vergleicht die Prüfsumme mit der Stückliste – selbst oder anhand der
+  Zusammenfassung eines KI-Assistenten (Abschnitt 11). Dann legt er den Inspektionsdatensatz an (Abschnitt 5):
+  `version` nennt Bestandteil und Version, `anhaenge` den Bericht und die PDF, abgelegt neben dem Datensatz.
+
+      kennung  = "req~sensormodul~1"
+      methode  = "inspektion"
+      version  = "sensormodul 2.1.0"
+      datum    = 2026-12-14
+      pruefer  = "M. Muster"
+      urteil   = "bestanden"
+      anhaenge = ["in-02-sensormodul-pruefzeugnis.json", "in-02-sensormodul-pruefzeugnis.pdf"]
+
+- **Was „bestanden“ heißt,** entscheidet der Prüfer: Passt die Prüfsumme nicht, ist der Stand ein Entwurf oder
+  ist eine Anforderung offen, ist das Urteil „nicht bestanden“ – es sei denn, das System nimmt es bewusst in
+  Kauf; dann steht der Grund in `beschreibung`.
+- **Neue Version eines Bestandteils:** Stückliste ändern und einen neuen Inspektionsdatensatz anlegen; der alte
+  bleibt als Verlauf liegen (Abschnitt 5). Ein Test des Systems vergleicht die Version der Stückliste mit der
+  Angabe `version` des jüngsten Inspektionsdatensatzes; so fällt ein Wechsel ohne neue Sichtung auf.
+- **Grenze:** Die Prüfsumme deckt nur nachträgliche Änderungen am Bericht auf, sie ist keine Signatur
+  (Abschnitt 8). Dass der Bericht vom Bestandteil stammt, belegt der Fundort: das Release, das nur dessen
+  Pflegende ändern können.
+
+Das Beispielprojekt im Repository des Werkzeugs (Ordner `beispiel/`) zeigt alles an einem Bestandteil: Stückliste,
+Inspektionsdatensatz und daneben Bericht und PDF des Sensormoduls.

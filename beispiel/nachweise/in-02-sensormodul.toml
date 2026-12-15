@@ -1,0 +1,9 @@
+# Inspektionsprotokoll: belegt req~sensormodul~1 (Needs: insp)
+kennung = "req~sensormodul~1"
+methode = "inspektion"
+version = "sensormodul 2.1.0"
+datum   = 2026-12-14
+pruefer = "M. Muster"
+urteil  = "bestanden"
+beschreibung = "Prüfzeugnis des Sensormoduls 2.1.0 mit python -m nachweis sichte gesichtet: Prüfsumme passt und stimmt mit der Stückliste überein, Baseline baseline/2.1, abnahmefähig, 3 von 3 Anforderungen erfüllt, keine offen, keine begründete Abweichung."
+anhaenge = ["in-02-sensormodul-pruefzeugnis.json", "in-02-sensormodul-pruefzeugnis.pdf"]

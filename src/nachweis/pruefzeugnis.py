@@ -1,0 +1,233 @@
+"""Das Prüfzeugnis als maschinenlesbarer Bericht: ``pruefzeugnis.json``.
+
+Er entsteht in ``generator.abnahme`` aus derselben Matrix und derselben Liste der Vorbehalte wie das
+Abnahmeprotokoll. Format und Prüfsumme beschreiben die Konventionen, Abschnitt 8.
+
+Die Prüfsumme ist SHA-256 über den Bericht ohne das Feld ``pruefsumme``, in kanonischer Form (Schlüssel sortiert,
+ohne Leerraum, UTF-8). Ein anders eingerückter oder anders sortierter Bericht behält sie, jeder geänderte Wert
+ändert sie. Sie erkennt Änderungen von Hand, beweist aber keine Herkunft: Wer den Bericht ändert, kann sie neu
+rechnen.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import matrix
+from .dokumente import Projekt
+
+FORMAT = 1
+DATEI = "pruefzeugnis.json"
+VERFAHREN = "sha256:"
+
+# Schlüssel der Zusammenfassung → Ergebnis der Matrix, in der Reihenfolge der Matrix
+ZUSAMMENFASSUNG = {
+    "erfuellt": matrix.ERFUELLT,
+    "nicht_erfuellt": matrix.NICHT_ERFUELLT,
+    "nicht_geprueft": matrix.NICHT_GEPRUEFT,
+    "begruendet": matrix.BEGRUENDET,
+    "optional": matrix.OPTIONAL,
+}
+
+# Jedes Feld des Formats 1 ist Pflicht. Namen wie in den Konventionen: verschachtelt mit Punkt, Listen mit [].
+FELDER = (
+    "format",
+    "erzeugt_mit",
+    "projekt.name",
+    "projekt.auftraggeber",
+    "projekt.auftragnehmer",
+    "stand.baseline",
+    "stand.commit",
+    "stand.zeitpunkt",
+    "stand.entwurf",
+    "stand.vorbehalte",
+    "zusammenfassung.anzahl",
+    *(f"zusammenfassung.{k}" for k in ZUSAMMENFASSUNG),
+    "anforderungen",
+    "anforderungen[].kennung",
+    "anforderungen[].revision",
+    "anforderungen[].titel",
+    "anforderungen[].stufe",
+    "anforderungen[].intern",
+    "anforderungen[].ergebnis",
+    "anforderungen[].belege",
+    *(f"anforderungen[].belege[].{k}" for k in ("art", "name", "ergebnis", "version", "datum", "pruefer", "begruendung")),
+    "hinweise",
+    "pruefsumme",
+)
+LISTEN = {"stand.vorbehalte", "anforderungen", "anforderungen[].belege", "hinweise"}
+
+
+class PruefzeugnisFehler(ValueError):
+    """Die Datei ist kein Bericht in einer bekannten Formatversion."""
+
+
+def _beleg(b: matrix.Beleg) -> dict:
+    return {
+        "art": b.art,
+        "name": b.bezeichnung,
+        "ergebnis": b.ergebnis,
+        "version": b.version,
+        "datum": b.datum,
+        "pruefer": b.pruefer,
+        "begruendung": b.begruendung,
+    }
+
+
+# [impl->req~pruefzeugnis-bericht~1]
+# [impl->req~pruefzeugnis-format~1]
+def bericht(m: matrix.Matrix, projekt: Projekt, vorbehalte: list[str], version: str) -> dict:
+    """Der Bericht mit Prüfsumme. ``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` – derselbe Wortlaut
+    wie im Abnahmeprotokoll; der Stand ist ein Entwurf, sobald es einen gibt."""
+    anzahl = m.anzahl()
+    inhalt = {
+        "format": FORMAT,
+        "erzeugt_mit": f"nachweis {version}",
+        "projekt": {"name": projekt.name, "auftraggeber": projekt.auftraggeber, "auftragnehmer": projekt.auftragnehmer},
+        "stand": {
+            "baseline": m.stand.baseline,
+            "commit": m.stand.commit,
+            "zeitpunkt": m.stand.zeitpunkt,
+            "entwurf": bool(vorbehalte),
+            "vorbehalte": list(vorbehalte),
+        },
+        "zusammenfassung": {"anzahl": len(m.zeilen), **{k: anzahl[e] for k, e in ZUSAMMENFASSUNG.items()}},
+        "anforderungen": [
+            {
+                "kennung": z.kennung,
+                "revision": int(z.revision),
+                "titel": z.titel,
+                "stufe": z.stufe,
+                "intern": z.intern,
+                "ergebnis": z.ergebnis,
+                "belege": [_beleg(b) for b in z.belege],
+            }
+            for z in sorted(m.zeilen, key=lambda z: z.kennung)
+        ],
+        "hinweise": list(m.hinweise),
+    }
+    return {**inhalt, "pruefsumme": pruefsumme(inhalt)}
+
+
+# [impl->req~pruefzeugnis-pruefsumme~1]
+def pruefsumme(daten: dict) -> str:
+    """SHA-256 über den Inhalt ohne ``pruefsumme`` in kanonischer Form – nicht über die Datei."""
+    inhalt = {k: v for k, v in daten.items() if k != "pruefsumme"}
+    kanonisch = json.dumps(inhalt, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return VERFAHREN + hashlib.sha256(kanonisch.encode("utf-8")).hexdigest()
+
+
+def schreibe(daten: dict, datei: Path) -> Path:
+    datei.parent.mkdir(parents=True, exist_ok=True)
+    datei.write_text(json.dumps(daten, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return datei
+
+
+def _mangel(daten: dict) -> str | None:
+    """Erstes Pflichtfeld, das fehlt oder keine Liste ist, wo eine verlangt ist, als Satz; sonst None."""
+    for pfad in FELDER:
+        knoten: list = [daten]
+        for teil in pfad.split("."):
+            liste = teil.endswith("[]")
+            name = teil.removesuffix("[]")
+            naechste: list = []
+            for k in knoten:
+                if not isinstance(k, dict) or name not in k:
+                    return f"Pflichtfeld „{pfad}“ fehlt"
+                naechste += k[name] if liste else [k[name]]
+            knoten = naechste
+        if pfad in LISTEN and not all(isinstance(k, list) for k in knoten):
+            return f"Feld „{pfad}“ ist keine Liste"
+    return None
+
+
+# [impl->req~pruefzeugnis-sichten~1]
+def lies(datei: Path) -> dict:
+    """Liest einen Bericht; ``PruefzeugnisFehler`` mit Datei und Grund, wenn es keiner in bekannter Formatversion ist."""
+    try:
+        text = datei.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise PruefzeugnisFehler(f"{datei}: Datei nicht gefunden") from None
+    except (OSError, UnicodeDecodeError) as fehler:
+        raise PruefzeugnisFehler(f"{datei}: nicht lesbar ({fehler})") from None
+    try:
+        daten = json.loads(text)
+    except json.JSONDecodeError as fehler:
+        raise PruefzeugnisFehler(f"{datei}: kein JSON ({fehler})") from None
+    if not isinstance(daten, dict):
+        raise PruefzeugnisFehler(f"{datei}: kein Prüfzeugnis – erwartet ist ein JSON-Objekt")
+    version = daten.get("format")
+    if isinstance(version, int) and not isinstance(version, bool) and version > FORMAT:
+        raise PruefzeugnisFehler(
+            f"{datei}: Formatversion {version} ist neuer als die bekannte Formatversion {FORMAT} – "
+            "eine neuere Version von nachweis verwenden"
+        )
+    if isinstance(version, bool) or version != FORMAT:
+        raise PruefzeugnisFehler(f"{datei}: kein Prüfzeugnis im Format {FORMAT} – „format“ ist {version!r}")
+    mangel = _mangel(daten)
+    if mangel:
+        raise PruefzeugnisFehler(f"{datei}: kein vollständiges Prüfzeugnis – {mangel}")
+    return daten
+
+
+@dataclass(frozen=True)
+class Sichtung:
+    zeilen: list[str]
+    passt: bool
+
+
+def _methode(art: str) -> str:
+    return matrix.METHODEN.get(art, art)
+
+
+# [impl->req~pruefzeugnis-sichten~1]
+# [impl->req~pruefzeugnis-pruefsumme~1]
+def sichte(daten: dict) -> Sichtung:
+    """Die Angaben eines gelesenen Berichts in fester Reihenfolge. Passt die Prüfsumme nicht, folgen sie trotzdem,
+    damit beschrieben werden kann, was vorliegt."""
+    angegeben, berechnet = str(daten["pruefsumme"]), pruefsumme(daten)
+    passt = angegeben == berechnet
+    projekt, s, summe = daten["projekt"], daten["stand"], daten["zusammenfassung"]
+
+    kopf = [f"Prüfzeugnis {projekt['name']}" if projekt["name"] else "Prüfzeugnis"]
+    zeilen = [" · ".join([*kopf, f"erzeugt mit {daten['erzeugt_mit']}", f"Format {daten['format']}"])]
+    if passt:
+        zeilen.append(f"Prüfsumme: passt ({angegeben})")
+    else:
+        zeilen.append(f"Prüfsumme: passt NICHT – im Bericht {angegeben}, berechnet {berechnet}")
+    zeilen.append(f"Stand: Baseline {s['baseline']} · Commit {s['commit']} · {s['zeitpunkt']}")
+    if s["entwurf"] or s["vorbehalte"]:
+        zeilen.append("Abnahmefähig: nein")
+        zeilen += [f"  - {v}" for v in s["vorbehalte"]]
+    else:
+        zeilen.append("Abnahmefähig: ja")
+    zeilen.append(
+        "Ergebnis: " + ", ".join(f"{summe[k]} {e}" for k, e in ZUSAMMENFASSUNG.items()) + f" (von {summe['anzahl']})"
+    )
+
+    offen = [a for a in daten["anforderungen"] if a["ergebnis"] not in matrix.ABGESCHLOSSEN]
+    zeilen.append("Offen: keine" if not offen else "Offen:")
+    zeilen += [
+        f"  {a['kennung']}~{a['revision']}  {a['titel']}: {a['ergebnis']}" + (" (intern)" if a["intern"] else "")
+        for a in offen
+    ]
+
+    abweichungen = [
+        (a, b)
+        for a in daten["anforderungen"]
+        if a["ergebnis"] == matrix.BEGRUENDET
+        for b in a["belege"]
+        if b["ergebnis"] == matrix.B_UNUMSETZBAR
+    ]
+    zeilen.append("Begründete Abweichungen: keine" if not abweichungen else "Begründete Abweichungen:")
+    zeilen += [
+        f"  {a['kennung']}~{a['revision']}  {b['begruendung']} ({_methode(b['art'])}, {b['pruefer']}, {b['datum']})"
+        for a, b in abweichungen
+    ]
+
+    zeilen.append("Hinweise: keine" if not daten["hinweise"] else "Hinweise:")
+    zeilen += [f"  - {h}" for h in daten["hinweise"]]
+    return Sichtung(zeilen, passt)

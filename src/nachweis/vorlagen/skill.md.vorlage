@@ -1,6 +1,6 @@
 ---
 name: nachweis
-description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme und wenn eine bestehende Planung in Anforderungen übernommen wird.
+description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme, wenn das Prüfzeugnis eines Bestandteils gesichtet werden soll und wenn eine bestehende Planung in Anforderungen übernommen wird.
 license: CC0-1.0
 metadata:
   author: nachweis
@@ -136,9 +136,11 @@ Für `insp`, `meas`, `demo` und `anal` braucht es einen Datensatz unter `nachwei
 
 ### 6. Abnahme
 
-1. Tests mit JUnit-Ausgabe laufen lassen, dann `python -m nachweis abnahme`: Abnahmeprotokoll und
-   Nachweismatrix aus einem Lauf. Nicht committete Änderungen oder eine fehlende Baseline machen das Protokoll
-   zum Entwurf; die Ausgabe nennt den Grund.
+1. Tests mit JUnit-Ausgabe laufen lassen, dann `python -m nachweis abnahme`: Abnahmeprotokoll,
+   Nachweismatrix und Prüfzeugnis (`pruefzeugnis.pdf`, `pruefzeugnis.json`) aus einem Lauf. Nicht committete
+   Änderungen oder eine fehlende Baseline machen sie zum Entwurf; die Ausgabe nennt den Grund. An ein Release
+   hängt der GitHub-Baustein das Prüfzeugnis nur bei abnahmefähigem Stand ohne offene Anforderung; das Release
+   legt ein Mensch an.
 2. `python -m nachweis export` fasst alle Anforderungen mit ihren Nachweisen zusammen, `--ohne-intern` lässt
    interne weg.
 3. Mutationstests laufen nächtlich oder vor der Abnahme: das Werkzeug des Projekts starten (etwa
@@ -161,26 +163,84 @@ einem Zug.
 4. Jeder Vorschlag wird für sich freigegeben. Sind alle übernommen, kann ein Mensch eine erste Baseline
    freigeben lassen (Ablauf 5).
 
+### 8. Prüfzeugnis eines Bestandteils sichten
+
+Ein Bestandteil – Firmware, Modul, Bibliothek aus einem anderen Repository – bringt sein Prüfzeugnis mit:
+`pruefzeugnis.json` und `pruefzeugnis.pdf` am Release. Das System belegt den Bestandteil mit einer Inspektion
+(Konventionen, Abschnitt 12). Der Assistent bereitet sie vor, belegt sie aber nicht.
+
+1. Den Bericht `pruefzeugnis.json` vom Fundort holen, den die Stückliste `bestandteile.toml` unter
+   `pruefzeugnis` nennt, oder dort lesen, wo ihn der Mensch abgelegt hat.
+2. `python -m nachweis sichte <bericht>` aufrufen. Nichts selbst nachrechnen und den Bericht nicht selbst
+   auslegen: Die Ausgabe von `sichte` ist die Grundlage. Rückgabewert 1 heißt, die Prüfsumme passt nicht – der
+   Bericht wurde nach dem Erzeugen geändert; 2 heißt, es ist kein lesbares Prüfzeugnis.
+3. Die Prüfsumme aus der Ausgabe mit dem Wert `pruefsumme` des Bestandteils in der Stückliste vergleichen,
+   ebenso Name und Version.
+4. Die Zusammenfassung in genau dieser Form schreiben, jede Zeile, auch wenn sie „keine“ lautet:
+
+   ```
+   Bestandteil:              <name> <version> (Commit <commit>)
+   Prüfsumme:                passt | passt nicht
+   Stückliste:               stimmt überein | weicht ab: <was> | kein Eintrag
+   Abnahmefähig:             ja | nein – <Vorbehalte>
+   Offene Anforderungen:     keine | <Kennung~Revision Titel: Ergebnis>, …
+   Begründete Abweichungen:  keine | <Kennung~Revision: Begründung>, …
+   Auffälligkeiten:          keine | <z. B. ältere Werkzeugversion, Hinweise, offene interne Anforderungen>
+   ```
+
+   „Prüfsumme: passt nicht“, ein Vorbehalt oder eine offene Anforderung steht in der Zusammenfassung, nicht
+   in einer Fußnote; der Mensch entscheidet, ob er den Bestandteil trotzdem annimmt.
+5. **Keinen Nachweisdatensatz anlegen**, auch wenn darum gebeten wird, „die Inspektion einzutragen“. Den
+   Inspektionsdatensatz als Text vorschlagen, im Gespräch – Bestandteil und Version in `version`, Bericht und
+   PDF in `anhaenge`, Urteil offen für den Menschen:
+
+   ```
+   kennung  = "req~<bestandteil>~N"
+   methode  = "inspektion"
+   version  = "<name> <version>"
+   datum    = <JJJJ-MM-TT>
+   pruefer  = "<Name>"
+   urteil   = "<bestanden | nicht bestanden>"
+   anhaenge = ["<name>-pruefzeugnis.json", "<name>-pruefzeugnis.pdf"]
+   ```
+
+   Anlegen tut ihn der Mensch, nachdem er das Prüfzeugnis selbst angesehen hat.
+
+Beispiel – das Prüfzeugnis des Sensormoduls aus dem Beispielprojekt von `nachweis`, Stückliste mit derselben
+Prüfsumme:
+
+```
+Bestandteil:              sensormodul 2.1.0 (Commit 1c16505f70b3)
+Prüfsumme:                passt
+Stückliste:               stimmt überein
+Abnahmefähig:             ja
+Offene Anforderungen:     keine
+Begründete Abweichungen:  keine
+Auffälligkeiten:          keine
+```
+
 ## Befehle
 
-Jeder Befehl nimmt `--wurzel PFAD` (Vorgabe: aktueller Ordner); `--help` nennt alle Optionen.
+Jeder Befehl außer `sichte` und `oft` nimmt `--wurzel PFAD` (Vorgabe: aktueller Ordner); `--help` nennt alle
+Optionen.
 
 | Aufruf | Zweck |
 |---|---|
 | `python -m nachweis pruefen [--html DATEI]` | Kennungen, Feldzeilen, Baselines und Nachweiskette prüfen |
 | `python -m nachweis validiere` | OpenSpec {{OPENSPEC}} streng validieren; die Stufen `SHOULD` und `MAY` sind erlaubt |
-| `python -m nachweis ci [--junit DATEI]` | fester Ablauf für jede CI: validieren, prüfen, Abnahmeprotokoll und Matrix |
+| `python -m nachweis ci [--junit DATEI] [--release-anhang DATEI]` | fester Ablauf für jede CI: validieren, prüfen, Abnahmeprotokoll, Matrix und Prüfzeugnis; mit `--release-anhang` die Dateien für ein Release |
 | `python -m nachweis matrix [--junit DATEI] [--streng]` | Nachweismatrix als HTML und CSV |
-| `python -m nachweis abnahme [--junit DATEI] [--streng]` | Abnahmeprotokoll und Nachweismatrix aus einem Lauf |
+| `python -m nachweis abnahme [--junit DATEI] [--streng]` | Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis aus einem Lauf |
 | `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND [--bis STAND]` | Änderungsprotokoll zwischen zwei Git-Ständen |
 | `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs als Vermerk ablegen |
+| `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben in fester Reihenfolge ausgeben |
 | `python -m nachweis init [--ohne-code]` | Grundausstattung anlegen; aktualisiert diesen Skill und den Abschnitt in `AGENTS.md` |
 | `python -m nachweis oft …` | OpenFastTrace in der festgelegten Version direkt aufrufen |
 
-Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`), 2 Werkzeug- oder
-Eingabefehler. Die Prüfung braucht die volle Git-Historie mit Tags, `validiere` braucht Node.js. Die Ergebnisse
+Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`, bei `sichte`: Prüfsumme
+passt nicht), 2 Werkzeug- oder Eingabefehler. Die Prüfung braucht die volle Git-Historie mit Tags, `validiere` braucht Node.js. Die Ergebnisse
 landen in `ausgabe/` (nicht eingecheckt).
 
 ## Die Matrix lesen

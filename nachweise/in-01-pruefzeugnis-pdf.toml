@@ -1,0 +1,7 @@
+kennung = "req~pruefzeugnis-lesbar~1"
+methode = "inspektion"
+version = "1.4.0 (9ea4cef, PR-Lauf cf5fa21)"
+datum   = 2026-12-15
+pruefer = "Lukas Koch"
+urteil  = "bestanden"
+beschreibung = "Drei PDFs ohne Erklärung gesichtet: Entwurf dieses Repositorys aus der CI, Beispielprojekt mit baseline/1.0, Sensormodul mit baseline/2.1. Stand, Abnahmefähigkeit mit Grund, offene Punkte und die Belege einer Anforderung (req~messgenauigkeit~1: Messung, bestanden) gefunden; Entwurfsvermerk in jeder Fußzeile; nichts abgeschnitten; Umlaute richtig. Erste Sichtung: unklar, worauf sich die Baseline bezieht; danach Erklärzeilen unter Baseline und Commit ergänzt (9ea4cef), beim zweiten Blick vorhanden und verständlich. Gestaltung verbesserungsbedürftig, erfasst als #40 für 1.5.0."

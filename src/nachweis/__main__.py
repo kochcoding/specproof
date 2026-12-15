@@ -6,13 +6,15 @@
     python -m nachweis export  [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--ohne-intern]
     python -m nachweis freigabe --baseline NAME [--wurzel PFAD] [--ausgabe ORDNER]
     python -m nachweis aenderungen --von STAND [--bis STAND] [--wurzel PFAD] [--ausgabe ORDNER]
-    python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER]
+    python -m nachweis ci      [--wurzel PFAD] [--junit DATEI ...] [--baseline NAME] [--ausgabe ORDNER] [--release-anhang DATEI]
+    python -m nachweis sichte DATEI            # Prüfzeugnis pruefzeugnis.json prüfen und ausgeben
     python -m nachweis validiere [--wurzel PFAD]   # OpenSpec in fester Version, streng, Stufen-Warnung übergangen
     python -m nachweis mutation [--wurzel PFAD] [--bericht DATEI ...] [--mutmut ORDNER ...] [--vermerk DATEI]
     python -m nachweis init    [--wurzel PFAD] [--ohne-code]
     python -m nachweis oft [ARGUMENTE ...]     # OpenFastTrace in der festgelegten Version
 
-Rückgabewerte: 0 = in Ordnung, 1 = Befunde (bei matrix und abnahme nur mit --streng), 2 = Werkzeug- oder Eingabefehler.
+Rückgabewerte: 0 = in Ordnung, 1 = Befunde (bei matrix und abnahme nur mit --streng; bei sichte: Prüfsumme passt
+nicht), 2 = Werkzeug- oder Eingabefehler.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from pathlib import Path
 from . import (
     __version__,
     ablauf,
+    anhang,
     freigaben,
     generator,
     grundausstattung,
@@ -35,14 +38,16 @@ from . import (
     matrix,
     mutation,
     oft,
+    pdf,
     pruefung,
+    pruefzeugnis,
     staende,
     stand,
 )
 
 FEHLER = (
     oft.OftFehler, junit.JunitFehler, manuell.ManuellFehler, freigaben.FreigabeFehler, staende.StandFehler,
-    mutation.MutationFehler,
+    mutation.MutationFehler, pruefzeugnis.PruefzeugnisFehler,
 )
 
 
@@ -123,6 +128,11 @@ def _oft_lauf(wurzel: Path):
 
 
 def _abnahme(argumente: argparse.Namespace) -> int:
+    return _abnahme_lauf(argumente)[0]
+
+
+def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, list[str]]:
+    """Rückgabewert, Matrix und Vorbehalte; ``ci`` braucht die beiden letzten für den Release-Anhang."""
     wurzel = Path(argumente.wurzel).resolve()
     junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
     m, gruende, dateien = generator.abnahme(
@@ -140,9 +150,7 @@ def _abnahme(argumente: argparse.Namespace) -> int:
     print()
     for d in dateien:
         print(d)
-    if argumente.streng and m.offene():
-        return 1
-    return 0
+    return (1 if argumente.streng and m.offene() else 0), m, gruende
 
 
 def _export(argumente: argparse.Namespace) -> int:
@@ -207,6 +215,9 @@ def _oft(rest: list[str]) -> int:
     return subprocess.run([str(programm), *rest]).returncode
 
 
+ABNAHME_SCHRITT = "Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis"
+
+
 def _ci(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     meldung = ablauf.pruefe_klon(stand.git_lauf(wurzel))
@@ -218,15 +229,44 @@ def _ci(argumente: argparse.Namespace) -> int:
     abnahme = argparse.Namespace(
         wurzel=str(wurzel), junit=argumente.junit, baseline=argumente.baseline, ausgabe=str(ordner), streng=True
     )
+    lauf: dict = {}
+
+    def abnahme_schritt() -> int:
+        code, lauf["matrix"], lauf["vorbehalte"] = _abnahme_lauf(abnahme)
+        return code
+
     print(f"nachweis {__version__} · {wurzel}")
-    return ablauf.fuehre_aus(
+    ergebnisse: list[tuple[str, int]] = []
+    code = ablauf.fuehre_aus(
         [
             ablauf.Schritt("OpenSpec validieren", lambda: ablauf.validiere_openspec(wurzel)),
             ablauf.Schritt("Nachweiskette prüfen", lambda: _pruefen(pruefen)),
-            ablauf.Schritt("Abnahmeprotokoll und Nachweismatrix", lambda: _abnahme(abnahme)),
+            ablauf.Schritt(ABNAHME_SCHRITT, abnahme_schritt),
         ],
         FEHLER,
+        ergebnisse,
     )
+    if argumente.release_anhang:
+        _release_anhang(Path(argumente.release_anhang).resolve(), ordner, ergebnisse, lauf)
+    return code  # Ein Release ohne Anhang ist kein Fehler der CI.
+
+
+# [impl->req~release-anhang~1]
+def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]], lauf: dict) -> None:
+    m: matrix.Matrix | None = lauf.get("matrix")
+    # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen (--streng); die nennt die Entscheidung
+    # selbst, mit Kennung. Ohne Matrix ist er an einem Fehler gescheitert.
+    fehlgeschlagen = [name for name, code in ergebnisse if code != 0 and not (name == ABNAHME_SCHRITT and m is not None)]
+    entscheidung = anhang.entscheide(fehlgeschlagen, lauf.get("vorbehalte", []), m.offene() if m is not None else [])
+    anhaenge = [ordner / pdf.DATEI, ordner / pruefzeugnis.DATEI]
+    anhang.schreibe(entscheidung, datei, anhaenge)
+    print("\n== Release-Anhang ==")
+    if entscheidung.anhaengen:
+        print("Release-Anhang: " + ", ".join(a.name for a in anhaenge))
+        return
+    print("Kein Release-Anhang:")
+    for grund in entscheidung.gruende:
+        print(f"  - {grund}")
 
 
 # [impl->req~mutation-vermerk~1]
@@ -275,6 +315,15 @@ def _mutation(argumente: argparse.Namespace) -> int:
     return 0
 
 
+# [impl->req~pruefzeugnis-sichten~1]
+# [impl->req~pruefzeugnis-pruefsumme~1]
+def _sichte(argumente: argparse.Namespace) -> int:
+    sichtung = pruefzeugnis.sichte(pruefzeugnis.lies(Path(argumente.datei)))
+    for zeile in sichtung.zeilen:
+        print(zeile)
+    return 0 if sichtung.passt else 1
+
+
 def _validiere(argumente: argparse.Namespace) -> int:
     return ablauf.validiere_openspec(Path(argumente.wurzel).resolve())
 
@@ -316,6 +365,7 @@ def main(argv: list[str] | None = None) -> int:
         "aenderungen": _aenderungen,
         "ci": _ci,
         "validiere": _validiere,
+        "sichte": _sichte,
         "mutation": _mutation,
         "init": _init,
     }
@@ -331,13 +381,23 @@ def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m nachweis", description="Prüft die Nachweiskette eines Projekts.")
     parser.add_argument("--version", action="version", version=f"nachweis {__version__}")
     unter = parser.add_subparsers(dest="befehl", required=True)
-    c = unter.add_parser("ci", help="fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll")
+    c = unter.add_parser(
+        "ci", help="fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll, Matrix und Prüfzeugnis"
+    )
     c.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     c.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     c.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     c.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
+    c.add_argument(
+        "--release-anhang",
+        metavar="DATEI",
+        help="schreibt die Pfade von Prüfzeugnis-PDF und Bericht in DATEI, wenn sie an ein Release gehören: jeder Schritt "
+        "bestanden, kein Vorbehalt, nichts offen; sonst bleibt DATEI leer und die Ausgabe nennt die Gründe",
+    )
     v = unter.add_parser("validiere", help="OpenSpec in fester Version streng validieren (Stufen SHOULD und MAY erlaubt)")
     v.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
+    s = unter.add_parser("sichte", help="Prüfzeugnis prüfen (Format, Prüfsumme) und seine Angaben ausgeben")
+    s.add_argument("datei", help="Bericht pruefzeugnis.json, etwa ausgabe/pruefzeugnis.json")
     mu = unter.add_parser("mutation", help="Ergebnisse von Mutationswerkzeugen lesen und den Mutationsvermerk schreiben")
     mu.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     mu.add_argument("--bericht", action="append", help="Bericht im offenen Format, z. B. von StrykerJS oder Mull (mehrfach möglich)")
@@ -357,7 +417,7 @@ def parser() -> argparse.ArgumentParser:
     m.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     m.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
     m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
-    a = unter.add_parser("abnahme", help="Abnahmeprotokoll und Nachweismatrix aus einem Lauf erzeugen")
+    a = unter.add_parser("abnahme", help="Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis (PDF und Bericht) aus einem Lauf")
     a.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     a.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     a.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")

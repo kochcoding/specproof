@@ -17,14 +17,14 @@ def schritt(name: str, code: int, protokoll: list[str]) -> ablauf.Schritt:
     return ablauf.Schritt(name, ausfuehren)
 
 
-# [utest~test_alles_gruen_ergibt_0~1->req~ci-ablauf~1]
+# [utest~test_alles_gruen_ergibt_0~1->req~ci-ablauf~2]
 def test_alles_gruen_ergibt_0():
     gelaufen: list[str] = []
     assert ablauf.fuehre_aus([schritt("a", 0, gelaufen), schritt("b", 0, gelaufen)]) == 0
     assert gelaufen == ["a", "b"]
 
 
-# [utest~test_alle_schritte_laufen_auch_nach_fehlschlag~1->req~ci-ablauf~1]
+# [utest~test_alle_schritte_laufen_auch_nach_fehlschlag~1->req~ci-ablauf~2]
 def test_alle_schritte_laufen_auch_nach_fehlschlag(capsys):
     gelaufen: list[str] = []
     code = ablauf.fuehre_aus(
@@ -34,7 +34,7 @@ def test_alle_schritte_laufen_auch_nach_fehlschlag(capsys):
     assert "Prüfung: fehlgeschlagen (Rückgabewert 1)" in capsys.readouterr().out
 
 
-# [utest~test_ausnahme_wird_rueckgabewert_2~1->req~ci-ablauf~1]
+# [utest~test_ausnahme_wird_rueckgabewert_2~1->req~ci-ablauf~2]
 def test_ausnahme_wird_rueckgabewert_2():
     gelaufen: list[str] = []
 
@@ -45,7 +45,7 @@ def test_ausnahme_wird_rueckgabewert_2():
     assert code == 2 and gelaufen == ["Abnahme"]
 
 
-# [utest~test_openspec_mit_fester_version_ohne_nutzungsdaten~1->req~ci-ablauf~1]
+# [utest~test_openspec_mit_fester_version_ohne_nutzungsdaten~1->req~ci-ablauf~2]
 def test_openspec_mit_fester_version_ohne_nutzungsdaten(tmp_path):
     aufrufe = []
 
@@ -133,28 +133,32 @@ def projekt_ohne_software(git_repo, urteil: str | None = "bestanden"):
     return git_repo.wurzel
 
 
-# [utest~test_ci_alles_in_ordnung_schreibt_die_dokumente~1->req~ci-ablauf~1]
+# [utest~test_ci_alles_in_ordnung_schreibt_die_dokumente~1->req~ci-ablauf~2]
 def test_ci_alles_in_ordnung_schreibt_die_dokumente(git_repo, monkeypatch):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
     wurzel = projekt_ohne_software(git_repo)
 
     assert main(["ci", "--wurzel", str(wurzel)]) == 0
-    for name in ("abnahmeprotokoll.html", "nachweismatrix.html", "nachweismatrix.csv", "trace.html"):
+    for name in (
+        "abnahmeprotokoll.html", "nachweismatrix.html", "nachweismatrix.csv", "trace.html", "pruefzeugnis.pdf",
+        "pruefzeugnis.json",
+    ):
         assert (wurzel / "ausgabe" / name).is_file(), name
 
 
-# [utest~test_ci_schreibt_die_dokumente_auch_bei_luecke~1->req~ci-ablauf~1]
+# [utest~test_ci_schreibt_die_dokumente_auch_bei_luecke~1->req~ci-ablauf~2]
 def test_ci_schreibt_die_dokumente_auch_bei_luecke(git_repo, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
     wurzel = projekt_ohne_software(git_repo, urteil=None)  # kein Messprotokoll: Lücke
 
     assert main(["ci", "--wurzel", str(wurzel)]) == 1
-    assert (wurzel / "ausgabe" / "abnahmeprotokoll.html").is_file()
+    for name in ("abnahmeprotokoll.html", "pruefzeugnis.pdf", "pruefzeugnis.json"):
+        assert (wurzel / "ausgabe" / name).is_file(), name
     ausgabe = capsys.readouterr().out
     assert "Nachweiskette prüfen: fehlgeschlagen" in ausgabe
-    assert "Abnahmeprotokoll und Nachweismatrix: fehlgeschlagen" in ausgabe
+    assert "Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis: fehlgeschlagen" in ausgabe
 
 
 # [utest~test_init_nennt_angelegt_und_vorhanden~1->req~init-grundausstattung~3]

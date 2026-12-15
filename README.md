@@ -34,6 +34,13 @@ Zeitpunkt.*
 - **Änderungsprotokoll** zwischen zwei Ständen; Textänderungen ohne erhöhte Revision werden eigens markiert.
 - **Abnahmeprotokoll** mit offenen Punkten, begründeten Abweichungen, Mängelliste, Abnahmeerklärung und
   Unterschriftsfeldern.
+- **Prüfzeugnis** eines Stands als PDF für Menschen und als Bericht mit Prüfsumme für Werkzeuge und
+  KI-Assistenten: Stand, Ergebnis und je Anforderung die Belege, ein Entwurf als solcher auf jeder Seite
+  gekennzeichnet. `python -m nachweis sichte` prüft einen Bericht; der GitHub-Baustein hängt das Prüfzeugnis an
+  jedes Release mit abnahmefähigem Stand.
+- **Bestandteile aus anderen Repositorys:** Ein System übernimmt das Prüfzeugnis eines Moduls, statt es noch
+  einmal zu prüfen – mit Stückliste, Inspektion und einem Test, der jeden Versionswechsel ohne neue Sichtung
+  meldet.
 - **Export** aller Anforderungen mit ihren Nachweisen als ein druckfertiges Dokument, auf Wunsch ohne
   interne Anforderungen.
 - **Mutationsvermerk:** Ergebnisse von mutmut, StrykerJS und Mull je Anforderung in der Matrix – ein Hinweis,
@@ -51,7 +58,7 @@ Zeitpunkt.*
 |---|---|---|
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Was soll gelten? | Anforderungen im Repository; Änderungen laufen als Vorschlag, der vor dem Code freigegeben wird |
 | [OpenFastTrace](https://github.com/itsallcode/openfasttrace) | Ist alles verknüpft? | Liest Anforderungen, Code und Tests und meldet fehlende Verknüpfungen |
-| `nachweis` | Hat der Beleg bestanden? | Prüft Kennungen, Vollständigkeit und Baselines; erzeugt Matrix, Freigabedokument, Änderungs- und Abnahmeprotokoll |
+| `nachweis` | Hat der Beleg bestanden? | Prüft Kennungen, Vollständigkeit und Baselines; erzeugt Matrix, Freigabedokument, Änderungs- und Abnahmeprotokoll und Prüfzeugnis |
 
 ```
 Anforderung (OpenSpec) ──Kennung──▶ Code ──▶ Test / Messprotokoll
@@ -60,7 +67,7 @@ Anforderung (OpenSpec) ──Kennung──▶ Code ──▶ Test / Messprotokol
                         │
               nachweis: alles bestanden?
                         │
-       Nachweismatrix und Abnahmeprotokoll
+  Nachweismatrix, Abnahmeprotokoll, Prüfzeugnis
 ```
 
 Warum diese Kombination: [ADR 0001](docs/adr/0001-basis-openspec-openfasttrace.md).
@@ -70,24 +77,26 @@ Warum diese Kombination: [ADR 0001](docs/adr/0001-basis-openspec-openfasttrace.m
 Voraussetzungen: Python ≥ 3.11, Git und Node.js (für die OpenSpec-Validierung). `nachweis` lädt
 OpenFastTrace beim ersten Aufruf selbst herunter, in fester Version und mit geprüfter Prüfsumme. Fertige
 Pakete gibt es für Windows x64, Linux x64 und macOS arm64; auf anderen Plattformen zeigt `NACHWEIS_OFT` auf
-ein vorhandenes OpenFastTrace-Programm.
+ein vorhandenes OpenFastTrace-Programm. Die PDF des Prüfzeugnisses setzt [ReportLab](https://www.reportlab.com/)
+(BSD), das `pip` mit installiert – ohne Browser und ohne Systembibliotheken ([ADR 0003](docs/adr/0003-pdf-technik.md)).
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.3.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.4.0"
 ```
 
 **Erprobte Größe:** Ein künstliches Projekt mit 500 Anforderungen, jede mit Umsetzung und Test, durchläuft
-`python -m nachweis ci` in rund 3 Sekunden mit höchstens rund 230 MB Speicher; mit 2000 Anforderungen in rund
-6 Sekunden mit 280 MB. Gemessen mit 1.3.0 unter Windows 11 auf einem Rechner mit 32 Threads, ohne den
-ersten Download von OpenFastTrace und OpenSpec und ohne die Tests des Projekts.
+`python -m nachweis ci` samt Prüfzeugnis in rund 3,5 Sekunden mit höchstens rund 230 MB Speicher; mit 2000
+Anforderungen in rund 7,5 Sekunden mit 280 MB. Gemessen mit 1.4.0 unter Windows 11 auf einem Rechner mit 32
+Threads, ohne den ersten Download von OpenFastTrace und OpenSpec und ohne die Tests des Projekts.
 
 ## Beispiel
 
 [`beispiel/`](beispiel/) ist ein kleines, vollständiges Projekt: ein Temperaturlogger mit je einer
 Anforderung, die durch einen Test, eine Messung und eine Inspektion nachgewiesen wird, einer begründeten
-Abweichung (`SHOULD`) und einer optionalen Anforderung (`MAY`). Sein README führt Schritt für Schritt von
-den Anforderungen über die Freigabe bis zur Abnahme und zum Export. Ein Integrationstest spielt genau diese
-Schritte bei jedem CI-Lauf durch.
+Abweichung (`SHOULD`), einer optionalen Anforderung (`MAY`) und einem Bestandteil aus einem anderen
+Repository, belegt durch die Inspektion seines Prüfzeugnisses. Sein README führt Schritt für Schritt von den
+Anforderungen über die Freigabe bis zur Abnahme, zum Prüfzeugnis und zum Export. Ein Integrationstest spielt
+genau diese Schritte bei jedem CI-Lauf durch.
 
 ## In einem Projekt einbinden
 
@@ -112,7 +121,7 @@ ohne die Angabe landen sie global auf dem Rechner.
 |---|---|
 | `AGENTS.md` | ein Abschnitt zu `nachweis`: Regeln für Anforderungen und Verweise, Prüfbefehle vor einem Pull Request, Grenzen |
 | `CLAUDE.md` | die Zeile `@AGENTS.md`, damit Claude Code den Abschnitt liest |
-| `.claude/skills/nachweis/`, `.agents/skills/nachweis/` | Skill `nachweis`: jeder Befehl und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung |
+| `.claude/skills/nachweis/`, `.agents/skills/nachweis/` | Skill `nachweis`: jeder Befehl und die Abläufe von der Anforderung bis zur Abnahme, auch die Übernahme einer bestehenden Planung und das Sichten des Prüfzeugnisses eines Bestandteils |
 
 Die Grenzen: Nachweis- und Freigabedatensätze legt nur ein Mensch an, Tags setzt nur ein Mensch. Der Assistent
 schlägt vor, was einzutragen ist. Gibt es `AGENTS.md` oder `CLAUDE.md` schon, bleiben sie unverändert, und
@@ -127,18 +136,34 @@ Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistente
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/requirementManagement/aktion@v1.3.0
+- uses: kochcoding/requirementManagement/aktion@v1.4.0
   if: ${{ !cancelled() }}
 ```
 
-Der Baustein installiert `nachweis` in genau der eingebundenen Version und legt Abnahmeprotokoll und
-Nachweismatrix als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschlägt.
+Der Baustein installiert `nachweis` in genau der eingebundenen Version und legt Abnahmeprotokoll,
+Nachweismatrix und Prüfzeugnis als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschlägt.
+
+**Prüfzeugnis am Release** – läuft der Workflow auch bei `release: types: [published]` und hat der Job
+`permissions: contents: write`, hängt der Baustein `pruefzeugnis.pdf` und `pruefzeugnis.json` an das Release.
+Nur ein abnahmefähiger Stand ohne offene Anforderung bekommt sie; sonst nennt die Ausgabe den Grund, und die
+Zusammenfassung des Laufs sagt, dass nichts angehängt wurde. Das Release legt weiterhin ein Mensch an:
+
+```yaml
+on:
+  release:
+    types: [published]
+jobs:
+  nachweis:
+    permissions:
+      contents: write                    # nur für das Anhängen an das Release
+```
 
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/kochcoding/requirementManagement@v1.3.0"
+pip install "git+https://github.com/kochcoding/requirementManagement@v1.4.0"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
+python -m nachweis ci --release-anhang anhang.txt   # bei einem Release: die anzuhängenden Dateien, leer heißt keine
 ```
 
 **Mutationstests** laufen nächtlich oder vor einer Abnahme, nicht bei jedem Push. Das Projekt startet sein
@@ -162,8 +187,8 @@ je Werkzeug: [Konventionen, Abschnitt 9](docs/konventionen.md#9-mutationstests).
 3. **Umsetzen und ändern:** Code, Tests und Messprotokolle verweisen auf die Kennungen. Jede Änderung läuft
    über einen Vorschlag; ändert sich eine Anforderung, steigt ihre Revision, und alte Belege gelten als
    veraltet. `python -m nachweis aenderungen --von baseline/1.0` zeigt, was sich geändert hat.
-4. **Abnehmen:** `python -m nachweis abnahme` erzeugt Abnahmeprotokoll und Nachweismatrix aus einem Lauf.
-   Nicht committete Änderungen oder eine fehlende Freigabe machen das Protokoll zum Entwurf.
+4. **Abnehmen:** `python -m nachweis abnahme` erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis aus
+   einem Lauf. Nicht committete Änderungen oder eine fehlende Freigabe machen sie zum Entwurf.
    `python -m nachweis export` fasst alle Anforderungen mit ihren Nachweisen in einem Dokument zusammen.
 
 Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben stehen in den
@@ -175,24 +200,26 @@ Die verbindlichen Regeln für Anforderungen, Kennungen, Nachweise und Freigaben 
 |---|---|
 | `python -m nachweis pruefen` | Kennungen, Vollständigkeit, Baselines und Nachweiskette prüfen |
 | `python -m nachweis matrix` | Nachweismatrix als HTML und CSV |
-| `python -m nachweis abnahme` | Abnahmeprotokoll und Nachweismatrix aus einem Lauf |
+| `python -m nachweis abnahme` | Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis (PDF und Bericht) aus einem Lauf |
+| `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben ausgeben |
 | `python -m nachweis export [--ohne-intern]` | alle Anforderungen mit Nachweisen als ein Dokument, Matrix im selben Lauf |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands |
 | `python -m nachweis aenderungen --von STAND` | Änderungsprotokoll zwischen zwei Ständen |
 | `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs lesen und als Vermerk ablegen; die Matrix zeigt ihn als Hinweis |
 | `python -m nachweis validiere` | OpenSpec in fester Version streng validieren; Stufen `SHOULD` und `MAY` erlaubt |
-| `python -m nachweis ci` | fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll |
+| `python -m nachweis ci [--release-anhang DATEI]` | fester Ablauf für jede CI: OpenSpec validieren, prüfen, Abnahmeprotokoll, Matrix und Prüfzeugnis |
 | `python -m nachweis init` | Grundausstattung und Anweisungen für KI-Assistenten anlegen; veraltete Anweisungen aktualisieren |
 | `python -m nachweis oft …` | OpenFastTrace in der festgelegten Version direkt aufrufen |
 
 Rückgabewerte: 0 in Ordnung, 1 Befunde (bei `matrix` und `abnahme` nur mit `--streng`: eine Anforderung ist
-offen), 2 Werkzeug- oder Eingabefehler. `--help` nennt alle Optionen.
+offen; bei `sichte`: Prüfsumme passt nicht), 2 Werkzeug- oder Eingabefehler. `--help` nennt alle Optionen.
 
 ## Eigene Nachweise
 
 `nachweis` weist seine eigenen Anforderungen nach ([`openspec/specs/`](openspec/specs/)). Die CI dieses
 Repositorys nutzt denselben Baustein wie jedes andere Projekt und scheitert, sobald eine Anforderung nicht
-erfüllt ist; Nachweismatrix und Abnahmeprotokoll hängen an jedem Lauf als Artefakt.
+erfüllt ist; Nachweismatrix, Abnahmeprotokoll und Prüfzeugnis hängen an jedem Lauf als Artefakt. Dieses
+Repository hat keine Baseline, sein Prüfzeugnis ist daher ein Entwurf und kommt an kein Release.
 
 ## Entwicklung
 

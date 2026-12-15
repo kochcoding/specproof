@@ -1,7 +1,8 @@
 # Beispiel: Temperaturlogger
 
-Ein kleines, vollständiges Projekt mit `nachweis`. Es hat fünf Anforderungen: je eine für jede Art von
-Beleg und je eine für die beiden Wege, eine Anforderung ohne Umsetzung abzuschließen:
+Ein kleines, vollständiges Projekt mit `nachweis`. Es hat sechs Anforderungen: je eine für jede Art von
+Beleg, je eine für die beiden Wege, eine Anforderung ohne Umsetzung abzuschließen, und eine für einen
+Bestandteil aus einem anderen Repository:
 
 | Anforderung | Verbindlichkeit | Verlangter Beleg | Wo der Beleg liegt |
 |---|---|---|---|
@@ -10,12 +11,26 @@ Beleg und je eine für die beiden Wege, eine Anforderung ohne Umsetzung abzuschl
 | `req~typenschild` – Typenschild | `MUST` | Inspektion (`insp`) | `nachweise/in-01-typenschild.toml` |
 | `req~knopfzelle` – ein Jahr mit CR2032 | `SHOULD` | Messung (`meas`) – stattdessen begründet: technisch nicht umsetzbar | `nachweise/an-01-knopfzelle.toml` |
 | `req~fahrenheit` – Anzeige in °F | `MAY` | keiner, solange nicht umgesetzt | – |
+| `req~sensormodul` – Sensormodul 2.1.0 | `MUST` | Inspektion (`insp`) seines Prüfzeugnisses | `bestandteile.toml`, `nachweise/in-02-sensormodul.toml`, Bericht und PDF daneben |
 
 Die Anforderungen stehen in `openspec/specs/temperaturlogger/spec.md`, die Verbindlichkeit jeweils in der
 Zeile `Verbindlichkeit:`. Code und Tests verweisen per Kommentar auf ihre Kennung, etwa
 `# [impl->req~alarm~1]`; die Protokolle nennen sie im Feld `kennung`.
 Die Einstellungen stehen in `nachweis.toml`, die Regeln in den
 [Konventionen](../docs/konventionen.md).
+
+**Bestandteil.** Das Sensormodul entsteht in einem eigenen Repository und weist seine Anforderungen selbst mit
+`nachweis` nach; an jedes Release hängt es sein Prüfzeugnis. Die Stückliste `bestandteile.toml` nennt Version,
+Fundort und Prüfsumme – die Adressen sind Muster. Ein Prüfer hat den Bericht heruntergeladen, neben den
+Inspektionsdatensatz gelegt und gesichtet:
+
+```bash
+python -m nachweis sichte nachweise/in-02-sensormodul-pruefzeugnis.json
+```
+
+Ergebnis: „Prüfsumme: passt“ mit demselben Wert wie in der Stückliste und „Abnahmefähig: ja“. Zwei Tests in
+`tests/test_bestandteile.py` prüfen, dass Code (`SENSORMODUL` in `src/temperaturlogger.py`), Stückliste und
+jüngste Inspektion dieselbe Version nennen. Wie das im Einzelnen geht: Konventionen, Abschnitt 12.
 
 ## Durchspielen
 
@@ -44,9 +59,9 @@ python -m pytest --junitxml=ausgabe/junit.xml
 python -m nachweis ci
 ```
 
-Ergebnis: drei Anforderungen erfüllt, eine begründet nicht umgesetzt, eine optional – keine offen. Das
-Abnahmeprotokoll in `ausgabe/` ist noch ein Entwurf, denn es gibt keine Baseline: Der Auftraggeber hat den
-Anforderungsstand nicht freigegeben.
+Ergebnis: vier Anforderungen erfüllt, eine begründet nicht umgesetzt, eine optional – keine offen.
+Abnahmeprotokoll und Prüfzeugnis in `ausgabe/` sind noch Entwürfe, denn es gibt keine Baseline: Der
+Auftraggeber hat den Anforderungsstand nicht freigegeben.
 
 **3. Freigabe.** Das Freigabedokument führt alle Anforderungen lesbar auf – Verbindlichkeit, Aussage,
 Nachweisarten und Szenarien:
@@ -89,9 +104,19 @@ git tag -a baseline/1.0 -m "Freigabe baseline/1.0" HEAD~1
 python -m nachweis ci
 ```
 
-Ergebnis: drei erfüllt, kein Entwurfsvermerk. `ausgabe/abnahmeprotokoll.html` und
+Ergebnis: vier erfüllt, kein Entwurfsvermerk. `ausgabe/abnahmeprotokoll.html` und
 `ausgabe/nachweismatrix.html` sind abnahmefähig. Das Protokoll führt `req~knopfzelle` unter „Begründete
 Abweichungen“ mit der Begründung aus der Analyse und nennt „1 optionale Anforderung nicht umgesetzt“.
+
+Im selben Lauf entsteht das Prüfzeugnis: `ausgabe/pruefzeugnis.pdf` für Menschen, `ausgabe/pruefzeugnis.json`
+für Werkzeuge. Hinge es an einem Release, wäre es für das nächste System, was das Prüfzeugnis des
+Sensormoduls für den Temperaturlogger ist:
+
+```bash
+python -m nachweis sichte ausgabe/pruefzeugnis.json
+```
+
+Ergebnis: „Prüfsumme: passt“ und „Abnahmefähig: ja“.
 
 **5. Export.** Alle Anforderungen mit ihren Nachweisen als ein Dokument – Deckblatt, Übersicht, Tabelle und
 Anhang je Anforderung:
@@ -136,3 +161,5 @@ Jeder Versuch beginnt mit dem Stand aus Schritt 4 und endet mit `python -m pytes
 | In der Spezifikation die Grenze auf 30 °C ändern und die Kennung auf `req~alarm~2` erhöhen | Die Verweise auf `~1` sind veraltet, bis Code und Tests nachgezogen sind; `python -m nachweis aenderungen --von baseline/1.0` zeigt die Änderung 1 → 2 |
 | Eine neue Datei anlegen, ohne sie einzuchecken | Alle Dokumente sind Entwurf und nennen die Datei |
 | Nach Schritt 6 in `alarm` den Docstring ändern | Die Spalte Mutation meldet „veraltet: Code oder Tests geändert seit dem Lauf“ bis zum nächsten Mutationslauf; das Ergebnis bleibt „erfüllt“ |
+| In `nachweise/in-02-sensormodul-pruefzeugnis.json` ein Ergebnis von Hand ändern, etwa „nicht erfüllt“ statt „erfüllt“ | `python -m nachweis sichte` meldet „Prüfsumme: passt NICHT“ und endet mit 1: Der Bericht ist nicht mehr der, den das Sensormodul erzeugt hat |
+| In `bestandteile.toml` die Version auf `2.2.0` setzen | Beide Tests in `tests/test_bestandteile.py` schlagen fehl: Code und Inspektion nennen 2.1.0. Erst eine neue Inspektion des neuen Prüfzeugnisses schließt den Wechsel ab |

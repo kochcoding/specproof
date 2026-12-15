@@ -11,7 +11,8 @@ license = "Apache-2.0 AND CC0-1.0"
 license-files = ["LICENSE", "src/nachweis/vorlagen/LICENSE"]  # CC0-1.0: was init in Projekte schreibt
 authors = [{ name = "kochcoding" }]
 requires-python = ">=3.11"
-dependencies = []
+# ReportLab schreibt das Prüfzeugnis als PDF (ADR 0003); bringt Pillow und charset-normalizer mit.
+dependencies = ["reportlab>=5.1,<6"]
 keywords = ["anforderungen", "nachweis", "abnahme", "requirements", "traceability", "openspec", "openfasttrace"]
 classifiers = [
     "Environment :: Console",
@@ -28,7 +29,8 @@ Changelog = "https://github.com/kochcoding/requirementManagement/blob/main/CHANG
 
 [project.optional-dependencies]
 # mutmut: für den Mutationslauf im Integrationstest des Beispiels (fest, der Leser kennt das Format von 3.10)
-test = ["pytest>=8", "mutmut==3.10.0"]
+# pypdf: liest in den Tests den Text des Prüfzeugnisses zurück (ADR 0003), nicht zur Laufzeit
+test = ["pytest>=8", "mutmut==3.10.0", "pypdf>=7.4,<8"]
 
 [project.scripts]
 nachweis = "nachweis.__main__:main"
