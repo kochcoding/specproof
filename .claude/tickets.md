@@ -4,10 +4,10 @@ Gelesen von den persönlichen Skills `/stapel` und `/ticket-pflege`. Was hier st
 für dieses Projekt. Regeln, die schon in [AGENTS.md](../AGENTS.md) stehen, werden verlinkt, nicht wiederholt.
 
 ## Repository
-kochcoding/requirementManagement (privat; öffentlich erst nach 1.4.0)
+kochcoding/requirementManagement (privat; öffentlich erst mit 1.5.0)
 
 ## Metadaten je Ticket und PR
-- Milestone: ja. Je Version einer (`1.4.0 Prüfzeugnis für Mensch und KI`), dazu `später` für Ideen mit Anlass.
+- Milestone: ja. Je Version einer (`1.5.0 Kurze Kennungen und lesbares Prüfzeugnis`), dazu `später` für Ideen mit Anlass.
   Quelle: `gh api repos/kochcoding/requirementManagement/milestones`
 - Labels: mindestens eines der Standard-Labels, meist `enhancement` oder `bug`. Quelle: `gh label list`
 - Bearbeiter: keine Pflicht.
@@ -24,6 +24,8 @@ OpenSpec immer mit fester Version und `DO_NOT_TRACK=1`.
 
 ## CI
 - `.github/workflows/nachweis.yml` läuft bei jedem PR und jedem Push auf `main`; es gibt kein `paths-ignore`.
+- macOS ist aus der Matrix gestrichen, solange das Repository privat ist (Entscheidung 15.12.2026); es kommt
+  kurz vor der Veröffentlichung mit 1.5.0 zurück (#43).
 - Bricht ein macOS-Job ohne einen einzigen Schritt ab („The job was not acquired by Runner of type hosted“),
   fehlte GitHub ein Mac. Kein Befund über den Code: im PR vermerken; der Push des Merge auf `main` versucht
   es erneut.
