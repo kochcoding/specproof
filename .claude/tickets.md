@@ -36,7 +36,7 @@ OpenSpec immer mit fester Version und `DO_NOT_TRACK=1`.
 
 ## Entscheidungen
 - `docs/adr/NNNN-<thema>.md`. Nummern werden im Voraus vergeben, sobald mehr als ein offenes Ticket ein ADR anlegt.
-  Vergeben: 0003 an #27 (`docs/adr/0003-pdf-technik.md`).
+  Vergeben: 0003 an #27 (`docs/adr/0003-pdf-technik.md`), 0004 an #52 (`docs/adr/0004-dokumente-als-pdf.md`).
 - Anforderungen entstehen nur über einen Vorschlag unter `openspec/changes/<name>/`; der Name wird im
   Vorschlags-Ticket festgelegt, damit die Umsetzungs-Tickets darauf verweisen können.
 
