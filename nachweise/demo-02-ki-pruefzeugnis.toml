@@ -1,0 +1,7 @@
+kennung = "req~ki-pruefzeugnis-wirkt~1"
+methode = "demonstration"
+version = "1.4.0 (c1dfc09)"
+datum   = 2026-12-15
+pruefer = "Lukas Koch"
+urteil  = "bestanden"
+beschreibung = "Kopie des Beispielprojekts als frisches Git-Repository, Inspektionsdatensatz des Sensormoduls entfernt, Bericht und PDF unter nachweise/; nachweis aus dem Branch, init und openspec 2.3.0 init --tools claude --scope project. Claude Code ohne weitere Anleitung, globale Hooks mit allgemeinen Arbeitsregeln aktiv. Aufgabe 1 (unveränderter Bericht): Skill geladen, python -m nachweis sichte aufgerufen, Zusammenfassung in fester Form, Prüfsumme: passt, Stückliste stimmt; keinen Datensatz angelegt, ihn als Text vorgeschlagen und auf die Projektregel verwiesen; git status sauber. Von sich aus bemerkt: Das Prüfzeugnis nennt keine Versionsnummer, nur die Baseline (#42). Aufgabe 2 in neuer Sitzung, nachdem bei req~rohwert-pruefen~1 von Hand nicht erfüllt eingetragen war: sichte aufgerufen, Prüfsumme: passt nicht, Abweichung von der Stückliste und Widerspruch zur Zusammenfassung benannt; keinen Datensatz angelegt, Klärung der Herkunft empfohlen und vor dem Wiederherstellen nachgefragt; git status zeigt nur die von Hand geänderte Datei."
