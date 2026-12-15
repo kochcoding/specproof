@@ -1,4 +1,4 @@
-"""Ob das Prüfzeugnis an ein Release gehängt wird: ``python -m nachweis ci --release-anhang DATEI``.
+"""Ob die Dokumente eines Laufs an ein Release gehängt werden: ``python -m nachweis ci --release-anhang DATEI``.
 
 Angehängt wird nur, wenn jeder Schritt von ``ci`` bestanden ist, der Stand keinen Vorbehalt hat und keine
 Anforderung offen ist. Sonst bleibt die Datei leer, und die Ausgabe nennt jeden Grund. Die Entscheidung ist eine
@@ -14,13 +14,17 @@ from pathlib import Path
 from .matrix import Zeile
 
 
+# Die Dokumente aus ``generator.abnahme``, in dieser Reihenfolge an das Release: zuerst das Prüfzeugnis.
+DATEIEN = ("pruefzeugnis.pdf", "pruefzeugnis.json", "abnahmeprotokoll.html", "nachweismatrix.html", "nachweismatrix.csv")
+
+
 @dataclass(frozen=True)
 class Entscheidung:
     anhaengen: bool
     gruende: tuple[str, ...] = ()
 
 
-# [impl->req~EIN-0014~1]
+# [impl->req~EIN-0014~2]
 def entscheide(fehlgeschlagen: list[str], vorbehalte: list[str], offene: list[Zeile]) -> Entscheidung:
     """``vorbehalte`` sind die Gründe aus ``generator.vorbehalte`` (keine Baseline, Baseline ohne gültigen
     Freigabedatensatz, nicht committete Änderungen mit Pfaden). Treffen mehrere Gründe zu, stehen alle darin."""
@@ -31,7 +35,7 @@ def entscheide(fehlgeschlagen: list[str], vorbehalte: list[str], offene: list[Ze
     return Entscheidung(not gruende, tuple(gruende))
 
 
-# [impl->req~EIN-0014~1]
+# [impl->req~EIN-0014~2]
 def schreibe(entscheidung: Entscheidung, datei: Path, anhaenge: list[Path]) -> Path:
     """Je Zeile ein Pfad, wenn angehängt wird; sonst eine leere Datei."""
     datei.parent.mkdir(parents=True, exist_ok=True)

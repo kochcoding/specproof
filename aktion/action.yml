@@ -11,13 +11,14 @@
 #
 # Der Baustein installiert das Werkzeug aus seinem eigenen Ordner – also genau in der eingebundenen Version.
 #
-# Bei einem Release (Auslöser `release: types: [published]`) hängt er Prüfzeugnis-PDF und -Bericht an das Release –
+# Bei einem Release (Auslöser `release: types: [published]`) hängt er die Dokumente des Laufs an das Release –
+# Prüfzeugnis als PDF und JSON, Abnahmeprotokoll, Nachweismatrix als HTML und CSV –
 # nur bei abnahmefähigem Stand ohne offene Anforderung; sonst nennt er den Grund. Der Job braucht dafür
 # `permissions: contents: write`. Bei jedem anderen Ereignis hängt er nichts an.
 # [impl->req~EIN-0004~1]
-# [impl->req~EIN-0014~1]
+# [impl->req~EIN-0014~2]
 name: Nachweis
-description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt das Prüfzeugnis an ein Release (requirementManagement).
+description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt sie an ein Release (requirementManagement).
 
 inputs:
   wurzel:
@@ -36,7 +37,7 @@ inputs:
     description: Node.js-Version für die OpenSpec-Validierung
     default: "22"
   token:
-    description: Token zum Anhängen des Prüfzeugnisses an ein Release (nur beim Ereignis release; braucht contents write)
+    description: Token zum Anhängen der Dokumente an ein Release (nur beim Ereignis release; braucht contents write)
     default: ${{ github.token }}
 
 runs:
@@ -67,7 +68,7 @@ runs:
         fi
 
     # Nur bei einem Release. Die Liste der Dateien schreibt der Schritt Nachweis; leer heißt: nicht anhängen.
-    - name: Prüfzeugnis an das Release hängen
+    - name: Dokumente an das Release hängen
       if: ${{ !cancelled() && github.event_name == 'release' }}
       shell: bash
       working-directory: ${{ inputs.wurzel }}
@@ -84,9 +85,10 @@ runs:
         fi
         if [ "${#dateien[@]}" -gt 0 ]; then
           gh release upload "$TAG" "${dateien[@]}" --clobber --repo "$GITHUB_REPOSITORY"
-          echo "Prüfzeugnis an das Release $TAG gehängt: pruefzeugnis.pdf, pruefzeugnis.json" >> "$GITHUB_STEP_SUMMARY"
+          namen=$(for d in "${dateien[@]}"; do basename "$d"; done | paste -sd, - | sed 's/,/, /g')
+          echo "An das Release $TAG gehängt: $namen" >> "$GITHUB_STEP_SUMMARY"
         else
-          echo "Kein Prüfzeugnis an das Release $TAG gehängt. Die Gründe nennt der Schritt „Nachweis“ unter „Release-Anhang“." >> "$GITHUB_STEP_SUMMARY"
+          echo "Nichts an das Release $TAG gehängt. Die Gründe nennt der Schritt „Nachweis“ unter „Release-Anhang“." >> "$GITHUB_STEP_SUMMARY"
         fi
 
     - name: Dokumente ablegen

@@ -147,9 +147,10 @@ Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistente
 Der Baustein installiert `nachweis` in genau der eingebundenen Version und legt Abnahmeprotokoll,
 Nachweismatrix und Prüfzeugnis als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschlägt.
 
-**Prüfzeugnis am Release** – läuft der Workflow auch bei `release: types: [published]` und hat der Job
-`permissions: contents: write`, hängt der Baustein `pruefzeugnis.pdf` und `pruefzeugnis.json` an das Release.
-Nur ein abnahmefähiger Stand ohne offene Anforderung bekommt sie; sonst nennt die Ausgabe den Grund, und die
+**Dokumente am Release** – läuft der Workflow auch bei `release: types: [published]` und hat der Job
+`permissions: contents: write`, hängt der Baustein die Dokumente des Laufs an das Release: Prüfzeugnis als PDF
+und JSON, Abnahmeprotokoll und Nachweismatrix als HTML und CSV. Alle nennen denselben Commit und Tag. Nur ein
+abnahmefähiger Stand ohne offene Anforderung bekommt sie; sonst nennt die Ausgabe den Grund, und die
 Zusammenfassung des Laufs sagt, dass nichts angehängt wurde. Das Release legt weiterhin ein Mensch an:
 
 ```yaml

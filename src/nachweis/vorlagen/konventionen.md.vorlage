@@ -412,14 +412,15 @@ Die Prüfsumme ist **keine Signatur**: Wer den Bericht ändert, kann sie neu rec
 Fälschung schützen das Release, das nur die Pflegenden ändern können, und der Wert, den ein Systemrepository in
 seine Stückliste übernimmt (Abschnitt 12).
 
-**Am Release:** `python -m nachweis ci --release-anhang DATEI` schreibt die Pfade von `pruefzeugnis.pdf` und
-`pruefzeugnis.json` in `DATEI`, wenn sie an ein Release gehören: jeder Schritt von `ci` bestanden, der Stand ohne
+**Am Release:** `python -m nachweis ci --release-anhang DATEI` schreibt die Pfade aller Dokumente des Laufs –
+`pruefzeugnis.pdf`, `pruefzeugnis.json`, `abnahmeprotokoll.html`, `nachweismatrix.html` und `nachweismatrix.csv`,
+in dieser Reihenfolge – in `DATEI`, wenn sie an ein Release gehören: jeder Schritt von `ci` bestanden, der Stand ohne
 Vorbehalt – Baseline mit gültigem Freigabedatensatz, nichts uncommittet – und keine Anforderung offen. Sonst
 bleibt `DATEI` leer, und die Ausgabe nennt unter „Release-Anhang“ jeden Grund. Ein Release ohne Anhang ist kein
 Fehler: Der Rückgabewert bleibt der der Schritte. Der GitHub-Baustein nutzt das beim Ereignis `release`
 (Auslöser `release: types: [published]`) und hängt die Dateien mit `gh release upload --clobber` an das Release,
 dessen Tag den Lauf ausgelöst hat; der Job braucht `permissions: contents: write`. Bei jedem anderen Ereignis
-hängt er nichts an. Ein Prüfzeugnis mit dem Vermerk Entwurf hängt nie an einem Release.
+hängt er nichts an. Ein Dokument mit dem Vermerk Entwurf hängt nie an einem Release.
 
 ## 9. Mutationstests
 
