@@ -4,6 +4,7 @@ import tomllib
 from pathlib import Path
 
 from PIL import Image
+from pypdf import PdfReader
 
 from nachweis import ablauf, gestaltung
 from nachweis.__main__ import main
@@ -143,4 +144,5 @@ def test_abnahme_trotz_fehlerhafter_einstellung(git_repo, monkeypatch, capsys):
         "  Gestaltung der PDF: „logo_auftraggeber“: Logo „logos/fehlt.png“ nicht gefunden – die PDF entsteht ohne "
         "diese Angabe"
     ) in capsys.readouterr().out
-    assert (wurzel / "ausgabe" / "pruefzeugnis.pdf").is_file()
+    deckblatt = PdfReader(wurzel / "ausgabe" / "pruefzeugnis.pdf").pages[0]
+    assert len(deckblatt.images) == 1  # nur das Logo, das es gibt

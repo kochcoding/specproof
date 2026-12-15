@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from pypdf import PdfReader
+
 
 from nachweis import __main__, ablauf, anhang, freigaben, generator, matrix, stand
 from nachweis.__main__ import main
@@ -117,6 +119,8 @@ def test_alle_dokumente_am_release_nennen_commit_und_tag(git_repo, tmp_path, mon
     for name in ("abnahmeprotokoll.html", "nachweismatrix.html"):
         assert f"{commit} (v1.0.0)" in dateien[name].read_text(encoding="utf-8"), name
     assert bericht["stand"]["zeitpunkt"] in dateien["nachweismatrix.html"].read_text(encoding="utf-8")
+    seiten = [s.extract_text() for s in PdfReader(dateien["pruefzeugnis.pdf"]).pages]
+    assert all(f"v1.0.0 · Commit {commit}" in s for s in seiten)
 
 
 def test_anhang_nennt_genau_die_dokumente_der_abnahme():

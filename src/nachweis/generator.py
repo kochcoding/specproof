@@ -142,7 +142,8 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
 
 # [impl->req~ABN-0005~2]
 # [impl->req~PRZ-0001~3]
-# [impl->req~PRZ-0005~2]
+# [impl->req~PRZ-0005~3]
+# [impl->req~PRZ-0008~1]
 def abnahme(
     wurzel: Path,
     oft_lauf: pruefung.OftLauf,
