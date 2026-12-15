@@ -1,0 +1,2 @@
+# Werkzeug für die SBOM (.github/sbom.sh); fest, Dependabot hält es aktuell.
+cyclonedx-bom==9.0.2

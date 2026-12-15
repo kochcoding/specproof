@@ -1,0 +1,23 @@
+# Dependabot schlägt einmal pro Woche neue Versionen vor: ein gebündelter Pull Request je Ökosystem.
+# OpenFastTrace und OpenSpec sieht Dependabot nicht; ihre festen Versionen stehen im Code (SECURITY.md) und werden
+# von Hand erneuert (AGENTS.md, Grenzen).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories: ["/", "/.github"]  # pyproject.toml und das Werkzeug der SBOM
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      # Bleibt fest: Der Leser des Mutationsberichts kennt das Format von mutmut 3.10 (pyproject.toml).
+      - dependency-name: mutmut
+
+  - package-ecosystem: github-actions
+    directories: ["/", "/aktion"]  # Workflows und der Baustein
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

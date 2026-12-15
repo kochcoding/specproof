@@ -2,18 +2,28 @@
 
 Danke für dein Interesse an `nachweis`.
 
-## Rückmeldung
+## Issues: willkommen
 
-- **Fehler und Ideen:** als Issue. Bei einem Fehler: Version (`python -m nachweis --version`), Befehl,
-  Ausgabe und was du erwartet hast. Ein kleines Beispielprojekt hilft am meisten.
-- **Sicherheitslücken:** nie als Issue, sondern vertraulich, siehe [SECURITY.md](SECURITY.md).
+Fehler und Ideen meldest du als Issue: im Repository unter **Issues** → **New issue**. Zwei Vorlagen fragen ab,
+was wir brauchen:
 
-## Pull Requests
+- **Fehler:** Version (`python -m nachweis --version`), Befehl, Ausgabe und was du erwartet hast. Ein kleines
+  Beispielprojekt hilft am meisten.
+- **Idee:** was du erreichen willst und warum, nicht wie es umgesetzt werden soll.
 
-Pull Requests legen nur die Pflegenden des Repositorys an. Schlag eine Änderung als Issue vor; wird sie
-aufgenommen, setzen wir sie um und nennen das Issue im Pull Request.
+Ein Issue ist eine Anregung. Einen Anspruch auf Antwort, Umsetzung oder einen Termin gibt es nicht.
 
-## Regeln für Änderungen
+**Sicherheitslücken nie als Issue**, sondern vertraulich, siehe [SECURITY.md](SECURITY.md).
+
+## Pull Requests: nur von den Pflegenden
+
+Code, Fehlerbehebungen und Dokumentation ändern nur die eingetragenen Pflegenden des Repositorys; Pull Requests
+von außen nehmen wir nicht an. Statt eines Pull Requests schreib ein Issue. Nehmen wir es auf, setzen wir es um
+und nennen das Issue im Pull Request.
+
+Für eigene Zwecke forken und ändern darfst du natürlich, im Rahmen der [Lizenz](LICENSE).
+
+## Regeln für die Pflegenden
 
 Für alle, die hier Änderungen machen – Menschen und KI-Assistenten –, gilt [AGENTS.md](AGENTS.md):
 
@@ -23,9 +33,10 @@ Für alle, die hier Änderungen machen – Menschen und KI-Assistenten –, gilt
 - Vor jedem Pull Request grün: `pytest`, `python -m nachweis pruefen`, `python -m nachweis validiere`.
 - Dokumentation, Anforderungen, Commits und Pull Requests auf Deutsch.
 
-Wie man die Umgebung aufsetzt, steht in der [README](README.md#entwicklung).
+Wie man die Umgebung aufsetzt, steht in der [README](README.md#entwicklung). Abhängigkeiten hält Dependabot
+aktuell: einmal pro Woche ein gebündelter Pull Request für Python-Pakete und einer für GitHub Actions.
 
-## Lizenz der Beiträge
+## Lizenz
 
-Beiträge zum Werkzeug stehen unter [Apache-2.0](LICENSE) (Abschnitt 5 der Lizenz), Beiträge zu den Vorlagen
-unter `src/nachweis/vorlagen/` unter [CC0-1.0](src/nachweis/vorlagen/LICENSE).
+Das Werkzeug steht unter [Apache-2.0](LICENSE), die Vorlagen unter `src/nachweis/vorlagen/` unter
+[CC0-1.0](src/nachweis/vorlagen/LICENSE) (README, Abschnitt Lizenz).

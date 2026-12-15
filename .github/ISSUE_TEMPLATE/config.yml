@@ -1,0 +1,6 @@
+# Nur die beiden Vorlagen, keine leeren Issues. Sicherheitslücken gehen vertraulich (SECURITY.md).
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://github.com/kochcoding/requirementManagement/security/advisories/new
+    about: Bitte nie als Issue, sondern vertraulich. Nur die Pflegenden sehen die Meldung.

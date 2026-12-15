@@ -36,6 +36,17 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./aktion
 
+      # Bei jedem Lauf, damit ein Fehler nicht erst beim Release auffällt.
+      - name: SBOM
+        if: ${{ !cancelled() }}
+        run: .github/sbom.sh
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: sbom
+          path: ausgabe/sbom.cdx.json
+
   # Tests unter Linux und Windows mit Python ab 3.11. Der Nachweis selbst läuft oben einmal.
   # macOS ist ausgesetzt, solange das Repository privat ist; kurz vor der Veröffentlichung kommt es zurück (#43).
   tests:
@@ -85,3 +96,13 @@ jobs:
       - name: Nachweis und Prüfzeugnis (eigener Baustein)
         if: ${{ !cancelled() }}
         uses: ./aktion
+
+      # Die SBOM hängt an jedem Release, auch wenn der Stand nicht abnahmefähig ist.
+      - name: SBOM an das Release hängen
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          .github/sbom.sh
+          gh release upload "$TAG" ausgabe/sbom.cdx.json --clobber --repo "$GITHUB_REPOSITORY"

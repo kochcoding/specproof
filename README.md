@@ -271,6 +271,8 @@ Fremde Bestandteile und ihre Lizenzen:
 | Schrift Bitstream Vera | liefert ReportLab mit; in jede PDF eingebettet | Bitstream Vera License, erlaubt das Einbetten |
 | [pytest](https://pytest.org/), [pypdf](https://pypdf.readthedocs.io/), [mutmut](https://github.com/boxed/mutmut) | nur für die Tests | MIT, BSD-3-Clause, BSD-3-Clause |
 
+Die vollständige Liste mit Versionen und Lizenzen hängt als SBOM (`sbom.cdx.json`, CycloneDX) an jedem Release ab 1.5.0.
+
 Namen, Firmen und Logos im Beispiel und in den Testdaten sind erfunden; die Logos sind mit der Schrift Vera
 gezeichnet. Die Mutationsberichte unter `tests/daten/` stammen aus Läufen über eigene Beispielprojekte.
 

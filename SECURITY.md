@@ -25,6 +25,9 @@ Wir antworten im Meldeweg, stimmen eine Korrektur mit dir ab und nennen dich auf
   SHA-256-Prüfsumme im Code geprüft (`src/nachweis/oft.py`). Weicht sie ab, wird das Archiv verworfen. Wer
   mit `NACHWEIS_OFT` ein eigenes Programm angibt, verantwortet dessen Herkunft selbst.
 - **OpenSpec** läuft über `npx` immer in fester Version und mit `DO_NOT_TRACK=1`.
+- **Abhängigkeiten:** Dependabot prüft jede Woche die Python-Pakete und die GitHub Actions und meldet bekannte
+  Lücken. An jedem Release hängt eine SBOM (`sbom.cdx.json`, CycloneDX) mit allen Bestandteilen, Versionen
+  und Lizenzen, auch OpenFastTrace und OpenSpec.
 - **Der GitHub-Baustein** (`aktion/`) braucht Schreibrechte nur, um Dokumente an ein Release zu hängen
   (`permissions: contents: write`), und nur bei einem veröffentlichten Release.
 - **Die Prüfsumme des Prüfzeugnisses** deckt nachträgliche Änderungen am Bericht auf; sie ist keine Signatur.
