@@ -14,6 +14,7 @@ import tomllib
 from pathlib import Path
 
 from hilfen import GitRepo
+from pypdf import PdfReader
 from nachweis import grundausstattung, kennungen, kuerzel, manuell, mutation, pruefung, pruefzeugnis
 
 REPO = Path(__file__).resolve().parents[1]
@@ -112,6 +113,9 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     abweichungen = protokoll[protokoll.index("<h2>Begründete Abweichungen</h2>"):protokoll.index("Weitere Mängel")]
     assert "req~PFM-0001~1" in abweichungen and "sieben Monate" in abweichungen
     assert "1 optionale Anforderung nicht umgesetzt" in abweichungen
+    deckblatt = PdfReader(projekt / "ausgabe/pruefzeugnis.pdf").pages[0]
+    assert len(deckblatt.images) == 2  # Logos von Auftraggeber und Auftragnehmer
+    assert "Muster GmbH" in deckblatt.extract_text() and "ENTWURF" not in deckblatt.extract_text()
 
     # 5. Export
     export = _befehl(projekt, "python -m nachweis export")
