@@ -50,4 +50,4 @@ abhaken.
 ## 6. Abschluss
 
 - [x] 6.1 `pytest`, `python -m nachweis pruefen` und `python -m nachweis validiere` grün, ohne Lücke
-- [ ] 6.2 Version 1.6.0, CHANGELOG, Mutationsvermerk erneuern (letzter Commit, im PR der Version)
+- [x] 6.2 Version 1.6.0, CHANGELOG, Mutationsvermerk erneuern (letzter Commit, im PR der Version)
