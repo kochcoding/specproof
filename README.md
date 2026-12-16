@@ -144,16 +144,30 @@ Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistente
 **GitHub Actions** – nach den Tests des Projekts, die JUnit-XML nach `ausgabe/junit.xml` schreiben:
 
 ```yaml
-- uses: actions/checkout@v7
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: kochcoding/specproof/aktion@v1.5.0
+- uses: kochcoding/specproof/aktion@243706f8e607ec518612523ff8ad58d554f2f588   # v1.5.0
   if: ${{ !cancelled() }}
 ```
 
 Der Baustein installiert `nachweis` in genau der eingebundenen Version und legt Abnahmeprotokoll,
 Nachweismatrix und Prüfzeugnis als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschlägt.
+
+Eingebunden wird über den Commit, nicht über den Tag: Ein Tag lässt sich verschieben, ein Commit nicht. Den
+Commit einer Version nennt `git ls-remote https://github.com/kochcoding/specproof "refs/tags/v1.5.0^{}"`.
+Neue Versionen schlägt Dependabot vor und erneuert dabei Commit und Kommentar:
+
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+```
 
 **Dokumente am Release** – läuft der Workflow auch bei `release: types: [published]` und hat der Job
 `permissions: contents: write`, hängt der Baustein die Dokumente des Laufs an das Release: Prüfzeugnis als PDF

@@ -1,5 +1,6 @@
 """Der GitHub-Baustein (aktion/action.yml). Ohne YAML-Bibliothek: geprüft werden die Schritte als Textblöcke."""
 
+import re
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parents[1]
@@ -34,7 +35,8 @@ def test_baustein_installiert_aus_eigenem_ordner():
 def test_baustein_fuehrt_den_festen_ablauf_aus():
     assert "using: composite" in AKTION
     (nachweis,) = [s for s in schritte(AKTION) if "python -m nachweis" in s]
-    assert 'python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}"' in nachweis
+    assert 'python -m nachweis ci --ausgabe "$AUSGABE"' in nachweis
+    assert "AUSGABE: ${{ inputs.ausgabe }}" in nachweis
     reihenfolge = [s for s in schritte(AKTION)]
     assert reihenfolge.index(nachweis) > max(i for i, s in enumerate(reihenfolge) if "pip install" in s)
 
@@ -61,9 +63,9 @@ def test_baustein_haengt_nur_bei_einem_release_an():
     assert "EREIGNIS: ${{ github.event_name }}" in nachweis
     verzweigung = (
         '        if [ "$EREIGNIS" = "release" ]; then\n'
-        '          python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}" --release-anhang "$RUNNER_TEMP/nachweis-release-anhang.txt"\n'
+        '          python -m nachweis ci --ausgabe "$AUSGABE" --release-anhang "$RUNNER_TEMP/nachweis-release-anhang.txt"\n'
         "        else\n"
-        '          python -m nachweis ci --ausgabe "${{ inputs.ausgabe }}"\n'
+        '          python -m nachweis ci --ausgabe "$AUSGABE"\n'
         "        fi\n"
     )
     assert verzweigung in nachweis + "\n"
@@ -108,3 +110,44 @@ def test_eigene_ci_haengt_das_pruefzeugnis_an_releases():
     assert "    permissions:\n      contents: write\n" in release
     assert "uses: ./aktion" in release and "fetch-depth: 0" in release and "--junitxml=ausgabe/junit.xml" in release
     assert not any("contents: write" in alle[j] for j in ("pruefen", "tests"))
+
+
+def run_bloecke(text: str) -> list[str]:
+    """Der Inhalt jedes ``run:``-Schlüssels: die Zeile selbst und alle tiefer eingerückten darunter."""
+    zeilen = text.splitlines()
+    bloecke = []
+    for i, zeile in enumerate(zeilen):
+        schluessel = zeile.lstrip().removeprefix("- ")
+        if not schluessel.startswith("run:"):
+            continue
+        einzug = len(zeile) - len(zeile.lstrip())
+        inhalt = [schluessel[4:]]
+        for folgende in zeilen[i + 1:]:
+            if folgende.strip() and len(folgende) - len(folgende.lstrip()) <= einzug:
+                break
+            inhalt.append(folgende)
+        bloecke.append("\n".join(inhalt))
+    return bloecke
+
+
+WORKFLOWS = sorted((WURZEL / ".github" / "workflows").glob("*.yml"))
+
+
+def test_ausdruecke_stehen_nie_in_einem_run_block():
+    """Eingaben gelangen über env in die Shell; ein ${{ … }} im Skript würde als Code ausgeführt (Script-Injection)."""
+    for datei in [WURZEL / "aktion" / "action.yml", *WORKFLOWS]:
+        bloecke = run_bloecke(datei.read_text(encoding="utf-8"))
+        assert bloecke, datei
+        for block in bloecke:
+            assert "${{" not in block, f"{datei.name}: {block.strip()}"
+
+
+def test_fremde_bausteine_sind_auf_einen_commit_festgelegt():
+    """Ein Tag lässt sich verschieben, ein Commit nicht. Der Kommentar nennt die Version; Dependabot erneuert beide."""
+    festgelegt = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}  # v\d+\.\d+\.\d+$")
+    for datei in [WURZEL / "aktion" / "action.yml", *WORKFLOWS]:
+        for zeile in datei.read_text(encoding="utf-8").splitlines():
+            schluessel = zeile.lstrip().removeprefix("- ")
+            if schluessel.startswith("uses:"):
+                ziel = schluessel[5:].strip()
+                assert ziel.startswith("./") or festgelegt.match(ziel), f"{datei.name}: {ziel}"
