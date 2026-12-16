@@ -18,8 +18,8 @@ titel = "Nachweismatrix nachweis"
 # Ein internes Projekt: Auftraggeber und Auftragnehmer sind dieselben.
 [projekt]
 name = "specproof"
-auftraggeber = "kochcoding"
-auftragnehmer = "kochcoding"
+auftraggeber = "Otter & Stein AI GbR"
+auftragnehmer = "Otter & Stein AI GbR"
 freigaben = "freigaben"
 
 # Bereichskürzel (docs/konventionen.md Abschnitt 2): Bereiche nach Themen, je Ordner der Spezifikation eins.

@@ -9,7 +9,7 @@ description = "specproof – Proof of Spec: Anforderungen festhalten, freigeben 
 readme = "README.md"
 license = "Apache-2.0 AND CC0-1.0"
 license-files = ["LICENSE", "src/nachweis/vorlagen/LICENSE"]  # CC0-1.0: was init in Projekte schreibt
-authors = [{ name = "kochcoding" }]
+authors = [{ name = "Otter & Stein AI GbR" }]
 requires-python = ">=3.11"
 # ReportLab schreibt das Prüfzeugnis als PDF (ADR 0003); bringt Pillow und charset-normalizer mit.
 dependencies = ["reportlab>=5.1,<6"]
@@ -24,8 +24,8 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/kochcoding/specproof"
-Changelog = "https://github.com/kochcoding/specproof/blob/main/CHANGELOG.md"
+Repository = "https://github.com/otterstein-ai/specproof"
+Changelog = "https://github.com/otterstein-ai/specproof/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # mutmut: für den Mutationslauf im Integrationstest des Beispiels (fest, der Leser kennt das Format von 3.10)

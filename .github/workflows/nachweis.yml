@@ -31,7 +31,7 @@ jobs:
       - name: Tests
         run: pytest --junitxml=ausgabe/junit.xml
 
-      # Derselbe Baustein, den andere Projekte mit kochcoding/specproof/aktion@<commit> einbinden.
+      # Derselbe Baustein, den andere Projekte mit otterstein-ai/specproof/aktion@<commit> einbinden.
       - name: Nachweis (eigener Baustein)
         if: ${{ !cancelled() }}
         uses: ./aktion

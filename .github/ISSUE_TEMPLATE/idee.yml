@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Danke für die Idee. Ein Issue ist eine Anregung; einen Anspruch auf Umsetzung gibt es nicht.
-        Pull Requests von außen nehmen wir nicht an ([CONTRIBUTING.md](https://github.com/kochcoding/specproof/blob/main/CONTRIBUTING.md)).
+        Pull Requests von außen nehmen wir nicht an ([CONTRIBUTING.md](https://github.com/otterstein-ai/specproof/blob/main/CONTRIBUTING.md)).
   - type: textarea
     id: ziel
     attributes:
