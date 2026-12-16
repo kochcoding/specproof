@@ -410,7 +410,13 @@ class Tabelle(Table):
             return []  # Passt auf eine neue Seite: Dort beginnt die Tabelle (oder ihr Rest).
         self.splitInRow = ZEILE_TEILEN_AB
         try:
-            return super().split(availWidth, availHeight)
+            teile = super().split(availWidth, availHeight)
+            if not teile and availHeight >= spiegel - 1:
+                # Leere Seite, und die Zeile ist nur knapp höher: Der Rest wäre kürzer als ZEILE_TEILEN_AB. Ohne
+                # Teilung bräche der Satz ab, also hier mit beliebig kurzem Rest.
+                self.splitInRow = 1
+                teile = super().split(availWidth, availHeight)
+            return teile
         finally:
             self.splitInRow = 0
 

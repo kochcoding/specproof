@@ -187,6 +187,31 @@ def test_zeile_hoeher_als_eine_seite(tmp_path):
     assert all("Kennung Titel Methode Beleg" in s for s in mit_zeile)
 
 
+# [utest~test_zeile_knapp_hoeher_als_eine_seite~1->req~MAT-0006~6]
+def test_zeile_knapp_hoeher_als_eine_seite(tmp_path):
+    # Eine Zeile, die mit dem Tabellenkopf nur wenig höher ist als eine leere Seite: Ein Rest unter
+    # ZEILE_TEILEN_AB darf den Satz nicht abbrechen. Gefunden an der Matrix von nachweis selbst (1.6.0).
+    from nachweis import satz
+
+    def zeilenhoehe(anzahl: int) -> float:
+        tabelle = satz.tabelle([["Kopf"], [satz.untereinander([f"Zeile {i}" for i in range(anzahl)])]], [None],
+                               breite=satz.BREITE_QUER)
+        tabelle.wrap(satz.BREITE_QUER, satz.SATZSPIEGEL_QUER)
+        return sum(tabelle._rowHeights)
+
+    knapp = [n for n in range(20, 80) if satz.SATZSPIEGEL_QUER < zeilenhoehe(n) < satz.SATZSPIEGEL_QUER + satz.ZEILE_TEILEN_AB]
+    assert knapp, "kein Fall im Bereich knapp über einer Seite"
+    for n in knapp:
+        tabelle = satz.tabelle([satz.spalten("Kennung"), [satz.untereinander([f"Zeile {i}" for i in range(n)])]], [None],
+                               breite=satz.BREITE_QUER)
+        datei = tmp_path / f"knapp-{n}.pdf"
+        kopf = satz.Kopf("Nachweismatrix", "", "", "", "baseline/1.0", "abc123def456", (), "2026-12-04T18:00:00+01:00",
+                         "nachweis", False)
+        satz.setze(datei, kopf, ausgabe.Gestaltung(), [tabelle], satz.QUER)
+        text = pdf_text(datei)
+        assert f"Zeile {n - 1}" in text and text.count("Kennung") == 2, n  # auf zwei Seiten, jede mit Kopf
+
+
 # [utest~test_zusammenfassung_mit_allen_fuenf_ergebnissen~1->req~MAT-0006~6]
 def test_zusammenfassung_mit_allen_fuenf_ergebnissen(tmp_path):
     t = pdf_text(schreibe(mit_stufen(), tmp_path))
