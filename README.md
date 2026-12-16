@@ -274,7 +274,7 @@ Sicherheitslücken vertraulich melden: [SECURITY.md](SECURITY.md). Versionen: [C
 
 ## Lizenz
 
-© 2026 kochcoding · [Apache-2.0](LICENSE). `nachweis` lädt OpenFastTrace (GPL-3.0) zur Laufzeit als eigenständiges Programm
+© 2026 Otter & Stein AI GbR · [Apache-2.0](LICENSE). `nachweis` lädt OpenFastTrace (GPL-3.0) zur Laufzeit als eigenständiges Programm
 herunter und ruft OpenSpec (MIT) über `npx` auf; beide laufen als eigene Prozesse und sind weder Teil dieses
 Repositorys noch des Pakets.
 
