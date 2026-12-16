@@ -110,6 +110,7 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     sichte = _befehl(projekt, "python -m nachweis sichte ausgabe/pruefzeugnis.json")
     assert sichte.returncode == 0, sichte.stdout + sichte.stderr
     assert "Prüfsumme: passt (" in sichte.stdout and "Abnahmefähig: ja\n" in sichte.stdout
+    assert "Offen: keine\n" in sichte.stdout  # jede Kennung des Lastenhefts aufgegriffen oder entfallen
     assert f"Ergebnis: {ZUSAMMENFASSUNG}" in sichte.stdout and "Stand: Baseline baseline/1.0 · " in sichte.stdout
     abweichungen = protokoll[protokoll.index("Begründete Abweichungen"):protokoll.index("Weitere Mängel")]
     assert "PFM-0001 Rev. 1" in abweichungen and "sieben Monate" in abweichungen
@@ -128,6 +129,11 @@ def test_beispiel_bis_zur_abnahme(tmp_path):
     assert len(aussagen) == len(SECHS)
     for aussage in aussagen:
         assert "".join(ohne_markdown(aussage).split()) in zeugnis, aussage
+    # Das Lastenheft: Zuordnung im Prüfzeugnis und im Freigabedokument, LH-1 entfällt.
+    for name in ("pruefzeugnis.pdf", "freigabe-baseline-1.0.pdf"):
+        text = pdf_text(ausgabe / name)
+        assert "Kundendokument: Lastenheft Muster GmbH, Fassung 1" in text and "Kunde LH-1.1" in text, name
+    assert "LH-1 Allgemeines Kapitelüberschrift ohne eigene Anforderung" in pdf_text(ausgabe / "freigabe-baseline-1.0.pdf")
 
 
 # [itest~test_beispiel_mutationslauf~1->req~EIN-0007~6]

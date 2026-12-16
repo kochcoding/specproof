@@ -24,6 +24,12 @@ freigaben = "freigaben"
 logo_auftraggeber = "docs/logos/muster-gmbh.png"
 logo_auftragnehmer = "docs/logos/beispiel-entwicklung.png"
 
+# Kundendokument: Lastenheft des Auftraggebers mit seinen Kennungen (docs/konventionen.md Abschnitt 13).
+# Die Anforderungen nennen sie in der Zeile „Kundenkennung:“.
+[kundendokument]
+name = "Lastenheft Muster GmbH, Fassung 1"
+liste = "kunde/lastenheft.csv"
+
 # Bereichskürzel: Jede Anforderung heißt <KÜRZEL>-<NNNN>, etwa req~SEC-0001~1 (docs/konventionen.md Abschnitt 2).
 # Die nächste freie Kennung nennt: python -m nachweis kennung SEC
 # Bereiche frei wählbar; ohne diesen Abschnitt gelten Kurznamen ohne Kürzel wie req~alarm~1.

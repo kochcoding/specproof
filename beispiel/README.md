@@ -19,6 +19,13 @@ Zeile `Verbindlichkeit:`. Code und Tests verweisen per Kommentar auf ihre Kennun
 Die Einstellungen stehen in `nachweis.toml`, die Regeln in den
 [Konventionen](../docs/konventionen.md).
 
+**Kundendokument.** Der Auftraggeber hat ein Lastenheft mit eigenen Nummern geliefert. Seine Liste steht in
+`kunde/lastenheft.csv` (in `nachweis.toml` unter `[kundendokument]`): `LH-1.1` greift `req~SAF-0001` auf,
+`LH-1.2` greift `req~FNC-0001` auf, beide über die Zeile `Kundenkennung:`. `LH-1` ist eine Kapitelüberschrift
+und entfällt mit diesem Grund. Ohne eine dieser Zeilen meldete `python -m nachweis pruefen` die
+Kennung als nicht aufgegriffen, und die Abnahme bliebe offen. Freigabedokument und Prüfzeugnis zeigen die
+Zuordnung in einem eigenen Abschnitt.
+
 **Bestandteil.** Das Sensormodul entsteht in einem eigenen Repository und weist seine Anforderungen selbst mit
 `nachweis` nach; an jedes Release hängt es sein Prüfzeugnis. Die Stückliste `bestandteile.toml` nennt Version,
 Fundort und Prüfsumme – die Adressen sind Muster. Ein Prüfer hat den Bericht heruntergeladen, neben den

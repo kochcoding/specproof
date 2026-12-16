@@ -22,11 +22,12 @@ from reportlab.platypus import CondPageBreak, KeepTogether, PageBreak, Spacer, T
 from . import __version__, kennungen, kuerzel
 from .aenderungen import Aenderungen
 from .gestaltung import Gestaltung
+from .kundendokument import NICHT_AUFGEGRIFFEN, Abdeckung, Zuordnung
 from .matrix import BEGRUENDET, ERFUELLT, METHODEN, NICHT_ERFUELLT, OPTIONAL, Matrix
 from .satz import (
     BREITE, H2, H3, KLEIN, OHNE_BEREICH, ZELLE, ZELLE_FETT, Kopf, abweichung, angekreuzt, aussagen, erste_seite,
-    gruppenkopf, kacheln, kennung_text, lesbar, logos, mit_symbol, ohne_rand, p, setze, soll_ist, spalten, tabelle,
-    unterschriften, urteil, wortlaut, zeitpunkt,
+    gruppenkopf, kacheln, kennung_text, kennung_zelle, kunden_text, lesbar, logos, mit_symbol, ohne_rand, p, setze,
+    soll_ist, spalten, tabelle, untereinander, unterschriften, urteil, wortlaut, zeitpunkt,
 )
 from .stand import Stand, entwurfsgrund
 
@@ -89,6 +90,14 @@ def aenderungen_text(a: Aenderungen) -> str:
     )
 
 
+# [impl->req~KUN-0005~1]
+def _kunde_im_vergleich(feld: str, x) -> tuple[str, ...]:
+    """Die Kundenkennungen eines Eintrags; hat sich die Zuordnung geändert, alt → neu."""
+    if feld in ("geaendert", "text_geaendert") and x.kunde_alt != x.kunde:
+        return (f"{', '.join(x.kunde_alt) or 'keine'} → {', '.join(x.kunde) or 'keine'}",)
+    return x.kunde
+
+
 def _revision(feld: str, alt: str, neu: str) -> str:
     if feld == "geaendert":
         return f"Rev. {alt} → Rev. {neu}"
@@ -113,7 +122,8 @@ def _aenderungen(a: Aenderungen) -> list:
                 KLEIN,
             ))
         zeilen = [spalten("Kennung", "Revision", "Titel")] + [
-            [p(x.kennung.removeprefix("req~"), ZELLE_FETT), p(_revision(feld, x.revision_alt, x.revision_neu), ZELLE),
+            [kennung_zelle(x.kennung.removeprefix("req~"), _kunde_im_vergleich(feld, x)),
+             p(_revision(feld, x.revision_alt, x.revision_neu), ZELLE),
              p(x.titel, ZELLE)]
             for x in eintraege
         ]
@@ -138,10 +148,67 @@ def _gruppen(
     return ("Bereich" if bereiche is not None else "Fähigkeit"), [(n, k, liste) for n, (k, liste) in gruppen.items()]
 
 
+def _kurz(kennung: str) -> str:
+    """``req~SAF-0001~1`` → „SAF-0001 Rev. 1“."""
+    name, revision = kennung.rsplit("~", 1)
+    return kennung_text(name, revision)
+
+
+def _entfallen_und_offen(ab: Abdeckung) -> list:
+    """Die entfallenen Kennungen mit Grund und die nicht aufgegriffenen, je als eigene Tabelle."""
+    teile: list = [Spacer(1, 4), p("Entfällt", H3), Spacer(1, 2)]
+    entfallen = ab.entfallen()
+    if entfallen:
+        teile.append(tabelle(
+            [spalten("Kennung", "Titel", "Grund")]
+            + [[p(z.eintrag.kennung, ZELLE_FETT), p(z.eintrag.titel, ZELLE), p(z.eintrag.entfaellt, ZELLE)] for z in entfallen],
+            [30, 60, None],
+        ))
+    else:
+        teile.append(p("Keine.", KLEIN))
+    teile += [Spacer(1, 4), p("Nicht aufgegriffen", H3), Spacer(1, 2)]
+    offen = ab.nicht_aufgegriffen()
+    if offen:
+        teile.append(tabelle(
+            [spalten("Kennung", "Titel")] + [[p(z.eintrag.kennung, ZELLE_FETT), p(z.eintrag.titel, ZELLE)] for z in offen],
+            [30, None],
+        ))
+    else:
+        teile.append(p("Keine.", KLEIN))
+    return teile
+
+
+# [impl->req~KUN-0007~1]
+def _abdeckung(ab: Abdeckung) -> list:
+    """Abschnitt Kundendokument im Freigabedokument: je Kennung Titel und aufgreifende Anforderungen, dann die
+    entfallenen mit Grund und die nicht aufgegriffenen gesondert."""
+    aufgegriffen = [z for z in ab.zeilen if z.anforderungen]
+    zahlen = (
+        f"{len(ab.zeilen)} Kennung{'' if len(ab.zeilen) == 1 else 'en'}: {len(aufgegriffen)} aufgegriffen, "
+        f"{len(ab.entfallen())} entfallen, {len(ab.nicht_aufgegriffen())} nicht aufgegriffen."
+    )
+    teile: list = [
+        PageBreak(), p(f"Kundendokument: {ab.name}", H2),
+        p(zahlen + " Mit der Freigabe bestätigt der Auftraggeber die Zuordnung und die entfallenen Kennungen; "
+          "die nicht aufgegriffenen bleiben bis zur Abnahme offene Punkte.", KLEIN),
+        Spacer(1, 3),
+    ]
+    if aufgegriffen:
+        teile.append(tabelle(
+            [spalten("Kennung", "Titel", "Anforderungen")]
+            + [[p(z.eintrag.kennung, ZELLE_FETT), p(z.eintrag.titel, ZELLE), untereinander(_kurz(k) for k in z.anforderungen)]
+               for z in aufgegriffen],
+            [30, None, 40],
+        ))
+    return teile + _entfallen_und_offen(ab)
+
+
 def _anforderung(a: kennungen.Anforderung, bereich: str) -> list:
     t = a.teile
     kennung, revision = a.kennungen[0].rsplit("~", 1)
-    merkmale = ([f"Bereich {bereich}"] if bereich else []) + [f"Stufe {a.stufe}"] + (["intern"] if a.intern else [])
+    # [impl->req~KUN-0005~1]
+    kunde = [kunden_text(a.kundenkennungen)] if a.kundenkennungen else []
+    merkmale = kunde + ([f"Bereich {bereich}"] if bereich else []) + [f"Stufe {a.stufe}"] + (["intern"] if a.intern else [])
     text = wortlaut(
         ohne_markdown(t.aussage),
         t.needs,
@@ -154,6 +221,8 @@ def _anforderung(a: kennungen.Anforderung, bereich: str) -> list:
 # [impl->req~ABN-0001~2]
 # [impl->req~ABN-0007~1]
 # [impl->req~ABN-0009~2]
+# [impl->req~KUN-0005~1]
+# [impl->req~KUN-0007~1]
 # [impl->req~ABN-0012~1]
 # [impl->req~EIN-0006~2]
 # [impl->req~PRZ-0008~2]
@@ -166,9 +235,11 @@ def schreibe_freigabe(
     aenderungen: Aenderungen | None = None,
     gestaltung: Gestaltung = Gestaltung(),
     bereiche: dict[str, str] | None = None,
+    kundendokument: Abdeckung | None = None,
 ) -> Path:
     """Das Freigabedokument als PDF. ``bereiche`` ist die Legende der Bereichskürzel; ohne sie gruppiert es nach
-    Fähigkeit (Ordner der Spezifikation)."""
+    Fähigkeit (Ordner der Spezifikation). ``kundendokument`` ist die Zuordnung zum Kundendokument; ohne sie fehlt
+    der Abschnitt."""
     gueltig = [a for a in anforderungen if len(a.kennungen) == 1]
     kopf = _kopf(
         "Freigabe des Anforderungsstands", projekt, stand, baseline, stand.entwurf,
@@ -202,6 +273,8 @@ def schreibe_freigabe(
     if aenderungen is not None:
         inhalt += [Spacer(1, 3), p(f"Gegenüber {aenderungen.von}: {aenderungen_text(aenderungen)}.", KLEIN)]
         inhalt += [PageBreak(), *_aenderungen(aenderungen)]
+    if kundendokument is not None:
+        inhalt += _abdeckung(kundendokument)
 
     inhalt.append(PageBreak())
     erste = True
@@ -262,7 +335,8 @@ def _abweichungen(m: Matrix) -> list:
     for z in begruendet:
         for b in z.begruendungen:
             unter = f"{METHODEN.get(b.art, b.art)} {b.bezeichnung} · {b.pruefer} · {b.datum}"
-            teile.append(abweichung(kennung_text(z.kennung, z.revision), z.titel, b.begruendung, unter))
+            titel = z.titel + (f" ({kunden_text(z.kundenkennungen)})" if z.kundenkennungen else "")
+            teile.append(abweichung(kennung_text(z.kennung, z.revision), titel, b.begruendung, unter))
     optional = m.anzahl()[OPTIONAL]
     if optional:
         teile.append(p(f"{optionale_text(optional)}.", KLEIN))
@@ -283,12 +357,21 @@ def _maengel() -> list:
     ]
 
 
+# [impl->req~KUN-0004~1]
+def _nicht_aufgegriffen_zeile(z: Zuordnung) -> list:
+    """Eine Kennung des Kundendokuments ohne Anforderung als offener Punkt."""
+    titel = (f"{z.eintrag.titel} – " if z.eintrag.titel else "") + "Kennung des Kundendokuments, keine Anforderung greift sie auf"
+    return [p(z.eintrag.kennung, ZELLE_FETT), p(titel, ZELLE), mit_symbol(NICHT_AUFGEGRIFFEN)]
+
+
 # [impl->req~ABN-0005~3]
 # [impl->req~ABN-0006~1]
 # [impl->req~ABN-0007~1]
 # [impl->req~ABN-0012~1]
 # [impl->req~EIN-0006~2]
 # [impl->req~PRZ-0008~2]
+# [impl->req~KUN-0004~1]
+# [impl->req~KUN-0005~1]
 def schreibe_abnahme(
     m: Matrix, projekt: Projekt, vorbehalte: list[str], datei: Path, gestaltung: Gestaltung = Gestaltung()
 ) -> Path:
@@ -299,7 +382,7 @@ def schreibe_abnahme(
     inhalt: list = [
         *erste_seite(kopf, bool(logos(gestaltung))),
         Spacer(1, 9 * mm),
-        urteil(anzahl, vorbehalte, s.baseline),
+        urteil(anzahl, vorbehalte, s.baseline, nicht_aufgegriffen=len(m.nicht_aufgegriffen())),
         Spacer(1, 7 * mm),
         soll_ist(kopf),
         Spacer(1, 6 * mm),
@@ -311,10 +394,12 @@ def schreibe_abnahme(
         p("Offene Punkte aus der Nachweismatrix", H2),
     ]
     offen = m.offene()
-    if offen:
+    kunde = m.nicht_aufgegriffen()
+    if offen or kunde:
         zeilen = [spalten("Kennung", "Anforderung", "Ergebnis")] + [
-            [p(kennung_text(z.kennung, z.revision), ZELLE_FETT), p(z.titel, ZELLE), mit_symbol(z.ergebnis)] for z in offen
-        ]
+            [kennung_zelle(kennung_text(z.kennung, z.revision), z.kundenkennungen), p(z.titel, ZELLE), mit_symbol(z.ergebnis)]
+            for z in offen
+        ] + [_nicht_aufgegriffen_zeile(k) for k in kunde]
         inhalt.append(tabelle(zeilen, [31, None, 41]))
     elif anzahl[ERFUELLT] == len(m.zeilen):
         inhalt.append(p(f"Keine – {_alle_erfuellt(len(m.zeilen))}."))

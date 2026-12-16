@@ -5,10 +5,11 @@ import re
 import subprocess
 import sys
 import textwrap
+from dataclasses import replace
 from pathlib import Path
 
 from hilfen import anforderung_neu, pdf_seiten, spec_md
-from nachweis import __version__, dokumente, generator, kennungen, matrix, pruefzeugnis, stand
+from nachweis import __version__, dokumente, generator, kennungen, kundendokument, matrix, pruefzeugnis, stand
 from nachweis.__main__ import main
 from nachweis.stand import Stand
 
@@ -43,6 +44,20 @@ def beispiel_bericht(vorbehalte: list[str] | None = None) -> dict:
     return pruefzeugnis.bericht(beispiel_matrix(), PROJEKT, vorbehalte or [], __version__, wortlaut)
 
 
+def beispiel_bericht_mit_kunde() -> dict:
+    """Wie ``beispiel_bericht``, dazu ein Kundendokument: Erst damit kommt jedes Feld der Formatversion 3 vor."""
+    m = beispiel_matrix()
+    m.zeilen[1] = replace(m.zeilen[1], kundenkennungen=("LH-017",))
+    dokument = kundendokument.Kundendokument("Lastenheft", Path("kunde/lh.csv"), (
+        kundendokument.Eintrag("LH-017", "Alarm", zeile=2),
+        kundendokument.Eintrag("LH-001", "Allgemeines", "Kapitelüberschrift", zeile=3),
+        kundendokument.Eintrag("LH-002", "Quittieren", zeile=4),
+    ))
+    m.kundendokument = kundendokument.abdeckung(dokument, m.zeilen)
+    wortlaut = kennungen.lies_anforderungen(spec_md(anforderung_neu("req~alarm~1", "Alarm")), Path("openspec/specs/t/spec.md"))
+    return pruefzeugnis.bericht(m, PROJEKT, [], __version__, wortlaut)
+
+
 def schreibe_json(datei: Path, daten, **format_angaben) -> Path:
     datei.write_text(json.dumps(daten, ensure_ascii=False, **format_angaben), encoding="utf-8")
     return datei
@@ -68,9 +83,9 @@ ASPEC = (
 )
 
 
-def abnahme_im_projekt(tmp_path: Path, git_antworten: dict[str, str]):
+def abnahme_im_projekt(tmp_path: Path, git_antworten: dict[str, str], spec: str = SPEC):
     (tmp_path / "openspec/specs/t").mkdir(parents=True)
-    (tmp_path / "openspec/specs/t/spec.md").write_text(SPEC, encoding="utf-8")
+    (tmp_path / "openspec/specs/t/spec.md").write_text(spec, encoding="utf-8")
     (tmp_path / "junit.xml").write_text(
         '<testsuite timestamp="2026-12-14T09:00:00"><testcase classname="t" name="test_alarm"/></testsuite>',
         encoding="utf-8",
@@ -86,7 +101,7 @@ def abnahme_im_projekt(tmp_path: Path, git_antworten: dict[str, str]):
     return generator.abnahme(tmp_path, oft_lauf, git, tmp_path / "aus", [tmp_path / "junit.xml"])
 
 
-# [utest~test_bericht_und_matrix_aus_demselben_lauf~1->req~PRZ-0001~3]
+# [utest~test_bericht_und_matrix_aus_demselben_lauf~1->req~PRZ-0001~4]
 def test_bericht_und_matrix_aus_demselben_lauf(tmp_path):
     m, gruende, dateien = abnahme_im_projekt(tmp_path, {"describe": "baseline/1.0\n", "tag": "v1.0.0\nbaseline/1.0\n"})
     (bericht_datei,) = [d for d in dateien if d.name == "pruefzeugnis.json"]
@@ -109,7 +124,7 @@ def test_bericht_und_matrix_aus_demselben_lauf(tmp_path):
     assert gruende[0] in protokoll and "v1.0.0 Commit abc123def456" in protokoll
 
 
-# [utest~test_interne_anforderung_im_bericht_gekennzeichnet~1->req~PRZ-0001~3]
+# [utest~test_interne_anforderung_im_bericht_gekennzeichnet~1->req~PRZ-0001~4]
 def test_interne_anforderung_im_bericht_gekennzeichnet(tmp_path):
     _, _, dateien = abnahme_im_projekt(tmp_path, {})
     daten = json.loads(next(d for d in dateien if d.name == "pruefzeugnis.json").read_text(encoding="utf-8"))
@@ -117,7 +132,7 @@ def test_interne_anforderung_im_bericht_gekennzeichnet(tmp_path):
     assert intern == {"req~alarm": False, "req~hilfe": True}
 
 
-# [utest~test_stand_mit_vorbehalt_im_bericht~1->req~PRZ-0001~3]
+# [utest~test_stand_mit_vorbehalt_im_bericht~1->req~PRZ-0001~4]
 def test_stand_mit_vorbehalt_im_bericht(tmp_path):
     ohne_baseline = Stand(stand.KEINE_BASELINE, "abc123def456", "t", True, ("nachweise/neu.toml",))
     gruende = generator.vorbehalte(ohne_baseline, [])
@@ -155,7 +170,7 @@ def test_bericht_als_datei_mit_sortierten_schluesseln(tmp_path):
     roh = datei.read_bytes()
     assert roh.endswith(b"}\n") and b"\r\n" not in roh and "Alarm über 28 °C".encode() in roh
     schluessel = re.findall(r'^  "([a-z_]+)":', roh.decode("utf-8"), re.MULTILINE)
-    assert schluessel == sorted(schluessel) and len(schluessel) == 9
+    assert schluessel == sorted(schluessel) and len(schluessel) == 10
 
 
 # ---------------------------------------------------------------- Format in den Konventionen
@@ -201,9 +216,12 @@ def felder_des_berichts(daten: dict, praefix: str = "") -> set[str]:
 # [utest~test_bericht_enthaelt_genau_die_beschriebenen_felder~1->req~PRZ-0002~1]
 def test_bericht_enthaelt_genau_die_beschriebenen_felder():
     beschrieben = felder_der_beschreibung(KONVENTIONEN.read_text(encoding="utf-8"))
-    daten = beispiel_bericht()
-    assert felder_des_berichts(daten) == beschrieben
-    assert beschrieben == set(pruefzeugnis.FELDER)  # dieselben Felder prüft sichte als Pflichtfelder
+    daten = beispiel_bericht_mit_kunde()
+    # „kundendokument“ selbst ist beschrieben, weil es null sein kann; als Objekt zählen nur seine Felder.
+    assert felder_des_berichts(daten) == beschrieben - {"kundendokument"}
+    assert felder_des_berichts(beispiel_bericht()) == beschrieben - set(pruefzeugnis.KUNDENDOKUMENT)
+    # dieselben Felder prüft sichte als Pflichtfelder, die des Kundendokuments, wenn es nicht null ist
+    assert beschrieben == set(pruefzeugnis.FELDER) | set(pruefzeugnis.KUNDENDOKUMENT)
     assert {"anforderungen[].belege[].pruefer", "zusammenfassung.nicht_geprueft", "stand.vorbehalte"} <= beschrieben
 
     # Gegenprobe: ein Feld nur im Bericht oder nur in der Beschreibung fällt auf.
@@ -291,10 +309,10 @@ def test_nur_anders_formatiert_passt_weiter(tmp_path, capsys):
     assert "passt NICHT" not in capsys.readouterr().out
 
 
-# [utest~test_sichte_gibt_die_angaben_in_fester_reihenfolge_aus~1->req~PRZ-0004~3]
+# [utest~test_sichte_gibt_die_angaben_in_fester_reihenfolge_aus~1->req~PRZ-0004~4]
 def test_sichte_gibt_die_angaben_in_fester_reihenfolge_aus():
     zeilen = pruefzeugnis.sichte(beispiel_bericht()).zeilen
-    assert zeilen[0] == f"Prüfzeugnis Temperaturlogger · erzeugt mit nachweis {__version__} · Format 2"
+    assert zeilen[0] == f"Prüfzeugnis Temperaturlogger · erzeugt mit nachweis {__version__} · Format 3"
     assert zeilen[2] == "Stand: Baseline baseline/1.0 · Commit abc123def456 (kein Tag) · 2026-12-14T10:00:00+01:00"
     assert zeilen[3] == "Abnahmefähig: ja"
     assert zeilen[4] == (
@@ -308,7 +326,7 @@ def test_sichte_gibt_die_angaben_in_fester_reihenfolge_aus():
     assert "  - mp-09.toml: Nachweis zu unbekannter Anforderung req~alt~1" in zeilen
 
 
-# [utest~test_sichte_nennt_offene_anforderungen~1->req~PRZ-0004~3]
+# [utest~test_sichte_nennt_offene_anforderungen~1->req~PRZ-0004~4]
 def test_sichte_nennt_offene_anforderungen():
     zeilen = pruefzeugnis.sichte(beispiel_bericht()).zeilen
     offen = zeilen[zeilen.index("Offen:") + 1:zeilen.index("Begründete Abweichungen:")]
@@ -318,7 +336,7 @@ def test_sichte_nennt_offene_anforderungen():
     ]
 
 
-# [utest~test_sichte_nennt_begruendete_abweichungen~1->req~PRZ-0004~3]
+# [utest~test_sichte_nennt_begruendete_abweichungen~1->req~PRZ-0004~4]
 def test_sichte_nennt_begruendete_abweichungen():
     zeilen = pruefzeugnis.sichte(beispiel_bericht()).zeilen
     i = zeilen.index("Begründete Abweichungen:")
@@ -339,10 +357,10 @@ def test_sichte_bei_vorbehalt_nicht_abnahmefaehig():
 
 def test_sichte_ohne_projektnamen():
     daten = pruefzeugnis.bericht(beispiel_matrix(), dokumente.Projekt(), [], "9.9.9")
-    assert pruefzeugnis.sichte(daten).zeilen[0] == "Prüfzeugnis · erzeugt mit nachweis 9.9.9 · Format 2"
+    assert pruefzeugnis.sichte(daten).zeilen[0] == "Prüfzeugnis · erzeugt mit nachweis 9.9.9 · Format 3"
 
 
-# [utest~test_unbekannte_formatversion_endet_mit_2~1->req~PRZ-0004~3]
+# [utest~test_unbekannte_formatversion_endet_mit_2~1->req~PRZ-0004~4]
 def test_unbekannte_formatversion_endet_mit_2(tmp_path, capsys):
     daten = beispiel_bericht()
     daten["format"] = pruefzeugnis.FORMAT + 1
@@ -353,7 +371,7 @@ def test_unbekannte_formatversion_endet_mit_2(tmp_path, capsys):
     assert f"bekannte Formatversion {pruefzeugnis.FORMAT}" in fehler
 
 
-# [utest~test_kein_bericht_endet_mit_2~1->req~PRZ-0004~3]
+# [utest~test_kein_bericht_endet_mit_2~1->req~PRZ-0004~4]
 def test_kein_bericht_endet_mit_2(tmp_path, capsys):
     ohne_titel = beispiel_bericht()
     del ohne_titel["anforderungen"][0]["titel"]
@@ -379,7 +397,7 @@ def test_kein_bericht_endet_mit_2(tmp_path, capsys):
 BERICHT_1_4_0 = WURZEL / "beispiel" / "nachweise" / "in-02-sensormodul-pruefzeugnis.json"
 
 
-# [utest~test_bereich_im_bericht~1->req~PRZ-0001~3]
+# [utest~test_bereich_im_bericht~1->req~PRZ-0001~4]
 def test_bereich_im_bericht():
     m = matrix.Matrix(
         SAUBER,
@@ -390,13 +408,13 @@ def test_bereich_im_bericht():
         mit_bereich=True,
     )
     daten = pruefzeugnis.bericht(m, PROJEKT, [], __version__)
-    assert daten["format"] == 2
+    assert daten["format"] == 3
     assert {a["kennung"]: a["bereich"] for a in daten["anforderungen"]} == {"req~SEC-0001": "Security", "req~SAF-0001": "Safety"}
     # Ohne Legende ist der Bereich jeder Anforderung leer, das Feld aber da.
     assert {a["bereich"] for a in beispiel_bericht()["anforderungen"]} == {""}
 
 
-# [utest~test_bericht_im_projekt_mit_legende~1->req~PRZ-0001~3]
+# [utest~test_bericht_im_projekt_mit_legende~1->req~PRZ-0001~4]
 def test_bericht_im_projekt_mit_legende(tmp_path):
     (tmp_path / "nachweis.toml").write_text('[kuerzel]\nFNC = "Funktion"\n', encoding="utf-8")
     m, _, dateien = abnahme_im_projekt(tmp_path, {})
@@ -405,7 +423,7 @@ def test_bericht_im_projekt_mit_legende(tmp_path):
     assert all("bereich" in a for a in daten["anforderungen"])
 
 
-# [utest~test_sichte_liest_bericht_der_formatversion_1~1->req~PRZ-0004~3]
+# [utest~test_sichte_liest_bericht_der_formatversion_1~1->req~PRZ-0004~4]
 def test_sichte_liest_bericht_der_formatversion_1(capsys):
     daten = json.loads(BERICHT_1_4_0.read_text(encoding="utf-8"))
     assert daten["format"] == 1 and all("bereich" not in a for a in daten["anforderungen"])
@@ -415,7 +433,7 @@ def test_sichte_liest_bericht_der_formatversion_1(capsys):
     assert "(Tag nicht im Bericht, Formatversion 1)" in ausgabe
 
 
-# [utest~test_feld_der_formatversion_2_fehlt~1->req~PRZ-0004~3]
+# [utest~test_feld_der_formatversion_2_fehlt~1->req~PRZ-0004~4]
 def test_feld_der_formatversion_2_fehlt(tmp_path, capsys):
     daten = beispiel_bericht()
     del daten["anforderungen"][0]["bereich"]
@@ -433,7 +451,7 @@ def test_feld_der_formatversion_2_fehlt(tmp_path, capsys):
     assert main(["sichte", str(schreibe_json(tmp_path / "format-1.json", alt))]) == 0
 
 
-# [utest~test_tag_im_bericht_und_in_der_sichtung~1->req~PRZ-0001~3, req~PRZ-0004~3]
+# [utest~test_tag_im_bericht_und_in_der_sichtung~1->req~PRZ-0001~4, req~PRZ-0004~4]
 def test_tag_im_bericht_und_in_der_sichtung():
     mit_tag = Stand("baseline/1.0", "abc123def456", "2026-12-14T10:00:00+01:00", False, tags=("v1.0.0", "v1.0"))
     daten = pruefzeugnis.bericht(beispiel_matrix(mit_tag), PROJEKT, [], __version__)
@@ -444,3 +462,84 @@ def test_tag_im_bericht_und_in_der_sichtung():
     # Gegenprobe: ohne Tag eine leere Liste und „kein Tag“.
     assert beispiel_bericht()["stand"]["tags"] == []
     assert "(kein Tag)" in pruefzeugnis.sichte(beispiel_bericht()).zeilen[2]
+
+
+# ---------------------------------------------------------------- Kundendokument und Formatversion 3 (1.6.0)
+
+# Ein echter Bericht der Formatversion 2, erzeugt mit nachweis 1.5.1.
+BERICHT_1_5_1 = WURZEL / "tests" / "daten" / "pruefzeugnis-format-2.json"
+
+
+# [utest~test_kundendokument_im_bericht~1->req~PRZ-0001~4]
+def test_kundendokument_im_bericht(tmp_path):
+    (tmp_path / "nachweis.toml").write_text(
+        '[kundendokument]\nname = "Lastenheft"\nliste = "lh.csv"\n', encoding="utf-8"
+    )
+    (tmp_path / "lh.csv").write_text("Kennung;Titel\nLH-017;Alarm über 28 °C\n", encoding="utf-8")
+    m, _, dateien = abnahme_im_projekt(tmp_path, {}, SPEC.replace(
+        "Verbindlichkeit: MUST\n\nDas System speichert", "Verbindlichkeit: MUST\n\nKundenkennung: LH-017\n\nDas System speichert", 1
+    ))
+    daten = json.loads(next(d for d in dateien if d.name == "pruefzeugnis.json").read_text(encoding="utf-8"))
+    assert daten["format"] == 3
+    alarm = next(a for a in daten["anforderungen"] if a["kennung"] == "req~alarm")
+    assert alarm["kundenkennungen"] == ["LH-017"] and alarm["ergebnis"] == matrix.ERFUELLT
+    (lh017,) = daten["kundendokument"]["kennungen"]
+    assert daten["kundendokument"]["name"] == "Lastenheft"
+    assert (lh017["titel"], lh017["anforderungen"], lh017["ergebnis"]) == ("Alarm über 28 °C", ["req~alarm~1"], matrix.ERFUELLT)
+    # Dasselbe Ergebnis wie im PDF des Prüfzeugnisses aus demselben Lauf.
+    text = " ".join(pdf_seiten(next(d for d in dateien if d.name == "pruefzeugnis.pdf")))
+    assert "LH-017 Alarm über 28 °C alarm Rev. 1 erfüllt" in text
+
+
+# [utest~test_ohne_kundendokument_null_und_leere_listen~1->req~PRZ-0001~4]
+def test_ohne_kundendokument_null_und_leere_listen():
+    daten = beispiel_bericht()
+    assert daten["kundendokument"] is None
+    assert all(a["kundenkennungen"] == [] for a in daten["anforderungen"])
+
+
+# [utest~test_sichte_nennt_nicht_aufgegriffene_kennung~1->req~PRZ-0004~4]
+def test_sichte_nennt_nicht_aufgegriffene_kennung():
+    zeilen = pruefzeugnis.sichte(beispiel_bericht_mit_kunde()).zeilen
+    offen = zeilen[zeilen.index("Offen:") + 1:zeilen.index("Begründete Abweichungen:")]
+    assert offen[-1] == "  LH-002  Quittieren: nicht aufgegriffen (Kundendokument Lastenheft)"
+    assert not any("LH-001" in z or "LH-017" in z for z in offen)  # entfällt bzw. aufgegriffen
+
+    # Nur die Kennung offen: „Offen:“ statt „Offen: keine“.
+    m = matrix.Matrix(SAUBER, [matrix.Zeile("req~a", "1", "A", ("Test",), (), matrix.ERFUELLT)])
+    dokument = kundendokument.Kundendokument("Lastenheft", Path("lh.csv"), (kundendokument.Eintrag("LH-002", "Quittieren"),))
+    m.kundendokument = kundendokument.abdeckung(dokument, m.zeilen)
+    zeilen = pruefzeugnis.sichte(pruefzeugnis.bericht(m, PROJEKT, [], __version__)).zeilen
+    assert "Offen:" in zeilen and "Offen: keine" not in zeilen
+
+
+# [utest~test_sichte_liest_bericht_der_formatversion_2~1->req~PRZ-0004~4]
+def test_sichte_liest_bericht_der_formatversion_2(capsys):
+    daten = json.loads(BERICHT_1_5_1.read_text(encoding="utf-8"))
+    assert daten["format"] == 2 and "kundendokument" not in daten
+    assert all("kundenkennungen" not in a for a in daten["anforderungen"])
+    assert main(["sichte", str(BERICHT_1_5_1)]) == 0
+    ausgabe = capsys.readouterr().out
+    assert "erzeugt mit nachweis 1.5.1 · Format 2" in ausgabe and "Prüfsumme: passt" in ausgabe
+    assert "req~FNC-0001~1  Messgenauigkeit: nicht geprüft" in ausgabe
+
+
+# [utest~test_feld_der_formatversion_3_fehlt~1->req~PRZ-0004~4]
+def test_feld_der_formatversion_3_fehlt(tmp_path, capsys):
+    ohne_kennungen = beispiel_bericht()
+    del ohne_kennungen["anforderungen"][0]["kundenkennungen"]
+    assert main(["sichte", str(schreibe_json(tmp_path / "a.json", ohne_kennungen))]) == 2
+    assert "Pflichtfeld „anforderungen[].kundenkennungen“ fehlt" in capsys.readouterr().err
+    ohne_dokument = beispiel_bericht()
+    del ohne_dokument["kundendokument"]
+    assert main(["sichte", str(schreibe_json(tmp_path / "b.json", ohne_dokument))]) == 2
+    assert "Pflichtfeld „kundendokument“ fehlt" in capsys.readouterr().err
+    ohne_ergebnis = beispiel_bericht_mit_kunde()
+    del ohne_ergebnis["kundendokument"]["kennungen"][1]["ergebnis"]
+    assert main(["sichte", str(schreibe_json(tmp_path / "c.json", ohne_ergebnis))]) == 2
+    assert "Pflichtfeld „kundendokument.kennungen[].ergebnis“ fehlt" in capsys.readouterr().err
+
+    # Gegenprobe: Derselbe Bericht als Formatversion 2 kennt die Felder nicht und ist vollständig.
+    alt = {**ohne_dokument, "format": 2}
+    alt["pruefsumme"] = pruefzeugnis.pruefsumme(alt)
+    assert main(["sichte", str(schreibe_json(tmp_path / "format-2.json", alt))]) == 0

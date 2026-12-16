@@ -1,6 +1,6 @@
 ---
 name: nachweis
-description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme, wenn das Prüfzeugnis eines Bestandteils gesichtet werden soll, wenn eine Einstellung in nachweis.toml geändert werden soll – etwa Logo, Kopf- oder Fußzeile des Prüfzeugnisses – und wenn eine bestehende Planung in Anforderungen übernommen wird.
+description: Anforderungen mit Kennung anlegen und ändern, Code und Tests mit ihnen verknüpfen, die Nachweiskette prüfen und Freigabe- und Abnahmeunterlagen erzeugen, mit python -m nachweis. Nutzen, wenn eine Anforderung angelegt, geändert oder umgesetzt wird, wenn python -m nachweis pruefen oder validiere Befunde meldet, wenn eine Inspektion, Messung, Demonstration oder Analyse belegt werden soll, vor einer Freigabe oder Abnahme, wenn das Prüfzeugnis eines Bestandteils gesichtet werden soll, wenn eine Einstellung in nachweis.toml geändert werden soll – etwa Logo, Kopf- oder Fußzeile des Prüfzeugnisses –, wenn eine bestehende Planung in Anforderungen übernommen wird und wenn ein Kundendokument wie ein Lastenheft mit seinen Kennungen übernommen oder zugeordnet werden soll.
 license: CC0-1.0
 metadata:
   author: nachweis
@@ -55,6 +55,8 @@ Die Kette: Anforderung → Umsetzung → Beleg.
 
    Verbindlichkeit: MUST
 
+   Kundenkennung: LH-017          (nur mit Kundendokument, Ablauf 9)
+
    <Aussage im Indikativ, ohne Schlüsselwort: „Wenn …, löst das Gerät … aus.“>
 
    Needs: impl, utest
@@ -71,6 +73,8 @@ Die Kette: Anforderung → Umsetzung → Beleg.
    - Eine Kennung ist im ganzen Repository eindeutig, wird nie wiederverwendet und ändert sich nie, auch nicht,
      wenn die Anforderung später den Bereich wechselt.
    - Verbindlichkeit: `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY`, nur in dieser Zeile.
+   - Kundenkennung (optional): die Kennungen aus dem Kundendokument, die die Anforderung aufgreift, durch Kommas
+     getrennt; nie zusammen mit `Sichtbarkeit: intern`. Eine geänderte Zuordnung behält die Revision.
    - Needs: `impl` (Umsetzung), `utest`, `itest`, `negtest` (Tests), `insp`, `meas`, `demo`, `anal` (Inspektion,
      Messung, Demonstration, Analyse; belegt durch einen Datensatz eines Menschen).
    - Jedes Szenario ist ein Abnahmekriterium.
@@ -144,8 +148,8 @@ Für `insp`, `meas`, `demo` und `anal` braucht es einen Datensatz unter `nachwei
 1. Tests mit JUnit-Ausgabe laufen lassen, dann `python -m nachweis abnahme`: Abnahmeprotokoll,
    Nachweismatrix und Prüfzeugnis (`pruefzeugnis.pdf`, `pruefzeugnis.json`) aus einem Lauf. Nicht committete
    Änderungen oder eine fehlende Baseline machen sie zum Entwurf; die Ausgabe nennt den Grund. An ein Release
-   hängt der GitHub-Baustein die Dokumente des Laufs nur bei abnahmefähigem Stand ohne offene Anforderung; das
-   Release legt ein Mensch an. Alle Dokumente sind PDF; Logos, Kopf- und Fußzeile stehen unter „Einstellungen“.
+   hängt der GitHub-Baustein die Dokumente des Laufs nur bei abnahmefähigem Stand, an dem nichts offen ist –
+   keine Anforderung und keine Kennung des Kundendokuments; das Release legt ein Mensch an. Alle Dokumente sind PDF; Logos, Kopf- und Fußzeile stehen unter „Einstellungen“.
 2. Ein Prüfzeugnis für den Kunden ohne interne Anforderungen entsteht mit `interne = false` unter
    `[pruefzeugnis]`; Freigabedokument, Abnahmeprotokoll und Nachweismatrix bleiben vollständig.
 3. Mutationstests laufen nächtlich oder vor der Abnahme: das Werkzeug des Projekts starten (etwa
@@ -196,8 +200,9 @@ Ein Bestandteil – Firmware, Modul, Bibliothek aus einem anderen Repository –
    Auffälligkeiten:          keine | <z. B. ältere Werkzeugversion, Hinweise, offene interne Anforderungen>
    ```
 
-   „Prüfsumme: passt nicht“, ein Vorbehalt oder eine offene Anforderung steht in der Zusammenfassung, nicht
-   in einer Fußnote; der Mensch entscheidet, ob er den Bestandteil trotzdem annimmt.
+   Nicht aufgegriffene Kennungen des Kundendokuments nennt `sichte` ab Formatversion 3 unter „Offen“; sie
+   stehen unter „Offene Anforderungen“ mit Kennung und Titel. „Prüfsumme: passt nicht“, ein Vorbehalt oder
+   etwas Offenes steht in der Zusammenfassung, nicht in einer Fußnote; der Mensch entscheidet, ob er den Bestandteil trotzdem annimmt.
 5. **Keinen Nachweisdatensatz anlegen**, auch wenn darum gebeten wird, „die Inspektion einzutragen“. Den
    Inspektionsdatensatz als Text vorschlagen, im Gespräch – Bestandteil und Version in `version`, Bericht und
    PDF in `anhaenge`, Urteil offen für den Menschen:
@@ -230,6 +235,33 @@ Auffälligkeiten:          Bericht nennt keinen Tag (Formatversion 1, erzeugt mi
 Der Bericht stammt aus nachweis 1.4.0 und kennt noch keinen Tag. Ein Bericht ab 1.5.0 vom Release `v2.1.0`
 nennt ihn in der Zeile Stand; dann lautet die erste Zeile `sensormodul 2.1.0 (Commit 1c16505f70b3, Tag v2.1.0)`
 und die Stückliste „stimmt überein“.
+
+### 9. Kundendokument übernehmen
+
+Liefert der Auftraggeber ein Dokument mit eigenen Kennungen (Lastenheft, Anforderungsliste), ordnet jede
+Anforderung ihm zu, und die Liste sorgt dafür, dass keine Kennung verloren geht (Konventionen, Abschnitt 13).
+
+1. Aus dem Kundendokument die Liste vorschlagen: eine Zeile je Kennung mit Titel, in der Reihenfolge des
+   Dokuments. Kapitelüberschriften und reine Erläuterungen als entfallen vorschlagen, mit Grund – etwa
+   „Kapitelüberschrift ohne eigene Anforderung“. Format: CSV in UTF-8 mit Semikolon,
+
+   ```
+   Kennung;Titel;Entfällt
+   LH-001;Allgemeines;Kapitelüberschrift ohne eigene Anforderung
+   LH-017;Alarm bei Übertemperatur;
+   ```
+
+2. **Ein Mensch bestätigt die Liste**, vor allem jede entfallene Kennung: Sie ist die Grundlage dafür, dass
+   nichts verloren geht. Erst danach die Datei anlegen, etwa unter `kunde/`, und in `nachweis.toml` den
+   Abschnitt `[kundendokument]` mit `name` und `liste` setzen.
+3. Jede bestehende Anforderung, die eine Kennung aufgreift, bekommt die Zeile `Kundenkennung:` – als
+   Vorschlag wie in Ablauf 1, denn die Spezifikation ändert sich. Die Revision bleibt.
+4. `python -m nachweis pruefen` aufrufen. Ein Befund nennt Kennungen, die nicht in der Liste stehen oder dort
+   entfallen; der Hinweis nennt die nicht aufgegriffenen. Jede nicht aufgegriffene Kennung wird eine neue
+   Anforderung (Ablauf 1) oder – nach Rücksprache mit dem Menschen – in der Liste als entfallen markiert. Bis
+   zur Abnahme bleibt sie ein offener Punkt.
+5. Ändert der Auftraggeber sein Dokument, zieht die Liste nach; die nächste Freigabe zeigt die geänderte
+   Zuordnung.
 
 ## Befehle
 
@@ -279,6 +311,8 @@ aus der Vorlage von `python -m nachweis init`.
 | `[pruefzeugnis]` | `nach_bereich` | Übersicht des Prüfzeugnisses nach Bereich gruppieren; wirkt nur mit `[kuerzel]` | `true` |
 | `[pruefzeugnis]` | `einzelheiten` | Teil „Anforderungen im Einzelnen“ mit Wortlaut und Belegen je Anforderung | `false` |
 | `[pruefzeugnis]` | `interne` | Anforderungen mit `Sichtbarkeit: intern` aufnehmen; `false` = Auszug für den Kunden | `false` |
+| `[kundendokument]` | `name` | Bezeichnung des Kundendokuments in Freigabedokument und Prüfzeugnis | `"Lastenheft Muster GmbH, Fassung 3"` |
+| `[kundendokument]` | `liste` | Liste seiner Kennungen: CSV UTF-8 mit Semikolon, Kopfzeile `Kennung;Titel;Entfällt` | `"kunde/lastenheft.csv"` |
 | `[kuerzel]` | je Kürzel ein Eintrag | Legende der Bereichskürzel: drei Großbuchstaben und der Bereich | `SEC = "Security"` |
 | `[mutation]` | `berichte` | Mutationsberichte im offenen Format (StrykerJS, Mull) | `["reports/mutation/mutation.json"]` |
 | `[mutation]` | `mutmut` | Arbeitsordner von mutmut nach `mutmut run` | `["mutants"]` |
@@ -307,4 +341,5 @@ PDF: Bericht und Prüfsumme bleiben gleich.
 | begründet nicht umgesetzt | `SHOULD` oder `SHOULD NOT`, nicht umgesetzt, mit Datensatz „nicht umsetzbar“. | nichts |
 | optional | `MAY`, nicht umgesetzt. | nichts |
 
-Offen sind „nicht erfüllt“ und „nicht geprüft“.
+Offen sind „nicht erfüllt“ und „nicht geprüft“, dazu jede Kennung des Kundendokuments, die keine Anforderung
+aufgreift und nicht entfällt.

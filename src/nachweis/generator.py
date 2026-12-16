@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import (
-    __version__, aenderungen, ausgabe, dokumente, freigaben, gestaltung, junit, kennungen, kuerzel, manuell, matrix,
+    __version__, aenderungen, ausgabe, dokumente, freigaben, gestaltung, junit, kennungen, kuerzel, kundendokument, manuell, matrix,
     mutation, oft, pdf, pruefung, pruefzeugnis, staende, stand,
 )
 
@@ -39,11 +39,12 @@ def erzeuge(
             f"{ergebnisse.uebergangen} Testergebnis(se) aus Arbeitskopien von Mutationswerkzeugen "
             f"({', '.join(junit.ARBEITSKOPIEN)}) übergangen"
         )
-    return _mit_mutation(_mit_bereich(m, konfig), wurzel, konfig, elemente)
+    m = _mit_kundendokument(_mit_bereich(m, konfig), wurzel, konfig)
+    return _mit_mutation(m, wurzel, konfig, elemente)
 
 
-# [impl->req~MAT-0006~5]
-# [impl->req~PRZ-0001~3]
+# [impl->req~MAT-0006~6]
+# [impl->req~PRZ-0001~4]
 def _mit_bereich(m: matrix.Matrix, konfig: pruefung.Konfiguration) -> matrix.Matrix:
     """Bereich je Anforderung aus der Legende der Bereichskürzel; ohne Legende bleibt er leer."""
     if konfig.legende is None:
@@ -51,6 +52,34 @@ def _mit_bereich(m: matrix.Matrix, konfig: pruefung.Konfiguration) -> matrix.Mat
     bereiche = konfig.legende.bereiche
     m.mit_bereich = True
     m.zeilen = [replace(z, bereich=kuerzel.bereich(z.kennung, bereiche)) for z in m.zeilen]
+    return m
+
+
+LISTE_FEHLERHAFT = (
+    "Liste des Kundendokuments fehlerhaft – die Dokumente zeigen keine Zuordnung; die Befunde nennt "
+    "python -m nachweis pruefen"
+)
+
+
+def lies_kundendokument(
+    wurzel: Path, konfig: pruefung.Konfiguration
+) -> tuple[kundendokument.Kundendokument | None, bool]:
+    """(Kundendokument, fehlerhaft): ohne Abschnitt (None, False), mit fehlerhafter Liste (None, True)."""
+    if konfig.kundendokument is None:
+        return None, False
+    dokument, befunde = kundendokument.lies(konfig.kundendokument, wurzel, wurzel / pruefung.KONFIGDATEI)
+    return dokument, bool(befunde)
+
+
+# [impl->req~KUN-0004~1]
+# [impl->req~KUN-0006~1]
+def _mit_kundendokument(m: matrix.Matrix, wurzel: Path, konfig: pruefung.Konfiguration) -> matrix.Matrix:
+    """Die Zuordnung der Kennungen des Kundendokuments mit dem Ergebnis dieses Laufs; ohne Abschnitt keine."""
+    dokument, fehlerhaft = lies_kundendokument(wurzel, konfig)
+    if fehlerhaft:
+        m.hinweise.append(LISTE_FEHLERHAFT)
+    if dokument is not None:
+        m.kundendokument = kundendokument.abdeckung(dokument, m.zeilen)
     return m
 
 
@@ -118,7 +147,7 @@ def mutationsvermerk(
 MATRIX_PDF, MATRIX_CSV, ABNAHMEPROTOKOLL = "nachweismatrix.pdf", "nachweismatrix.csv", "abnahmeprotokoll.pdf"
 
 
-# [impl->req~MAT-0006~5]
+# [impl->req~MAT-0006~6]
 def schreibe(
     m: matrix.Matrix,
     ordner: Path,
@@ -181,7 +210,7 @@ def vorbehalte(s: stand.Stand, gueltig: list[freigaben.Baseline]) -> list[str]:
 
 
 # [impl->req~ABN-0005~3]
-# [impl->req~PRZ-0001~3]
+# [impl->req~PRZ-0001~4]
 # [impl->req~PRZ-0005~4]
 # [impl->req~PRZ-0008~2]
 # [impl->req~PRZ-0010~1]
@@ -215,6 +244,7 @@ def abnahme(
 # [impl->req~ABN-0001~2]
 # [impl->req~ABN-0003~2]
 # [impl->req~PRZ-0009~2]
+# [impl->req~KUN-0007~1]
 def freigabe(
     wurzel: Path, git: stand.GitLauf, baseline: str, ordner: Path, melde: Callable[[str], None] = lambda _: None
 ) -> tuple[Path, stand.Stand, aenderungen.Aenderungen | None]:
@@ -230,5 +260,9 @@ def freigabe(
     name = "freigabe-" + baseline.replace("/", "-") + ".pdf"
     form = gestaltung_der_dokumente(wurzel, konfig, melde)
     bereiche = konfig.legende.bereiche if konfig.legende is not None else None
-    datei = dokumente.schreibe_freigabe(anforderungen, s, baseline, konfig.projekt, ordner / name, aend, form, bereiche)
+    dokument, _ = lies_kundendokument(wurzel, konfig)  # eine fehlerhafte Liste meldet die Kommandozeile
+    abdeckung = kundendokument.abdeckung_der_freigabe(dokument, anforderungen) if dokument is not None else None
+    datei = dokumente.schreibe_freigabe(
+        anforderungen, s, baseline, konfig.projekt, ordner / name, aend, form, bereiche, abdeckung
+    )
     return datei, s, aend

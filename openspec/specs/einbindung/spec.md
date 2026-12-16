@@ -298,11 +298,11 @@ Needs: impl, utest
 - **THEN** liegt neben den Vorlagen der Lizenztext CC0-1.0, und die Paketangaben nennen `Apache-2.0 AND CC0-1.0`
 
 ### Requirement: Prüfzeugnis am Release
-`req~EIN-0014~3`
+`req~EIN-0014~4`
 
 Verbindlichkeit: MUST
 
-Mit der Option `--release-anhang <datei>` schreibt `python -m nachweis ci` die Pfade aller Dokumente des Laufs in die Datei, wenn jeder Schritt bestanden ist, der Stand keinen Vorbehalt hat und keine Anforderung offen ist, und sonst eine leere Datei und die Gründe in die Ausgabe; der GitHub-Baustein hängt bei einem Release die genannten Dateien an und bei jedem anderen Ereignis nichts.
+Mit der Option `--release-anhang <datei>` schreibt `python -m nachweis ci` die Pfade aller Dokumente des Laufs in die Datei, wenn jeder Schritt bestanden ist, der Stand keinen Vorbehalt hat und nichts offen ist, weder eine Anforderung noch eine Kennung des Kundendokuments, und sonst eine leere Datei und die Gründe in die Ausgabe; der GitHub-Baustein hängt bei einem Release die genannten Dateien an und bei jedem anderen Ereignis nichts.
 
 Needs: impl, utest
 
@@ -325,6 +325,10 @@ Needs: impl, utest
 #### Scenario: Offene Anforderung
 - **WHEN** eine Anforderung offen ist
 - **THEN** bleibt die Datei leer, und der Grund nennt ihre Kennung
+
+#### Scenario: Nicht aufgegriffene Kennung
+- **WHEN** jede Anforderung erfüllt ist und die Kennung `LH-002` des Kundendokuments nicht aufgegriffen ist
+- **THEN** bleibt die Datei leer, und der Grund nennt `LH-002`
 
 #### Scenario: Fehlgeschlagener Schritt
 - **WHEN** die Validierung oder die Prüfung der Nachweiskette fehlschlägt

@@ -14,6 +14,8 @@ Bestandteil aus einem anderen Repository, belegt durch die Inspektion seines Pr�
 
 Verbindlichkeit: MUST
 
+Kundenkennung: LH-1.1
+
 Wenn die gemessene Temperatur 28 °C überschreitet, löst das Gerät einen Alarm aus.
 
 Needs: impl, utest
@@ -30,6 +32,8 @@ Needs: impl, utest
 `req~FNC-0001~1`
 
 Verbindlichkeit: MUST
+
+Kundenkennung: LH-1.2
 
 Das Gerät misst die Temperatur im Bereich 0 °C bis 40 °C auf ±0,5 K genau.
 

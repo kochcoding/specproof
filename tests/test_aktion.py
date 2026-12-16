@@ -57,7 +57,7 @@ def eingaben(text: str) -> str:
     return text[text.index("inputs:"):text.index("runs:")]
 
 
-# [utest~test_baustein_haengt_nur_bei_einem_release_an~1->req~EIN-0014~3]
+# [utest~test_baustein_haengt_nur_bei_einem_release_an~1->req~EIN-0014~4]
 def test_baustein_haengt_nur_bei_einem_release_an():
     (nachweis,) = [s for s in schritte(AKTION) if "python -m nachweis" in s]
     assert "EREIGNIS: ${{ github.event_name }}" in nachweis
@@ -96,7 +96,7 @@ def jobs(text: str) -> dict[str, str]:
     return bloecke
 
 
-# [utest~test_eigene_ci_haengt_das_pruefzeugnis_an_releases~1->req~EIN-0014~3]
+# [utest~test_eigene_ci_haengt_das_pruefzeugnis_an_releases~1->req~EIN-0014~4]
 def test_eigene_ci_haengt_das_pruefzeugnis_an_releases():
     ci = (WURZEL / ".github" / "workflows" / "nachweis.yml").read_text(encoding="utf-8")
     kopf = ci[:ci.index("\njobs:\n")]

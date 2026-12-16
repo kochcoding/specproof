@@ -1,0 +1,85 @@
+{
+  "anforderungen": [
+    {
+      "aussage": "",
+      "belege": [],
+      "bereich": "Funktion",
+      "ergebnis": "nicht geprüft",
+      "intern": false,
+      "kennung": "req~FNC-0001",
+      "nachweisarten": [],
+      "revision": 1,
+      "stufe": "MUST",
+      "szenarien": [],
+      "titel": "Messgenauigkeit"
+    },
+    {
+      "aussage": "Das System speichert den Wert.",
+      "belege": [
+        {
+          "art": "utest",
+          "begruendung": "",
+          "datum": "2026-12-14",
+          "ergebnis": "bestanden",
+          "name": "test_alarm",
+          "pruefer": "",
+          "version": "abc123def456"
+        }
+      ],
+      "bereich": "Safety",
+      "ergebnis": "erfüllt",
+      "intern": false,
+      "kennung": "req~SAF-0001",
+      "nachweisarten": [
+        "impl",
+        "utest"
+      ],
+      "revision": 1,
+      "stufe": "MUST",
+      "szenarien": [
+        {
+          "name": "S",
+          "schritte": [
+            {
+              "text": "a",
+              "wort": "WHEN"
+            },
+            {
+              "text": "b",
+              "wort": "THEN"
+            }
+          ]
+        }
+      ],
+      "titel": "Alarm über 28 °C"
+    }
+  ],
+  "auszug": false,
+  "erzeugt_mit": "nachweis 1.5.1",
+  "format": 2,
+  "hinweise": [],
+  "projekt": {
+    "auftraggeber": "Muster GmbH",
+    "auftragnehmer": "Beispiel Entwicklung",
+    "name": "Temperaturlogger"
+  },
+  "pruefsumme": "sha256:a0d0688f74935b0ec885794d8eb76fb71e8c7ffe2d06ed5808d99447597dd902",
+  "stand": {
+    "baseline": "baseline/1.0",
+    "commit": "abc123def456",
+    "entwurf": false,
+    "tags": [
+      "v1.0.0"
+    ],
+    "vorbehalte": [],
+    "zeitpunkt": "2026-12-14T10:00:00+01:00"
+  },
+  "zusammenfassung": {
+    "anzahl": 2,
+    "begruendet": 0,
+    "erfuellt": 1,
+    "nicht_erfuellt": 0,
+    "nicht_geprueft": 1,
+    "optional": 0
+  }
+}

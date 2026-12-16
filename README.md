@@ -34,6 +34,11 @@ fest.*
 - **Fünf Stufen der Verbindlichkeit** (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), jede mit klarem
   Abschluss: Eine `SHOULD`-Anforderung ist offen, bis sie umgesetzt und belegt oder mit Nachweis begründet
   ist; eine `MAY`-Anforderung zählt erst, wenn sie umgesetzt ist.
+- **Kennungen des Kunden:** Jede Anforderung nennt mit `Kundenkennung: LH-017` die Nummern aus dem
+  Lastenheft des Auftraggebers. Eine Liste dieser Nummern (CSV, etwa aus Excel) sorgt dafür, dass keine verloren
+  geht: Eine Nummer, die keine Anforderung aufgreift und nicht mit Grund entfällt, ist bis zur Abnahme offen.
+  Alle vier Dokumente nennen die Kundennummern neben der eigenen Kennung, Freigabedokument und Prüfzeugnis
+  zeigen die Zuordnung je Nummer.
 - **Nachweismatrix** aus Testergebnissen (JUnit-XML) und manuellen Nachweisen – Inspektion, Messung,
   Demonstration, Analyse – mit Prüfer, Datum und geprüfter Version.
 - **Nur PDF für Menschen:** Freigabedokument, Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis entstehen als
@@ -50,7 +55,8 @@ fest.*
   wie sie belegt ist und auf welcher Seite sie steht, und je Anforderung Wortlaut und Belege. Ergebnisse stehen als Wort und Symbol, lesbar auch in Graustufen; ein Entwurf ist auf
   jeder Seite gekennzeichnet. Der Umfang lässt sich in `nachweis.toml` einstellen, auch ein Auszug für den
   Kunden ohne interne Anforderungen. `python -m nachweis sichte` prüft einen Bericht; der
-  GitHub-Baustein hängt bei jedem Release mit abnahmefähigem Stand alle Dokumente des Laufs an.
+  GitHub-Baustein hängt bei jedem Release mit abnahmefähigem Stand, an dem nichts offen ist, alle Dokumente des
+  Laufs an.
 - **Bestandteile aus anderen Repositorys:** Ein System übernimmt das Prüfzeugnis eines Moduls, statt es noch
   einmal zu prüfen – mit Stückliste, Inspektion und einem Test, der jeden Versionswechsel ohne neue Sichtung
   meldet.
@@ -92,7 +98,7 @@ ein vorhandenes OpenFastTrace-Programm. Alle PDF setzt [ReportLab](https://www.r
 (BSD), das `pip` mit installiert – ohne Browser und ohne Systembibliotheken ([ADR 0003](docs/adr/0003-pdf-technik.md)).
 
 ```bash
-pip install "git+https://github.com/otterstein-ai/specproof@v1.5.1"
+pip install "git+https://github.com/otterstein-ai/specproof@v1.6.0"
 ```
 
 **Erprobte Größe:** Ein künstliches Projekt mit 500 Anforderungen, jede mit Umsetzung und Test, durchläuft
@@ -148,7 +154,7 @@ Einzelheiten: [Konventionen, Abschnitt 11](docs/konventionen.md#11-ki-assistente
   with:
     fetch-depth: 0                       # Historie und Tags, sonst bricht die Prüfung ab
 # … Tests des Projekts …
-- uses: otterstein-ai/specproof/aktion@<commit>   # v1.5.1 – Commit siehe unten
+- uses: otterstein-ai/specproof/aktion@<commit>   # v1.6.0 – Commit siehe unten
   if: ${{ !cancelled() }}
 ```
 
@@ -156,7 +162,7 @@ Der Baustein installiert `nachweis` in genau der eingebundenen Version und legt 
 Nachweismatrix und Prüfzeugnis als Artefakt `nachweis-berichte` ab – auch wenn etwas fehlschlägt.
 
 Eingebunden wird über den Commit, nicht über den Tag: Ein Tag lässt sich verschieben, ein Commit nicht. Den
-Commit einer Version nennt `git ls-remote https://github.com/otterstein-ai/specproof "refs/tags/v1.5.1^{}"`.
+Commit einer Version nennt `git ls-remote https://github.com/otterstein-ai/specproof "refs/tags/v1.6.0^{}"`.
 Neue Versionen schlägt Dependabot vor und erneuert dabei Commit und Kommentar:
 
 ```yaml
@@ -188,7 +194,7 @@ jobs:
 **Andere CI** (GitLab, Jenkins, …) – mit voller Git-Historie, Python und Node.js:
 
 ```bash
-pip install "git+https://github.com/otterstein-ai/specproof@v1.5.1"
+pip install "git+https://github.com/otterstein-ai/specproof@v1.6.0"
 python -m nachweis ci                    # Rückgabewert ≠ 0, wenn ein Schritt fehlschlägt; Dokumente in ausgabe/
 python -m nachweis ci --release-anhang anhang.txt   # bei einem Release: die anzuhängenden Dateien, leer heißt keine
 ```
@@ -208,7 +214,8 @@ je Werkzeug: [Konventionen, Abschnitt 9](docs/konventionen.md#9-mutationstests).
 ## Ablauf eines Projekts
 
 1. **Vereinbaren:** Anforderungen entstehen als OpenSpec-Änderungsvorschlag, jede mit Kennung,
-   Verbindlichkeit und den verlangten Nachweisarten.
+   Verbindlichkeit und den verlangten Nachweisarten, auf Wunsch mit den Kennungen aus dem Lastenheft des
+   Auftraggebers (`[kundendokument]` in `nachweis.toml`).
 2. **Freigeben:** `python -m nachweis freigabe --baseline baseline/1.0` erzeugt das Freigabedokument. Nach
    der Unterschrift des Auftraggebers kommen Freigabedatensatz und Tag `baseline/1.0` ins Repository.
 3. **Umsetzen und ändern:** Code, Tests und Messprotokolle verweisen auf die Kennungen. Jede Änderung läuft
