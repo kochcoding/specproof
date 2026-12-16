@@ -8,11 +8,11 @@ für Werkzeuge und KI-Assistenten. Es entsteht im selben Lauf wie Nachweismatrix
 ## Requirements
 
 ### Requirement: Maschinenlesbarer Bericht
-`req~PRZ-0001~3`
+`req~PRZ-0001~4`
 
 Verbindlichkeit: MUST
 
-Der Befehl `python -m nachweis abnahme` schreibt im selben Lauf wie Nachweismatrix und Abnahmeprotokoll den Bericht `pruefzeugnis.json` in der Formatversion 2 mit Werkzeugversion, Projektangaben, Stand mit den Tags des geprüften Commits und Vorbehalten, Zusammenfassung und je Anforderung Kennung, Revision, Titel, Bereich, Stufe, Sichtbarkeit, Ergebnis und Belegen mit Art, Name, Ergebnis und geprüfter Version.
+Der Befehl `python -m nachweis abnahme` schreibt im selben Lauf wie Nachweismatrix und Abnahmeprotokoll den Bericht `pruefzeugnis.json` in der Formatversion 3 mit Werkzeugversion, Projektangaben, Stand mit Tags und Vorbehalten, Zusammenfassung und je Anforderung Kennung, Revision, Titel, Bereich, Kundenkennungen, Stufe, Sichtbarkeit, Ergebnis und Belegen mit Art, Name, Ergebnis und geprüfter Version sowie dem Kundendokument.
 
 Needs: impl, utest
 
@@ -27,6 +27,14 @@ Needs: impl, utest
 #### Scenario: Bereich
 - **WHEN** die Legende `SEC = "Security"` enthält und eine Anforderung den Kurznamen `SEC-0001` trägt
 - **THEN** nennt der Bericht bei ihr den Bereich „Security“, und ohne Legende ist der Bereich jeder Anforderung leer
+
+#### Scenario: Kundendokument
+- **WHEN** `nachweis.toml` eine Liste des Kundendokuments nennt und `LH-017` von `SAF-0001` aufgegriffen wird
+- **THEN** nennt der Bericht bei `SAF-0001` die Kundenkennung `LH-017` und unter `kundendokument` den Namen und bei `LH-017` Titel, `SAF-0001` und dasselbe Ergebnis wie das Prüfzeugnis
+
+#### Scenario: Ohne Kundendokument
+- **WHEN** `nachweis.toml` keinen Abschnitt `[kundendokument]` hat
+- **THEN** ist `kundendokument` im Bericht `null`, und die Kundenkennungen jeder Anforderung stehen als Liste, leer, wenn sie keine trägt
 
 #### Scenario: Interne Anforderung
 - **WHEN** eine Anforderung die Zeile `Sichtbarkeit: intern` trägt
@@ -75,11 +83,11 @@ Needs: impl, utest
 - **THEN** passt die Prüfsumme weiter
 
 ### Requirement: Bericht sichten
-`req~PRZ-0004~3`
+`req~PRZ-0004~4`
 
 Verbindlichkeit: MUST
 
-Der Befehl `python -m nachweis sichte <datei>` gibt Projekt, Werkzeugversion, Formatversion, Prüfsumme, Stand mit Tags, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen, begründete Abweichungen und Hinweise eines Berichts der Formatversion 1 oder 2 in fester Reihenfolge aus und endet mit 2, wenn die Datei kein Bericht in einer dieser Formatversionen ist.
+Der Befehl `python -m nachweis sichte <datei>` gibt Projekt, Werkzeugversion, Formatversion, Prüfsumme, Stand mit Tags, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen und nicht aufgegriffene Kennungen des Kundendokuments, begründete Abweichungen und Hinweise eines Berichts der Formatversion 1, 2 oder 3 in fester Reihenfolge aus und endet mit 2, wenn die Datei kein Bericht in einer dieser Formatversionen ist.
 
 Needs: impl, utest
 
@@ -91,6 +99,10 @@ Needs: impl, utest
 - **WHEN** ein Bericht eine nicht erfüllte Anforderung enthält
 - **THEN** nennt die Ausgabe sie unter „Offen“ mit Kennung, Revision, Titel und Ergebnis
 
+#### Scenario: Nicht aufgegriffene Kennung
+- **WHEN** ein Bericht der Formatversion 3 die Kennung `LH-002` des Kundendokuments als nicht aufgegriffen führt
+- **THEN** nennt die Ausgabe sie unter „Offen“ mit Kennung, Titel und „nicht aufgegriffen“
+
 #### Scenario: Begründete Abweichung
 - **WHEN** ein Bericht eine Anforderung mit dem Ergebnis „begründet nicht umgesetzt“ enthält
 - **THEN** nennt die Ausgabe sie unter „Begründete Abweichungen“ mit Begründung, Methode, Prüfer und Datum
@@ -101,6 +113,14 @@ Needs: impl, utest
 
 #### Scenario: Feld der Formatversion 2 fehlt
 - **WHEN** ein Bericht die Formatversion 2 nennt und einer Anforderung das Feld `bereich` oder dem Stand das Feld `tags` fehlt
+- **THEN** endet der Befehl mit 2 und nennt das fehlende Feld
+
+#### Scenario: Bericht der Formatversion 2
+- **WHEN** der Befehl einen unveränderten Bericht der Formatversion 2 liest, der kein Feld `kundenkennungen` und kein Feld `kundendokument` hat
+- **THEN** prüft er ihn nach den Feldern der Formatversion 2, meldet „Prüfsumme: passt“ und endet mit 0
+
+#### Scenario: Feld der Formatversion 3 fehlt
+- **WHEN** ein Bericht die Formatversion 3 nennt und einer Anforderung das Feld `kundenkennungen` oder dem Bericht das Feld `kundendokument` fehlt
 - **THEN** endet der Befehl mit 2 und nennt das fehlende Feld
 
 #### Scenario: Unbekannte Formatversion
