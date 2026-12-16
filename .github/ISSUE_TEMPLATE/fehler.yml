@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         Danke für die Meldung. Ein Issue ist eine Anregung; einen Anspruch auf Antwort oder Korrektur gibt es nicht.
-        Pull Requests von außen nehmen wir nicht an ([CONTRIBUTING.md](https://github.com/kochcoding/specproof/blob/main/CONTRIBUTING.md)).
-        **Sicherheitslücken bitte nie hier**, sondern vertraulich ([SECURITY.md](https://github.com/kochcoding/specproof/blob/main/SECURITY.md)).
+        Pull Requests von außen nehmen wir nicht an ([CONTRIBUTING.md](https://github.com/otterstein-ai/specproof/blob/main/CONTRIBUTING.md)).
+        **Sicherheitslücken bitte nie hier**, sondern vertraulich ([SECURITY.md](https://github.com/otterstein-ai/specproof/blob/main/SECURITY.md)).
   - type: input
     id: version
     attributes:

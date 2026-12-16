@@ -2,5 +2,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Sicherheitslücke melden
-    url: https://github.com/kochcoding/specproof/security/advisories/new
+    url: https://github.com/otterstein-ai/specproof/security/advisories/new
     about: Bitte nie als Issue, sondern vertraulich. Nur die Pflegenden sehen die Meldung.

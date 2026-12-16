@@ -3,6 +3,19 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.5.1 – 2026-12-16
+
+- **Neue Adresse:** Das Projekt liegt jetzt unter `otterstein-ai/specproof`. Der Baustein heißt
+  `otterstein-ai/specproof/aktion`, installiert wird mit
+  `pip install "git+https://github.com/otterstein-ai/specproof@v1.5.1"`. Die alte Adresse leitet weiter.
+- **Baustein gehärtet:** Der Ausgabeordner gelangt über eine Umgebungsvariable in die Shell statt als
+  `${{ inputs.ausgabe }}` direkt ins Skript – die Empfehlung von GitHub gegen Script-Injection. Alle fremden
+  Actions sind auf einen Commit festgelegt, die Version steht im Kommentar; Dependabot erneuert beide.
+- **Einbindung über den Commit:** README und Baustein empfehlen, auch specproof selbst über den Commit statt
+  über den Tag einzubinden, und nennen den Befehl, der den Commit einer Version zeigt. Ein Tag lässt sich
+  verschieben, ein Commit nicht.
+- Keine Änderung an Anforderungen, Dokumenten oder Befehlen.
+
 ## 1.5.0 – 2026-12-15
 
 - **Neuer Name: specproof – Proof of Spec.** Das Projekt liegt jetzt unter `kochcoding/specproof`. Paket und

@@ -24,8 +24,8 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/kochcoding/specproof"
-Changelog = "https://github.com/kochcoding/specproof/blob/main/CHANGELOG.md"
+Repository = "https://github.com/otterstein-ai/specproof"
+Changelog = "https://github.com/otterstein-ai/specproof/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # mutmut: für den Mutationslauf im Integrationstest des Beispiels (fest, der Leser kennt das Format von 3.10)
