@@ -9,6 +9,7 @@ Feldzeilen vor dem ersten Szenario (ab 1.1.0):
 - ``Verbindlichkeit: MUST`` – genau einer der Werte aus ``STUFEN``. Ohne diese Zeile ist es die alte
   Schreibweise (``SHALL`` im Satz) mit der Stufe ``MUST``.
 - ``Sichtbarkeit: intern`` – optional; ohne die Zeile ist die Anforderung für den Kunden bestimmt.
+- ``Kundenkennung: LH-017, Kap. 4.2.1`` – optional, auch mehrfach: Kennungen aus dem Kundendokument (ab 1.6.0).
 Alle übrigen Zeilen vor dem ersten Szenario sind die Aussage.
 """
 
@@ -32,6 +33,7 @@ DARF_STUFE = "MAY"
 INTERN = "intern"
 FELD_VERBINDLICHKEIT = re.compile(r"^Verbindlichkeit:(.*)$")
 FELD_SICHTBARKEIT = re.compile(r"^Sichtbarkeit:(.*)$")
+FELD_KUNDENKENNUNG = re.compile(r"^Kundenkennung:(.*)$")
 FELD_NEEDS = re.compile(r"^Needs:(.*)$")
 SCHLUESSELWORT = re.compile(r"\b(MUST|SHALL|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL)\b")
 CODE_SPANNE = re.compile(r"`[^`]*`")
@@ -56,6 +58,7 @@ class Teile:
 
     verbindlichkeit: tuple[str, ...]  # Werte aller Zeilen ``Verbindlichkeit:``
     sichtbarkeit: tuple[str, ...]  # Werte aller Zeilen ``Sichtbarkeit:``
+    kundenkennung: tuple[str, ...]  # jede Kennung aller Zeilen ``Kundenkennung:``, leere eingeschlossen
     needs: tuple[str, ...]
     aussage: str
     pruefbar: str  # Aussage ohne Codeblöcke und ohne Text in Backticks: hier darf kein Schlüsselwort stehen
@@ -64,9 +67,11 @@ class Teile:
 
 # [impl->req~KET-0007~1]
 # [impl->req~KET-0008~1]
+# [impl->req~KUN-0001~1]
 def zerlege(text: str) -> Teile:
     verbindlichkeit: list[str] = []
     sichtbarkeit: list[str] = []
+    kundenkennung: list[str] = []
     needs: list[str] = []
     aussage: list[str] = []
     pruefbar: list[str] = []
@@ -101,6 +106,11 @@ def zerlege(text: str) -> Teile:
                 ziel.append(_wert(feld.group(1)))
                 break
         else:
+            feld = FELD_KUNDENKENNUNG.match(bereinigt)
+            if feld:
+                # Kommas trennen; eine leere Kennung bleibt stehen, damit die Prüfung sie melden kann.
+                kundenkennung += [_wert(k) for k in feld.group(1).split(",")]
+                continue
             feld = FELD_NEEDS.match(bereinigt)
             if feld:
                 needs += [n.strip() for n in feld.group(1).split(",") if n.strip()]
@@ -110,6 +120,7 @@ def zerlege(text: str) -> Teile:
     return Teile(
         verbindlichkeit=tuple(verbindlichkeit),
         sichtbarkeit=tuple(sichtbarkeit),
+        kundenkennung=tuple(kundenkennung),
         needs=tuple(needs),
         aussage=re.sub(r"\n{3,}", "\n\n", "\n".join(aussage).strip("\n")),
         pruefbar="\n".join(pruefbar),
@@ -144,6 +155,12 @@ class Anforderung:
     @property
     def intern(self) -> bool:
         return INTERN in self.teile.sichtbarkeit
+
+    # [impl->req~KUN-0001~1]
+    @property
+    def kundenkennungen(self) -> tuple[str, ...]:
+        """Die Kennungen aus dem Kundendokument in Lesereihenfolge, ohne leere und ohne Wiederholung."""
+        return tuple(dict.fromkeys(k for k in self.teile.kundenkennung if k))
 
 
 @dataclass(frozen=True)
@@ -246,6 +263,31 @@ def pruefe_felder(a: Anforderung) -> list[Befund]:
     for wert in t.sichtbarkeit:
         if wert != INTERN:
             melde(f"Sichtbarkeit „{wert}“ ist unbekannt; erlaubt ist nur „{INTERN}“")
+    befunde += pruefe_kundenkennung(a)
+    return befunde
+
+
+# [impl->req~KUN-0001~1]
+def pruefe_kundenkennung(a: Anforderung) -> list[Befund]:
+    """Leere und doppelt genannte Kundenkennungen; eine Kundenkennung an einer internen Anforderung."""
+    t = a.teile
+    if not t.kundenkennung:
+        return []
+    name = f"Anforderung „{a.titel}“" + (f" ({a.kennungen[0].removeprefix('req~')})" if len(a.kennungen) == 1 else "")
+    befunde: list[Befund] = []
+    if "" in t.kundenkennung:
+        befunde.append(Befund(a.datei, a.zeile, f"{name}: leere Kundenkennung in der Zeile Kundenkennung"))
+    gesehen: set[str] = set()
+    for k in t.kundenkennung:
+        if k and k in gesehen:
+            befunde.append(Befund(a.datei, a.zeile, f"{name}: Kundenkennung {k} ist mehrfach genannt"))
+        gesehen.add(k)
+    if INTERN in t.sichtbarkeit:
+        befunde.append(Befund(
+            a.datei, a.zeile,
+            f"{name}: Kundenkennung und „Sichtbarkeit: {INTERN}“ schließen sich aus – eine Anforderung mit Bezug "
+            "zum Kundendokument gehört in jeden Auszug für den Kunden",
+        ))
     return befunde
 
 

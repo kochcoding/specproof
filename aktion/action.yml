@@ -18,10 +18,11 @@
 #
 # Bei einem Release (Auslöser `release: types: [published]`) hängt er die Dokumente des Laufs an das Release –
 # Prüfzeugnis als PDF und JSON, Abnahmeprotokoll als PDF, Nachweismatrix als PDF und CSV –
-# nur bei abnahmefähigem Stand ohne offene Anforderung; sonst nennt er den Grund. Der Job braucht dafür
-# `permissions: contents: write`. Bei jedem anderen Ereignis hängt er nichts an.
+# nur bei abnahmefähigem Stand, an dem nichts offen ist – weder eine Anforderung noch eine Kennung des
+# Kundendokuments; sonst nennt er den Grund. Der Job braucht dafür `permissions: contents: write`. Bei jedem
+# anderen Ereignis hängt er nichts an.
 # [impl->req~EIN-0004~1]
-# [impl->req~EIN-0014~3]
+# [impl->req~EIN-0014~4]
 name: Nachweis
 description: Prüft die Nachweiskette, erzeugt Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis und hängt sie an ein Release (specproof).
 

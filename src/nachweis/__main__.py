@@ -97,14 +97,24 @@ def _matrix(argumente: argparse.Namespace) -> int:
     for z in m.zeilen:
         if z.ergebnis != matrix.ERFUELLT:
             print(f"  - {z.kennung}~{z.revision}: {z.ergebnis}" + (f" ({z.hinweis})" if z.hinweis else ""))
+    _nicht_aufgegriffen_ausgeben(m)
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
     for g in gestaltung:
         print(f"  Gestaltung der Dokumente: {g}")
     print(f"\n{pdf_datei}\n{csv_datei}")
-    if argumente.streng and m.offene():
+    if argumente.streng and m.nicht_abgeschlossen():
         return 1
     return 0
+
+
+# [impl->req~KUN-0004~1]
+def _nicht_aufgegriffen_ausgeben(m: matrix.Matrix) -> None:
+    offen = m.nicht_aufgegriffen()
+    if offen:
+        print(f"Kundendokument „{m.kundendokument.name}“, nicht aufgegriffen (offen):")
+        for z in offen:
+            print(f"  - {z.eintrag.kennung}" + (f" ({z.eintrag.titel})" if z.eintrag.titel else ""))
 
 
 def _ordner(argumente: argparse.Namespace, wurzel: Path) -> Path:
@@ -146,6 +156,7 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
         print("ENTWURF – nicht abnahmefähig:")
         for g in gruende:
             print(f"  - {g}")
+    _nicht_aufgegriffen_ausgeben(m)
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
     # [impl->req~PRZ-0009~2]
@@ -154,7 +165,7 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
     print()
     for d in dateien:
         print(d)
-    return (1 if argumente.streng and m.offene() else 0), m, gruende
+    return (1 if argumente.streng and m.nicht_abgeschlossen() else 0), m, gruende
 
 
 # [impl->req~ABN-0007~1]
@@ -222,13 +233,17 @@ def _ci(argumente: argparse.Namespace) -> int:
     return code  # Ein Release ohne Anhang ist kein Fehler der CI.
 
 
-# [impl->req~EIN-0014~3]
+# [impl->req~EIN-0014~4]
 def _release_anhang(datei: Path, ordner: Path, ergebnisse: list[tuple[str, int]], lauf: dict) -> None:
     m: matrix.Matrix | None = lauf.get("matrix")
-    # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen (--streng); die nennt die Entscheidung
-    # selbst, mit Kennung. Ohne Matrix ist er an einem Fehler gescheitert.
+    # Mit Matrix scheitert der letzte Schritt nur an offenen Anforderungen oder nicht aufgegriffenen Kennungen des
+    # Kundendokuments (--streng); die nennt die Entscheidung selbst, mit Kennung. Ohne Matrix ist er an einem Fehler
+    # gescheitert.
     fehlgeschlagen = [name for name, code in ergebnisse if code != 0 and not (name == ABNAHME_SCHRITT and m is not None)]
-    entscheidung = anhang.entscheide(fehlgeschlagen, lauf.get("vorbehalte", []), m.offene() if m is not None else [])
+    entscheidung = anhang.entscheide(
+        fehlgeschlagen, lauf.get("vorbehalte", []), m.offene() if m is not None else [],
+        m.nicht_aufgegriffen() if m is not None else [],
+    )
     anhaenge = [ordner / name for name in anhang.DATEIEN]
     anhang.schreibe(entscheidung, datei, anhaenge)
     print("\n== Release-Anhang ==")
@@ -286,7 +301,7 @@ def _mutation(argumente: argparse.Namespace) -> int:
     return 0
 
 
-# [impl->req~PRZ-0004~3]
+# [impl->req~PRZ-0004~4]
 # [impl->req~PRZ-0003~1]
 def _sichte(argumente: argparse.Namespace) -> int:
     sichtung = pruefzeugnis.sichte(pruefzeugnis.lies(Path(argumente.datei)))
@@ -398,13 +413,13 @@ def parser() -> argparse.ArgumentParser:
     m.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     m.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     m.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
-    m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
+    m.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung oder eine Kennung des Kundendokuments offen ist")
     a = unter.add_parser("abnahme", help="Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis als PDF, dazu CSV und Bericht, aus einem Lauf")
     a.add_argument("--wurzel", default=".", help="Projektordner (Vorgabe: aktueller Ordner)")
     a.add_argument("--junit", action="append", help="JUnit-XML-Datei (mehrfach möglich; Vorgabe aus nachweis.toml)")
     a.add_argument("--baseline", help="Name der Baseline (Vorgabe: jüngster vom aktuellen Commit aus erreichbarer Tag baseline/*)")
     a.add_argument("--ausgabe", help="Ausgabeordner (Vorgabe aus nachweis.toml)")
-    a.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung offen ist")
+    a.add_argument("--streng", action="store_true", help="mit 1 enden, wenn eine Anforderung oder eine Kennung des Kundendokuments offen ist")
     f = unter.add_parser(
         "freigabe", help="Freigabedokument des aktuellen Anforderungsstands als PDF, mit den Änderungen seit der vorigen Baseline"
     )

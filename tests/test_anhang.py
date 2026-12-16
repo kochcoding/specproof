@@ -15,7 +15,7 @@ SAUBER = Stand("baseline/1.0", "abc123def456", "2026-12-14T10:00:00+01:00", Fals
 OFFEN = matrix.Zeile("req~messung", "2", "Messung", ("Messung",), (), matrix.NICHT_ERFUELLT)
 
 
-# [utest~test_anhang_bei_abnahmefaehigem_stand~1->req~EIN-0014~3]
+# [utest~test_anhang_bei_abnahmefaehigem_stand~1->req~EIN-0014~4]
 def test_anhang_bei_abnahmefaehigem_stand(tmp_path):
     entscheidung = anhang.entscheide([], generator.vorbehalte(SAUBER, GUELTIG), [])
     assert entscheidung == anhang.Entscheidung(True, ())
@@ -25,7 +25,7 @@ def test_anhang_bei_abnahmefaehigem_stand(tmp_path):
     ]
 
 
-# [utest~test_kein_anhang_ohne_baseline~1->req~EIN-0014~3]
+# [utest~test_kein_anhang_ohne_baseline~1->req~EIN-0014~4]
 def test_kein_anhang_ohne_baseline(tmp_path):
     ohne = Stand(stand.KEINE_BASELINE, "abc123def456", "t", False)
     entscheidung = anhang.entscheide([], generator.vorbehalte(ohne, []), [])
@@ -39,7 +39,7 @@ def test_kein_anhang_ohne_baseline(tmp_path):
     assert entscheidung.gruende == ("Die Baseline baseline/1.0 hat keinen gültigen Freigabedatensatz.",)
 
 
-# [utest~test_kein_anhang_bei_geaenderten_dateien~1->req~EIN-0014~3]
+# [utest~test_kein_anhang_bei_geaenderten_dateien~1->req~EIN-0014~4]
 def test_kein_anhang_bei_geaenderten_dateien():
     geaendert = Stand("baseline/1.0", "abc123def456", "t", True, ("nachweise/neu.toml", "src/a.py"))
     entscheidung = anhang.entscheide([], generator.vorbehalte(geaendert, GUELTIG), [])
@@ -47,13 +47,24 @@ def test_kein_anhang_bei_geaenderten_dateien():
     assert not entscheidung.anhaengen and "nachweise/neu.toml, src/a.py" in grund
 
 
-# [utest~test_kein_anhang_bei_offener_anforderung~1->req~EIN-0014~3]
+# [utest~test_kein_anhang_bei_offener_anforderung~1->req~EIN-0014~4]
 def test_kein_anhang_bei_offener_anforderung():
     entscheidung = anhang.entscheide([], [], [OFFEN])
     assert entscheidung == anhang.Entscheidung(False, ("1 Anforderung(en) offen: req~messung~2",))
 
 
-# [utest~test_kein_anhang_nach_fehlgeschlagenem_schritt~1->req~EIN-0014~3]
+# [utest~test_kein_anhang_bei_nicht_aufgegriffener_kennung~1->req~EIN-0014~4]
+def test_kein_anhang_bei_nicht_aufgegriffener_kennung():
+    from nachweis import kundendokument
+
+    lh002 = kundendokument.Zuordnung(kundendokument.Eintrag("LH-002", "Temperaturalarm"), (), kundendokument.NICHT_AUFGEGRIFFEN)
+    entscheidung = anhang.entscheide([], generator.vorbehalte(SAUBER, GUELTIG), [], [lh002])
+    assert entscheidung == anhang.Entscheidung(False, ("1 Kennung(en) des Kundendokuments nicht aufgegriffen: LH-002",))
+    # Mit offener Anforderung: beide Gründe.
+    assert len(anhang.entscheide([], [], [OFFEN], [lh002]).gruende) == 2
+
+
+# [utest~test_kein_anhang_nach_fehlgeschlagenem_schritt~1->req~EIN-0014~4]
 def test_kein_anhang_nach_fehlgeschlagenem_schritt():
     entscheidung = anhang.entscheide(["OpenSpec validieren", "Nachweiskette prüfen"], [], [])
     assert entscheidung.gruende == (
@@ -85,7 +96,7 @@ def freigegebenes_projekt(git_repo) -> Path:
     return wurzel
 
 
-# [utest~test_ci_haengt_bei_abnahmefaehigem_stand_an~1->req~EIN-0014~3]
+# [utest~test_ci_haengt_bei_abnahmefaehigem_stand_an~1->req~EIN-0014~4]
 def test_ci_haengt_bei_abnahmefaehigem_stand_an(git_repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
@@ -102,7 +113,7 @@ def test_ci_haengt_bei_abnahmefaehigem_stand_an(git_repo, tmp_path, monkeypatch,
         "nachweismatrix.csv" in capsys.readouterr().out
 
 
-# [utest~test_alle_dokumente_am_release_nennen_commit_und_tag~1->req~EIN-0014~3]
+# [utest~test_alle_dokumente_am_release_nennen_commit_und_tag~1->req~EIN-0014~4]
 def test_alle_dokumente_am_release_nennen_commit_und_tag(git_repo, tmp_path, monkeypatch):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
@@ -128,7 +139,7 @@ def test_anhang_nennt_genau_die_dokumente_der_abnahme():
     assert anhang.DATEIEN[:2] == (pdf.DATEI, pruefzeugnis.DATEI)
 
 
-# [utest~test_ci_ohne_baseline_haengt_nichts_an_und_endet_mit_0~1->req~EIN-0014~3]
+# [utest~test_ci_ohne_baseline_haengt_nichts_an_und_endet_mit_0~1->req~EIN-0014~4]
 def test_ci_ohne_baseline_haengt_nichts_an_und_endet_mit_0(git_repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)
@@ -142,7 +153,7 @@ def test_ci_ohne_baseline_haengt_nichts_an_und_endet_mit_0(git_repo, tmp_path, m
     assert (wurzel / "ausgabe" / "pruefzeugnis.pdf").is_file()  # erzeugt wird es trotzdem
 
 
-# [utest~test_ci_nennt_offene_anforderung_statt_des_schritts~1->req~EIN-0014~3]
+# [utest~test_ci_nennt_offene_anforderung_statt_des_schritts~1->req~EIN-0014~4]
 def test_ci_nennt_offene_anforderung_statt_des_schritts(git_repo, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
     monkeypatch.setattr(ablauf, "validiere_openspec", lambda wurzel: 0)

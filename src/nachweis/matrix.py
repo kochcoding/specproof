@@ -24,9 +24,13 @@ Je Anforderung und Methode zählt nur der jüngste Nachweisdatensatz; ältere st
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from . import junit, kennungen, manuell, oft
 from .stand import Stand
+
+if TYPE_CHECKING:
+    from .kundendokument import Abdeckung, Zuordnung
 
 ERFUELLT = "erfüllt"
 NICHT_ERFUELLT = "nicht erfüllt"
@@ -87,6 +91,7 @@ class Zeile:
     intern: bool = False
     mutation: str = ""  # Hinweis aus dem Mutationsvermerk; ändert das Ergebnis nicht
     bereich: str = ""  # aus der Legende der Bereichskürzel; leer ohne Legende
+    kundenkennungen: tuple[str, ...] = ()  # aus den Zeilen ``Kundenkennung:``
 
     @property
     def offen(self) -> bool:
@@ -103,12 +108,26 @@ class Matrix:
     zeilen: list[Zeile] = field(default_factory=list)
     hinweise: list[str] = field(default_factory=list)
     mit_bereich: bool = False  # das Projekt hat eine Legende der Bereichskürzel
+    kundendokument: Abdeckung | None = None  # ohne Abschnitt [kundendokument] oder mit fehlerhafter Liste: None
 
     def anzahl(self) -> dict[str, int]:
         return {e: sum(1 for z in self.zeilen if z.ergebnis == e) for e in ERGEBNISSE}
 
     def offene(self) -> list[Zeile]:
         return [z for z in self.zeilen if z.offen]
+
+    # [impl->req~KUN-0004~1]
+    def nicht_aufgegriffen(self) -> list[Zuordnung]:
+        """Kennungen des Kundendokuments, die keine Anforderung aufgreift: offen wie eine offene Anforderung."""
+        return self.kundendokument.nicht_aufgegriffen() if self.kundendokument is not None else []
+
+    def nicht_abgeschlossen(self) -> bool:
+        """Offen ist eine Anforderung oder eine Kennung des Kundendokuments: ``--streng`` endet dann mit 1."""
+        return bool(self.offene() or self.nicht_aufgegriffen())
+
+    @property
+    def mit_kundenkennung(self) -> bool:
+        return any(z.kundenkennungen for z in self.zeilen)
 
 
 _JUNIT_ZU_BELEG = {
@@ -242,6 +261,7 @@ def erzeuge(
                 stufe=stufe,
                 verlauf=tuple(_manueller_beleg(n, kennung) for n in verlauf),
                 intern=a.intern,
+                kundenkennungen=a.kundenkennungen,
             )
         )
 

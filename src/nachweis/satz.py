@@ -33,6 +33,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import matrix
+from .kundendokument import ENTFAELLT, NICHT_AUFGEGRIFFEN
 from .gestaltung import Gestaltung
 from .stand import KEINE_BASELINE
 
@@ -77,6 +78,8 @@ SYMBOLE = {
     matrix.B_VERALTET: ("ring", OCKER),
     matrix.B_MEHRDEUTIG: ("ring", OCKER),
     matrix.B_UNUMSETZBAR: ("strich", BLAUGRAU),
+    ENTFAELLT: ("strich", BLAUGRAU),
+    NICHT_AUFGEGRIFFEN: ("kreuz", ROT),
 }
 UNBEKANNT = ("kreuz", ROT)  # Ein Ergebnis ohne Eintrag gilt nicht als gut.
 
@@ -187,6 +190,28 @@ def ohne_rand(*weitere: tuple) -> TableStyle:
 def kennung_text(kennung: str, revision: object) -> str:
     """Eine Schreibweise in jedem Dokument: Kurzname und Revision, ohne das ``req~`` von OpenFastTrace."""
     return f"{kennung.removeprefix('req~')} Rev. {revision}"
+
+
+def untereinander(texte, art: ParagraphStyle | None = None) -> Paragraph:
+    """Mehrere kurze Angaben in einer Zelle, je eine Zeile – so bricht keine mitten durch."""
+    return Paragraph("<br/>".join(escape(lesbar(str(t))) for t in texte) or "–", art or ZELLE)
+
+
+# [impl->req~KUN-0005~1]
+def kunden_text(kundenkennungen) -> str:
+    """„Kunde LH-017, LH-018“; ohne Kundenkennung leer."""
+    return f"Kunde {', '.join(kundenkennungen)}" if kundenkennungen else ""
+
+
+# [impl->req~KUN-0005~1]
+def kennung_zelle(text: str, kundenkennungen=(), art: ParagraphStyle | None = None) -> Paragraph:
+    """Die eigene Kennung, darunter klein die Kundenkennungen – so stehen beide in derselben Zelle."""
+    art = art or ZELLE_FETT
+    html = escape(lesbar(text))
+    if kundenkennungen:
+        groesse = max(art.fontSize - 1, 5)
+        html += f"<br/><font name='{SCHRIFT}' size='{groesse}' color='#57606a'>{escape(lesbar(kunden_text(kundenkennungen)))}</font>"
+    return Paragraph(html, art)
 
 
 # [impl->req~PRZ-0005~4]
@@ -500,17 +525,26 @@ def aussagen(zeilen: list[tuple[str, str, str]], breite: float = BREITE) -> Tabl
 
 # [impl->req~PRZ-0005~4]
 # [impl->req~ABN-0005~3]
-def urteil(anzahl: dict[str, int], vorbehalte: list[str], baseline: str, breite: float = BREITE) -> Table:
+# [impl->req~KUN-0004~1]
+def urteil(
+    anzahl: dict[str, int], vorbehalte: list[str], baseline: str, breite: float = BREITE, nicht_aufgegriffen: int = 0
+) -> Table:
     """Zwei Aussagen, getrennt: Wie steht es um die Anforderungen? Taugt der Stand zur Abnahme? Das Werkzeug
     entscheidet nicht über die Abnahme – ein abnahmefähiger Stand mit offenen Anforderungen ist möglich.
-    ``anzahl`` zählt je Ergebnis der Matrix."""
+    ``anzahl`` zählt je Ergebnis der Matrix; ``nicht_aufgegriffen`` zählt die Kennungen des Kundendokuments ohne
+    Anforderung – sie sind offen wie eine offene Anforderung."""
     gesamt = sum(anzahl.values())
     offene = anzahl.get(matrix.NICHT_ERFUELLT, 0) + anzahl.get(matrix.NICHT_GEPRUEFT, 0)
     zaehlung = " · ".join(f"{anzahl[e]} {e}" for e in matrix.ERGEBNISSE if anzahl.get(e))
-    if offene == 0:
+    if nicht_aufgegriffen:
+        kunde = f"{nicht_aufgegriffen} Kennung{'' if nicht_aufgegriffen == 1 else 'en'} des Kundendokuments nicht aufgegriffen"
+        zaehlung = " · ".join(x for x in (zaehlung, kunde) if x)
+    if offene == 0 and not nicht_aufgegriffen:
         anforderungen = (matrix.ERFUELLT, f"Alle {gesamt} Anforderungen abgeschlossen", zaehlung)
+    elif offene == 0:
+        anforderungen = (NICHT_AUFGEGRIFFEN, "Anforderungen nicht abgeschlossen", zaehlung)
     else:
-        schlimmstes = matrix.NICHT_ERFUELLT if anzahl.get(matrix.NICHT_ERFUELLT) else matrix.NICHT_GEPRUEFT
+        schlimmstes = matrix.NICHT_ERFUELLT if anzahl.get(matrix.NICHT_ERFUELLT) or nicht_aufgegriffen else matrix.NICHT_GEPRUEFT
         anforderungen = (schlimmstes, f"{offene} von {gesamt} Anforderungen offen", zaehlung)
     if vorbehalte:
         stand = (matrix.NICHT_ERFUELLT, "Entwurf – nicht abnahmefähig", " ".join(vorbehalte))
@@ -524,7 +558,7 @@ def urteil(anzahl: dict[str, int], vorbehalte: list[str], baseline: str, breite:
     return aussagen([anforderungen, stand], breite)
 
 
-# [impl->req~MAT-0006~5]
+# [impl->req~MAT-0006~6]
 # [impl->req~ABN-0005~3]
 def kacheln(anzahl: dict[str, int], breite: float = BREITE) -> Table:
     """Je Ergebnis eine Kachel mit Zahl, Symbol und Wort – auch die Ergebnisse, die null Mal vorkommen."""

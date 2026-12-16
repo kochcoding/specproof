@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
-from . import freigaben, gestaltung, grundausstattung, kennungen, kuerzel, manuell, matrix, oft, stand
+from . import freigaben, gestaltung, grundausstattung, kennungen, kuerzel, kundendokument, manuell, matrix, oft, stand
 from .dokumente import Projekt
 
 KONFIGDATEI = "nachweis.toml"
@@ -58,6 +58,7 @@ class Konfiguration:
     mutation_vermerk: str = MUTATION_VORGABEN["vermerk"]
     legende: kuerzel.Legende | None = None  # Abschnitt [kuerzel]; None ohne Abschnitt
     gestaltung: gestaltung.Einstellungen = gestaltung.Einstellungen()  # Logos und [pruefzeugnis]
+    kundendokument: kundendokument.Einstellung | None = None  # Abschnitt [kundendokument]; None ohne Abschnitt
 
 
 def lies_konfiguration(wurzel: Path) -> Konfiguration:
@@ -67,6 +68,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
     mutation = dict(MUTATION_VORGABEN)
     legende = None
     einstellungen = gestaltung.Einstellungen()
+    kunde = None
     datei = wurzel / KONFIGDATEI
     if datei.is_file():
         with datei.open("rb") as f:
@@ -77,6 +79,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         mutation.update(inhalt.get("mutation", {}))
         legende = kuerzel.aus_toml(inhalt)
         einstellungen = gestaltung.aus_toml(inhalt)
+        kunde = kundendokument.aus_toml(inhalt)
     return Konfiguration(
         spezifikationen=werte["spezifikationen"],
         quellen=tuple(werte["quellen"]),
@@ -94,6 +97,7 @@ def lies_konfiguration(wurzel: Path) -> Konfiguration:
         mutation_vermerk=str(mutation["vermerk"]),
         legende=legende,
         gestaltung=einstellungen,
+        kundendokument=kunde,
     )
 
 
@@ -241,6 +245,16 @@ def pruefe_projekt(wurzel: Path, oft_lauf: OftLauf, git: stand.GitLauf | None = 
     if konfig.legende is not None:  # Kürzel sind freiwillig: ohne Legende keine Prüfung des Formats
         ergebnis.befunde += [str(b) for b in kuerzel.pruefe_legende(konfig.legende, wurzel / KONFIGDATEI)]
         ergebnis.befunde += [str(b) for b in kuerzel.pruefe_kurznamen(anforderungen, konfig.legende)]
+    # [impl->req~KUN-0002~1]
+    # [impl->req~KUN-0003~1]
+    if konfig.kundendokument is not None:  # ohne Abschnitt kein Abgleich, nur die Zeilen selbst (kennungen)
+        dokument, befunde = kundendokument.lies(konfig.kundendokument, wurzel, wurzel / KONFIGDATEI)
+        ergebnis.befunde += [str(b) for b in befunde]
+        if dokument is not None:
+            befunde, offen = kundendokument.abgleich(dokument, anforderungen)
+            ergebnis.befunde += [str(b) for b in befunde]
+            if offen:
+                ergebnis.hinweise.append(kundendokument.hinweis(dokument, offen))
     # [impl->req~PRZ-0009~2]
     ergebnis.befunde += [str(b) for b in gestaltung.pruefe(konfig.gestaltung, wurzel, wurzel / KONFIGDATEI)]
     ergebnis.hinweise += gestaltung.hinweise(konfig.gestaltung)

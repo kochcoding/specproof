@@ -49,6 +49,12 @@ Unter der Überschrift, jeweils auf eigener Zeile:
 - **Sichtbarkeit** (optional): `Sichtbarkeit: intern` kennzeichnet eine Anforderung, die nicht in einen
   Auszug für den Kunden gehört (`interne = false` im Abschnitt `[pruefzeugnis]`, Abschnitt 8). Ohne Zeile ist
   sie für alle sichtbar. Ein anderer Wert ist ein Befund.
+- **Kundenkennung** (optional, ab 1.6.0): `Kundenkennung: LH-017, Kap. 4.2.1` nennt die Kennungen aus dem
+  Dokument des Auftraggebers, die die Anforderung aufgreift – durch Kommas getrennt, auch auf mehreren Zeilen.
+  Eine Kennung mit Komma ist deshalb nicht darstellbar. Eine leere oder in derselben Anforderung doppelt
+  genannte Kennung ist ein Befund, ebenso eine Kundenkennung an einer Anforderung mit `Sichtbarkeit: intern`:
+  Was der Kunde verlangt hat, gehört in jeden Auszug für ihn. Den Abgleich mit dem Kundendokument beschreibt
+  Abschnitt 13.
 - **Needs** nennt, welche Belege verlangt sind:
 
 | Art | Bedeutung | Beleg |
@@ -131,6 +137,9 @@ ISO/IEC 25010:2023, ergänzt um Schnittstellen und Recht):
 - Reine Umformulierung ohne Bedeutungsänderung behält die Revision. Im Zweifel erhöhen. Der Wechsel von
   der alten Schreibweise ins Feldformat mit `MUST` ist eine reine Umformulierung.
 - Umbenennen der Überschrift ändert die Kennung **nicht**.
+- Eine geänderte Zeile `Kundenkennung:` ändert die Bedeutung nicht und behält die Revision. Weil die Zeile zum
+  Text gehört, führt das nächste Freigabedokument die Anforderung unter „Text geändert, Revision gleich“; der
+  Auftraggeber sieht die neue Zuordnung also bei der Freigabe.
 
 ## 4. Verweise im Code und in Tests (OpenFastTrace-Tags)
 
@@ -236,9 +245,10 @@ und im Git versioniert. Beispiel: [`tests/daten/mp-01-messgenauigkeit.toml`](../
 Erzeugt `ausgabe/nachweismatrix.pdf` (A4 quer, zum Lesen und Ablegen) und `ausgabe/nachweismatrix.csv`
 (Semikolon, UTF-8 mit BOM – öffnet in Excel direkt richtig; zum Filtern und Auswerten). Beide haben dieselben
 Zeilen. Die PDF nennt die Kennung in einer Spalte („SAF-0001 Rev. 1“), bricht lange Zellen um, statt sie
-abzuschneiden, und wiederholt den Tabellenkopf auf jeder Seite; die Spalte Bereich steht nur mit Legende da.
-Voreinstellungen stehen in `nachweis.toml` unter `[matrix]`. In der CSV stehen die Spalten Verbindlichkeit,
-Verlauf, Mutation (Abschnitt 9) und Bereich hinter den bisherigen, damit Auswertungen nach Spaltenposition
+abzuschneiden, und wiederholt den Tabellenkopf auf jeder Seite; die Spalte Bereich steht nur mit Legende da,
+die Spalte Kundenkennung nur, wenn eine Anforderung eine trägt. Voreinstellungen stehen in `nachweis.toml`
+unter `[matrix]`. In der CSV stehen die Spalten Verbindlichkeit, Verlauf, Mutation (Abschnitt 9), Bereich und
+Kundenkennung (Kennungen durch „, “ getrennt) hinter den bisherigen, damit Auswertungen nach Spaltenposition
 weiter stimmen.
 
 Ergebnis je Anforderung:
@@ -251,7 +261,9 @@ Ergebnis je Anforderung:
 | **nicht geprüft** | ein verknüpfter Test hat kein Ergebnis, wurde übersprungen oder sein Verweis ist mehrdeutig (auch wenn ein anderer bestanden hat); oder für eine verlangte Nachweisart fehlt ein bestandener, gültiger Beleg; oder es ist gar keine Nachweisart außer `impl` verlangt |
 | **erfüllt** | sonst |
 
-**Offen** sind „nicht erfüllt“ und „nicht geprüft“. `--streng` endet mit 1, wenn eine Anforderung offen ist.
+**Offen** sind „nicht erfüllt“ und „nicht geprüft“, dazu jede Kennung des Kundendokuments, die keine
+Anforderung aufgreift (Abschnitt 13). `--streng` endet mit 1, wenn etwas offen ist; `python -m nachweis ci`
+setzt `--streng`.
 
 Die Matrix nennt Baseline, geprüften Commit und Erstellungszeitpunkt. Hat das Arbeitsverzeichnis
 nicht committete Änderungen, trägt sie den Vermerk **„Entwurf – nicht abnahmefähig“** und nennt bis zu zehn
@@ -321,7 +333,7 @@ einem Vorbehalt mit „ENTWURF“. Alle setzen Kennungen als „SAF-0001 Rev. 1�
 
 Schreibt `ausgabe/abnahmeprotokoll.pdf` und im selben Lauf die Nachweismatrix und das Prüfzeugnis (unten) –
 alle nennen denselben Commit und Zeitpunkt. Das Protokoll enthält die Zusammenfassung der Matrix, jede offene
-Anforderung als offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die
+Anforderung und jede nicht aufgegriffene Kennung des Kundendokuments als offenen Punkt, die **begründeten Abweichungen** mit Begründung, Methode, Prüfer und Datum, die
 Anzahl der nicht umgesetzten optionalen Anforderungen, eine Tabelle für weitere Mängel (wesentlich /
 unwesentlich, Frist), die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
 
@@ -366,25 +378,29 @@ neben dem Commit seine Tags; Baselines zählen nicht als Tag.
     python -m nachweis sichte ausgabe/pruefzeugnis.json
 
 prüft einen Bericht und gibt seine Angaben in fester Reihenfolge aus: Projekt, Werkzeug- und Formatversion,
-Prüfsumme, Stand mit Tags, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen, begründete
-Abweichungen und Hinweise. Rückgabewert 0: Prüfsumme passt; 1: passt nicht – die Angaben folgen trotzdem; 2: die
+Prüfsumme, Stand mit Tags, Abnahmefähigkeit mit Vorbehalten, Zusammenfassung, offene Anforderungen und nicht
+aufgegriffene Kennungen des Kundendokuments, begründete Abweichungen und Hinweise. Rückgabewert 0: Prüfsumme passt; 1: passt nicht – die Angaben folgen trotzdem; 2: die
 Datei fehlt, ist kein JSON, ein Pflichtfeld fehlt oder die Formatversion ist neuer als die, die das Werkzeug
 kennt.
 
 **PDF `pruefzeugnis.pdf`:** A4, Schrift Vera eingebettet.
 
 - **Deckblatt:** Logos, Projekt, Auftraggeber und Auftragnehmer, dann das Urteil in zwei getrennten Aussagen –
-  sind die Anforderungen abgeschlossen („Alle 6 Anforderungen abgeschlossen“, „1 von 6 Anforderungen offen“),
+  sind die Anforderungen abgeschlossen („Alle 6 Anforderungen abgeschlossen“, „1 von 6 Anforderungen offen“;
+  mit nicht aufgegriffener Kennung des Kundendokuments „Anforderungen nicht abgeschlossen“),
   und ist der Stand abnahmefähig („Abnahmefähiger Stand“ oder „Entwurf – nicht abnahmefähig“ mit den Gründen,
   Wortlaut wie im Abnahmeprotokoll). Darunter Soll (Baseline), Ist (Tags und Commit, sonst „ohne Tag“) und der
-  Zeitpunkt („15.12.2026, 14:43 Uhr“, Zeitzone), je Ergebnis eine Zahl, die offenen Punkte (höchstens acht,
-  alle stehen in der Übersicht) und die Prüfsumme des Berichts aus demselben Lauf.
+  Zeitpunkt („15.12.2026, 14:43 Uhr“, Zeitzone), je Ergebnis eine Zahl, die offenen Punkte – offene
+  Anforderungen und nicht aufgegriffene Kennungen des Kundendokuments, höchstens acht, alle stehen in Übersicht
+  und Abschnitt Kundendokument – und die Prüfsumme des Berichts aus demselben Lauf.
 - **Übersicht:** eine Zeile je Anforderung mit Kennung, Titel, Stufe, **Nachweis** – wie sie belegt ist, in
   Worten, etwa „2 Tests, Messung“ –, **Seite** der Einzelheiten und Ergebnis. Ein Klick auf die Seitenzahl führt
   zu den Einzelheiten. Mit Legende nach Bereich gruppiert, je Gruppe Kürzel, Bereich und die Zahl der
   abgeschlossenen Anforderungen. Ein Satz darüber nennt Commit und Datum des Testlaufs, einmal statt in jeder
   Zeile. Ohne Einzelheiten fehlt die Spalte Seite, und über der Übersicht steht „Wortlaut im Freigabedokument
   der Baseline“.
+- **Kundendokument** (nur mit Abschnitt `[kundendokument]`, Abschnitt 13): je Kennung der Liste Titel,
+  aufgreifende Anforderungen und Ergebnis, auch im Auszug.
 - **Begründete Abweichungen**, dann die **Anforderungen im Einzelnen**: je Anforderung Bereich, Stufe, der
   **Wortlaut** – Aussage, Nachweisarten in Worten und Szenarien wie im Freigabedokument – und die Belege – Tests
   mit Name und Ergebnis, Nachweisdatensätze mit Ergebnis, geprüfter Version, Datum und Prüfer –, zuletzt die
@@ -416,7 +432,7 @@ Bericht trägt `auszug: true`. Freigabedokument, Abnahmeprotokoll und Nachweisma
 
 | Feld | Inhalt |
 |---|---|
-| `format` | Formatversion, Zahl, heute 2. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 1 (bis 1.4.0) hat dieselben Felder ohne `anforderungen[].bereich`, `stand.tags`, `auszug` und den Wortlaut (`aussage`, `nachweisarten`, `szenarien`); `sichte` liest beide. |
+| `format` | Formatversion, Zahl, heute 3. Jede Änderung an Feldern oder ihrer Bedeutung erhöht sie. Formatversion 2 (1.5.x) hat dieselben Felder ohne `anforderungen[].kundenkennungen` und `kundendokument`; Formatversion 1 (bis 1.4.0) hat dazu kein `anforderungen[].bereich`, `stand.tags`, `auszug` und keinen Wortlaut (`aussage`, `nachweisarten`, `szenarien`). `sichte` liest alle drei. |
 | `erzeugt_mit` | „nachweis“ und die Werkzeugversion |
 | `projekt.name`, `projekt.auftraggeber`, `projekt.auftragnehmer` | aus `nachweis.toml`; leer, wenn nicht angegeben |
 | `stand.baseline` | Name der Baseline oder „keine Baseline“ |
@@ -433,6 +449,7 @@ Bericht trägt `auszug: true`. Freigabedokument, Abnahmeprotokoll und Nachweisma
 | `anforderungen[].revision` | Revision, Zahl |
 | `anforderungen[].titel` | Überschrift der Anforderung |
 | `anforderungen[].bereich` | Bereich aus der Legende der Bereichskürzel (Abschnitt 2), etwa „Security“; leer ohne Legende |
+| `anforderungen[].kundenkennungen` | Kennungen aus den Zeilen `Kundenkennung:`, etwa `["LH-017"]`; leer ohne Zeile |
 | `anforderungen[].stufe` | `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT` oder `MAY` |
 | `anforderungen[].intern` | `true` bei `Sichtbarkeit: intern` |
 | `anforderungen[].aussage` | Aussage der Anforderung ohne Markdown-Zeichen; leer, wenn die Spezifikation sie nicht nennt |
@@ -448,6 +465,12 @@ Bericht trägt `auszug: true`. Freigabedokument, Abnahmeprotokoll und Nachweisma
 | `….belege[].version`, `.datum` | geprüfte Version und Datum: aus dem Nachweisdatensatz; bei einem Test mit Ergebnis der Commit und das Datum des Testlaufs, wie in der Matrix |
 | `….belege[].pruefer`, `.begruendung` | aus dem Nachweisdatensatz; leer bei Tests |
 | `hinweise` | Hinweise der Matrix als Sätze |
+| `kundendokument` | `null` ohne Abschnitt `[kundendokument]` oder mit fehlerhafter Liste, sonst ein Objekt (Abschnitt 13) |
+| `kundendokument.name` | Name des Kundendokuments aus `nachweis.toml` |
+| `kundendokument.kennungen` | Liste, je Kennung der Liste in deren Reihenfolge |
+| `….kennungen[].kennung`, `.titel`, `.entfaellt` | Kennung, Titel und Grund des Wegfalls aus der Liste; Titel und Grund leer, wenn die Liste sie nicht nennt |
+| `….kennungen[].anforderungen` | Kennungen der Anforderungen, die sie aufgreifen, mit Revision, etwa `["req~SAF-0001~1"]` |
+| `….kennungen[].ergebnis` | wie `anforderungen[].ergebnis`, dazu `entfällt` und `nicht aufgegriffen` |
 | `pruefsumme` | `sha256:` und 64 Hexadezimalzeichen |
 
 **Prüfsumme:** SHA-256 über den Bericht ohne das Feld `pruefsumme`, in kanonischer Form – Schlüssel sortiert,
@@ -467,7 +490,8 @@ seine Stückliste übernimmt (Abschnitt 12).
 **Am Release:** `python -m nachweis ci --release-anhang DATEI` schreibt die Pfade aller Dokumente des Laufs –
 `pruefzeugnis.pdf`, `pruefzeugnis.json`, `abnahmeprotokoll.pdf`, `nachweismatrix.pdf` und `nachweismatrix.csv`,
 in dieser Reihenfolge – in `DATEI`, wenn sie an ein Release gehören: jeder Schritt von `ci` bestanden, der Stand ohne
-Vorbehalt – Baseline mit gültigem Freigabedatensatz, nichts uncommittet – und keine Anforderung offen. Sonst
+Vorbehalt – Baseline mit gültigem Freigabedatensatz, nichts uncommittet – und nichts offen, weder eine
+Anforderung noch eine Kennung des Kundendokuments. Sonst
 bleibt `DATEI` leer, und die Ausgabe nennt unter „Release-Anhang“ jeden Grund. Ein Release ohne Anhang ist kein
 Fehler: Der Rückgabewert bleibt der der Schritte. Der GitHub-Baustein nutzt das beim Ereignis `release`
 (Auslöser `release: types: [published]`) und hängt die Dateien mit `gh release upload --clobber` an das Release,
@@ -662,3 +686,62 @@ das richtige ist.
 
 Das Beispielprojekt im Repository des Werkzeugs (Ordner `beispiel/`) zeigt alles an einem Bestandteil: Stückliste,
 Inspektionsdatensatz und daneben Bericht und PDF des Sensormoduls.
+
+## 13. Kundendokument
+
+Der Auftraggeber liefert seine Anforderungen meist in einem eigenen Dokument, etwa einem Lastenheft, mit
+eigenen Nummern. Die Zeile `Kundenkennung:` (Abschnitt 2) ordnet jede Anforderung diesen Nummern zu; die Liste
+des Kundendokuments sorgt dafür, dass keine davon verloren geht.
+
+    [kundendokument]
+    name  = "Lastenheft Muster GmbH, Fassung 3"   # erscheint in Freigabedokument und Prüfzeugnis
+    liste = "kunde/lastenheft.csv"               # relativ zum Projektordner
+
+Die **Liste** ist eine CSV-Datei mit Semikolon und Kopfzeile, in UTF-8 mit oder ohne Byte-Order-Mark – so
+speichert Excel sie als „CSV UTF-8 (durch Trennzeichen getrennt)“:
+
+    Kennung;Titel;Entfällt
+    LH-001;Allgemeines;Kapitelüberschrift ohne eigene Anforderung
+    LH-017;Alarm bei Übertemperatur;
+    LH-018;Alarm quittieren;
+
+Die Spalten zählen nach ihrem Namen, nicht nach ihrer Position. Nur `Kennung` ist Pflicht; `Titel` und
+`Entfällt` sind freiwillig, weitere Spalten werden übergangen. Ein Text unter `Entfällt` ist der Grund, aus dem
+die Kennung bewusst keine Anforderung bekommt, etwa eine Kapitelüberschrift.
+
+**Abgleich** in `python -m nachweis pruefen`:
+
+| Fall | Wirkung in `pruefen` | Wirkung bei der Abnahme |
+|---|---|---|
+| Liste fehlt, ist nicht UTF-8, hat keine Spalte `Kennung`, eine leere oder doppelte Kennung | Befund mit Datei und Zeile, scheitert | Dokumente ohne Zuordnung, mit Hinweis |
+| Kundenkennung einer Anforderung steht nicht in der Liste | Befund, scheitert | – |
+| Kundenkennung einer Anforderung entfällt laut Liste | Befund mit Grund, scheitert | – |
+| Kennung der Liste von keiner Anforderung aufgegriffen | Hinweis, besteht | offen: nicht abgeschlossen |
+| Kennung entfällt mit Grund | – | zählt nicht |
+
+Eine nicht aufgegriffene Kennung lässt `pruefen` bestehen: Solange ein Projekt seine Anforderungen schreibt,
+sind viele Kennungen offen. Bei der Abnahme zählt sie wie eine offene Anforderung – das Urteil „abgeschlossen“
+fällt, `--streng` und damit `python -m nachweis ci` enden mit 1, und kein Dokument hängt an einem Release
+(Abschnitt 8). Ob der Stand **abnahmefähig** ist, ändert sie nicht. Ohne Abschnitt `[kundendokument]` gibt es
+keinen Abgleich; die Zeilen `Kundenkennung:` werden dann nur auf ihr Format geprüft und angezeigt.
+
+**Ergebnis je Kennung:** „entfällt“ mit Grund, „nicht aufgegriffen“ oder sonst das ungünstigste Ergebnis der
+Anforderungen, die sie aufgreifen, in der Reihenfolge nicht erfüllt, nicht geprüft, begründet nicht umgesetzt,
+optional, erfüllt. Eine Kundenanforderung ist erst erfüllt, wenn alles erfüllt ist, was sie aufgreift.
+
+**In den Dokumenten:**
+
+- Bei jeder Anforderung stehen ihre Kundenkennungen neben der eigenen Kennung („Kunde LH-017, LH-018“) – im
+  Freigabedokument, im Abnahmeprotokoll, in der Matrix (Spalte Kundenkennung) und im Prüfzeugnis.
+- Das **Freigabedokument** hat nach den Änderungen einen Abschnitt „Kundendokument: <Name>“: je Kennung Titel
+  und aufgreifende Anforderungen, darunter gesondert die entfallenen mit Grund und die nicht aufgegriffenen. Mit
+  der Unterschrift bestätigt der Auftraggeber die Zuordnung; nicht aufgegriffene Kennungen hindern die Freigabe
+  nicht.
+- Das **Prüfzeugnis** hat nach der Übersicht einen Abschnitt „Kundendokument: <Name>“ mit Titel, Anforderungen
+  und Ergebnis je Kennung, auch im Auszug; das Abnahmeprotokoll und das Deckblatt des Prüfzeugnisses nennen die
+  nicht aufgegriffenen Kennungen unter den offenen Punkten.
+
+**Liste anlegen:** aus dem Kundendokument eine Zeile je Kennung; Kapitelüberschriften und reine Erläuterungen
+mit Grund unter `Entfällt`. Ein KI-Assistent darf die Liste vorschlagen (Abschnitt 11), ein Mensch bestätigt
+sie – sie ist die Grundlage dafür, dass nichts verloren geht. Ein Import aus ReqIF, Word oder Excel ist nicht
+Teil des Werkzeugs; ebenso wenig mehrere Kundendokumente je Projekt.

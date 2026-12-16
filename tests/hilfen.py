@@ -28,9 +28,13 @@ def anforderung_neu(
     aussage: str = "Das System speichert den Wert.",
     needs: str = "impl, utest",
     sichtbarkeit: str = "",
+    kundenkennung: str | tuple[str, ...] = (),
 ) -> str:
-    """Anforderung im Feldformat ab 1.1.0: Kennung, Feldzeilen, Aussage, Needs, Szenario."""
+    """Anforderung im Feldformat ab 1.1.0: Kennung, Feldzeilen, Aussage, Needs, Szenario. ``kundenkennung`` ist der
+    Wert einer Zeile ``Kundenkennung:`` oder mehrerer (ab 1.6.0)."""
+    zeilen = (kundenkennung,) if isinstance(kundenkennung, str) else kundenkennung
     felder = f"Verbindlichkeit: {stufe}\n\n" + (f"Sichtbarkeit: {sichtbarkeit}\n\n" if sichtbarkeit else "")
+    felder += "".join(f"Kundenkennung: {k}\n\n" for k in zeilen)
     return (
         f"### Requirement: {titel}\n`{kennung}`\n\n{felder}{aussage}\n\nNeeds: {needs}\n\n"
         "#### Scenario: S\n- **WHEN** a\n- **THEN** b\n"

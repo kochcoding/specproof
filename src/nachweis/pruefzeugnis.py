@@ -16,11 +16,11 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import kennungen, matrix
+from . import kennungen, kundendokument, matrix
 from .dokumente import Projekt, ohne_markdown
 
-FORMAT = 2  # 1: bis 1.4.0; 2: ab 1.5.0, dazu Tags, Bereich, Wortlaut je Anforderung und der Vermerk Auszug
-BEKANNTE_FORMATE = (1, 2)
+FORMAT = 3  # 1: bis 1.4.0; 2: ab 1.5.0, dazu Tags, Bereich, Wortlaut und Vermerk Auszug; 3: ab 1.6.0, Kundendokument
+BEKANNTE_FORMATE = (1, 2, 3)
 DATEI = "pruefzeugnis.json"
 VERFAHREN = "sha256:"
 
@@ -83,10 +83,25 @@ FELDER = _danach(
     ),
     "anforderungen[].intern", *WORTLAUT,
 )
-FELDER_JE_FORMAT = {1: FELDER_1, 2: FELDER}
+FELDER_2 = FELDER
+# Format 3 hat dieselben Felder und dazu je Anforderung die Kundenkennungen und das Kundendokument: null ohne
+# Abschnitt [kundendokument], sonst ein Objekt; seine Felder prüft _mangel nur, wenn es ein Objekt ist.
+FELDER_3 = (
+    *_danach(FELDER_2, "anforderungen[].bereich", "anforderungen[].kundenkennungen")[:-2],
+    "kundendokument",
+    *FELDER_2[-2:],
+)
+KUNDENDOKUMENT = (
+    "kundendokument.name",
+    "kundendokument.kennungen",
+    *(f"kundendokument.kennungen[].{k}" for k in ("kennung", "titel", "entfaellt", "anforderungen", "ergebnis")),
+)
+FELDER = FELDER_3
+FELDER_JE_FORMAT = {1: FELDER_1, 2: FELDER_2, 3: FELDER_3}
 LISTEN = {
     "stand.tags", "stand.vorbehalte", "anforderungen", "anforderungen[].belege", "anforderungen[].nachweisarten",
-    "anforderungen[].szenarien", "anforderungen[].szenarien[].schritte", "hinweise",
+    "anforderungen[].szenarien", "anforderungen[].szenarien[].schritte", "anforderungen[].kundenkennungen", "hinweise",
+    "kundendokument.kennungen", "kundendokument.kennungen[].anforderungen",
 }
 AUSZUG = "Auszug ohne interne Anforderungen"
 
@@ -122,10 +137,32 @@ def _wortlaut(a: kennungen.Anforderung | None) -> dict:
     }
 
 
-# [impl->req~PRZ-0001~3]
+# [impl->req~KUN-0006~1]
+def _kundendokument(ab: kundendokument.Abdeckung | None) -> dict | None:
+    """Die Zuordnung je Kennung der Liste. Interne Anforderungen tragen keine Kundenkennung (KUN-0001), daher ist
+    sie im Auszug dieselbe."""
+    if ab is None:
+        return None
+    return {
+        "name": ab.name,
+        "kennungen": [
+            {
+                "kennung": z.eintrag.kennung,
+                "titel": z.eintrag.titel,
+                "entfaellt": z.eintrag.entfaellt,
+                "anforderungen": list(z.anforderungen),
+                "ergebnis": z.ergebnis,
+            }
+            for z in ab.zeilen
+        ],
+    }
+
+
+# [impl->req~PRZ-0001~4]
 # [impl->req~PRZ-0002~1]
 # [impl->req~PRZ-0010~1]
 # [impl->req~PRZ-0011~1]
+# [impl->req~KUN-0005~1]
 def bericht(
     m: matrix.Matrix,
     projekt: Projekt,
@@ -161,6 +198,7 @@ def bericht(
                 "revision": int(z.revision),
                 "titel": z.titel,
                 "bereich": z.bereich,
+                "kundenkennungen": list(z.kundenkennungen),
                 "stufe": z.stufe,
                 "intern": z.intern,
                 **_wortlaut(texte.get(z.kennung)),
@@ -170,6 +208,7 @@ def bericht(
             for z in sorted(zeilen, key=lambda z: z.kennung)
         ],
         "hinweise": list(m.hinweise),
+        "kundendokument": _kundendokument(m.kundendokument),
     }
     return {**inhalt, "pruefsumme": pruefsumme(inhalt)}
 
@@ -203,12 +242,16 @@ def _mangel(daten: dict, felder: tuple[str, ...]) -> str | None:
             knoten = naechste
         if pfad in LISTEN and not all(isinstance(k, list) for k in knoten):
             return f"Feld „{pfad}“ ist keine Liste"
+    if "kundendokument" in felder and daten["kundendokument"] is not None:
+        if not isinstance(daten["kundendokument"], dict):
+            return "Feld „kundendokument“ ist weder null noch ein Objekt"
+        return _mangel(daten, KUNDENDOKUMENT)
     return None
 
 
-# [impl->req~PRZ-0004~3]
+# [impl->req~PRZ-0004~4]
 def lies(datei: Path) -> dict:
-    """Liest einen Bericht der Formatversion 1 oder 2 und prüft die Pflichtfelder seiner Version;
+    """Liest einen Bericht der Formatversion 1, 2 oder 3 und prüft die Pflichtfelder seiner Version;
     ``PruefzeugnisFehler`` mit Datei und Grund, wenn es keiner in bekannter Formatversion ist."""
     try:
         text = datei.read_text(encoding="utf-8")
@@ -259,9 +302,10 @@ def _methode(art: str) -> str:
     return matrix.METHODEN.get(art, art)
 
 
-# [impl->req~PRZ-0004~3]
+# [impl->req~PRZ-0004~4]
 # [impl->req~PRZ-0003~1]
 # [impl->req~PRZ-0011~1]
+# [impl->req~KUN-0004~1]
 def sichte(daten: dict) -> Sichtung:
     """Die Angaben eines gelesenen Berichts in fester Reihenfolge. Passt die Prüfsumme nicht, folgen sie trotzdem,
     damit beschrieben werden kann, was vorliegt."""
@@ -288,10 +332,16 @@ def sichte(daten: dict) -> Sichtung:
     )
 
     offen = [a for a in daten["anforderungen"] if a["ergebnis"] not in matrix.ABGESCHLOSSEN]
-    zeilen.append("Offen: keine" if not offen else "Offen:")
+    kunde = daten.get("kundendokument") or {"kennungen": []}  # Format 1 und 2: kein Kundendokument
+    nicht_aufgegriffen = [k for k in kunde["kennungen"] if k["ergebnis"] == kundendokument.NICHT_AUFGEGRIFFEN]
+    zeilen.append("Offen: keine" if not offen and not nicht_aufgegriffen else "Offen:")
     zeilen += [
         f"  {a['kennung']}~{a['revision']}  {a['titel']}: {a['ergebnis']}" + (" (intern)" if a["intern"] else "")
         for a in offen
+    ]
+    zeilen += [
+        f"  {k['kennung']}  {k['titel'] or '(ohne Titel)'}: {k['ergebnis']} (Kundendokument {kunde['name']})"
+        for k in nicht_aufgegriffen
     ]
 
     abweichungen = [

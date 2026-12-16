@@ -26,13 +26,14 @@ from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.platypus import CondPageBreak, Flowable, KeepTogether, PageBreak, Paragraph, Spacer, Table
 
-from . import kuerzel, matrix
+from . import kuerzel, kundendokument, matrix
 from .dokumente import optionale_text
 from .gestaltung import Gestaltung
 from .pruefzeugnis import AUSZUG, TAG_NICHT_IM_BERICHT, ZUSAMMENFASSUNG
 from .satz import (  # noqa: F401 – ERKLAERUNG_*, SCHWARZ, Symbol, form, nicht_darstellbar und zeitpunkt für Tests
     BREITE, ERKLAERUNG_BASELINE, ERKLAERUNG_COMMIT, ETIKETT, H2, H3, KLEIN, OHNE_BEREICH, PRUEFSUMME, PUNKT, SCHWARZ,
-    ZELLE, ZELLE_FETT, Kopf, Symbol, abweichung, erste_seite, form, gruppenkopf, kacheln, kennung_text, lesbar, logos,
+    ZELLE, ZELLE_FETT, Kopf, Symbol, abweichung, erste_seite, form, gruppenkopf, kacheln, kennung_text, kennung_zelle,
+    kunden_text, lesbar, logos, untereinander,
     mit_symbol, nicht_darstellbar, ohne_rand, p, setze, soll_ist, spalten, stil, tabelle, urteil, wortlaut, zeitpunkt,
 )
 from .satz import datum as _datum
@@ -118,6 +119,17 @@ def _titel(a: dict) -> str:
     return a["titel"] + (" (intern)" if a["intern"] else "")
 
 
+def _kunde(a: dict) -> list[str]:
+    """Die Kundenkennungen; ein Bericht vor Formatversion 3 hat das Feld nicht."""
+    return a.get("kundenkennungen") or []
+
+
+# [impl->req~KUN-0004~1]
+def _nicht_aufgegriffen(daten: dict) -> list[dict]:
+    kunde = daten.get("kundendokument") or {"kennungen": []}
+    return [k for k in kunde["kennungen"] if k["ergebnis"] == kundendokument.NICHT_AUFGEGRIFFEN]
+
+
 def _anker(a: dict) -> str:
     return "a-" + a["kennung"].removeprefix("req~")
 
@@ -125,13 +137,23 @@ def _anker(a: dict) -> str:
 # ------------------------------------------------------------------------------------------------ Deckblatt
 
 
+def _kennung_des_kunden(k: dict) -> str:
+    name = "Kennung des Kundendokuments, keine Anforderung greift sie auf"
+    return f"{k['titel']} – {name}" if k["titel"] else name
+
+
 # [impl->req~PRZ-0005~4]
 # [impl->req~PRZ-0011~1]
+# [impl->req~KUN-0004~1]
+# [impl->req~KUN-0005~1]
 def _deckblatt(daten: dict, kopf: Kopf, mit_logo: bool) -> list:
     teile: list = [
         *erste_seite(kopf, mit_logo, AUSZUG if daten.get("auszug") else ""),
         Spacer(1, 9 * mm),
-        urteil(_anzahl(daten), daten["stand"]["vorbehalte"], daten["stand"]["baseline"]),
+        urteil(
+            _anzahl(daten), daten["stand"]["vorbehalte"], daten["stand"]["baseline"],
+            nicht_aufgegriffen=len(_nicht_aufgegriffen(daten)),
+        ),
         Spacer(1, 7 * mm),
         soll_ist(kopf),
         Spacer(1, 6 * mm),
@@ -139,17 +161,21 @@ def _deckblatt(daten: dict, kopf: Kopf, mit_logo: bool) -> list:
         kacheln(_anzahl(daten)),
         p("Offene Punkte", H2),
     ]
-    offen = _offen(daten)
+    offen = [
+        [kennung_zelle(kennung(a), _kunde(a)), p(_titel(a), ZELLE), mit_symbol(a["ergebnis"])] for a in _offen(daten)
+    ] + [
+        [p(k["kennung"], ZELLE_FETT), p(_kennung_des_kunden(k), ZELLE), mit_symbol(k["ergebnis"])]
+        for k in _nicht_aufgegriffen(daten)
+    ]
     if not offen:
         teile.append(p("Keine – jede Anforderung ist erfüllt, begründet nicht umgesetzt oder optional."))
     else:
         gezeigt = offen[:HOECHSTENS_OFFEN]
-        zeilen = [spalten("Kennung", "Anforderung", "Ergebnis")] + [
-            [p(kennung(a), ZELLE_FETT), p(_titel(a), ZELLE), mit_symbol(a["ergebnis"])] for a in gezeigt
-        ]
+        zeilen = [spalten("Kennung", "Anforderung", "Ergebnis")] + gezeigt
         teile.append(tabelle(zeilen, [31, None, 41]))
         if len(offen) > len(gezeigt):
-            teile.append(p(f"… und {len(offen) - len(gezeigt)} weitere, alle in der Übersicht.", KLEIN))
+            wo = "in der Übersicht und im Abschnitt Kundendokument" if _nicht_aufgegriffen(daten) else "in der Übersicht"
+            teile.append(p(f"… und {len(offen) - len(gezeigt)} weitere, alle {wo}.", KLEIN))
     teile += [
         Spacer(1, 8 * mm),
         p("ÜBER DIESES DOKUMENT", ETIKETT), Spacer(1, 2),
@@ -199,6 +225,7 @@ def _testlauf(daten: dict, kopf: Kopf) -> str:
 
 # [impl->req~PRZ-0005~4]
 # [impl->req~PRZ-0008~2]
+# [impl->req~KUN-0005~1]
 def _uebersicht(daten: dict, kopf: Kopf, gestaltung: Gestaltung, seiten: dict[str, int]) -> list:
     """Je Anforderung eine Zeile: wie sie belegt ist und auf welcher Seite ihre Einzelheiten stehen."""
     mit_seite = gestaltung.einzelheiten
@@ -228,7 +255,7 @@ def _uebersicht(daten: dict, kopf: Kopf, gestaltung: Gestaltung, seiten: dict[st
                 zahl = seiten.get(_anker(a), 0)
                 seite = [Paragraph(f'<a href="#{_anker(a)}">{zahl}</a>', VERWEIS)]
             zeilen.append([
-                p(kennung(a), ZELLE_FETT), p(_titel(a), ZELLE), p(a["stufe"], ZELLE), p(nachweis_text(a["belege"]), ZELLE),
+                kennung_zelle(kennung(a), _kunde(a)), p(_titel(a), ZELLE), p(a["stufe"], ZELLE), p(nachweis_text(a["belege"]), ZELLE),
                 *seite, mit_symbol(a["ergebnis"]),
             ])
             hoehen.append(None)
@@ -258,7 +285,8 @@ def _abweichungen(daten: dict) -> list:
     for a, b in eintraege:
         methode = matrix.METHODEN.get(b["art"], b["art"])
         unter = f"{methode} {b['name']} · {b['pruefer']} · {b['datum']} · geprüft an {b['version']}"
-        teile.append(abweichung(kennung(a), a["titel"], b["begruendung"], unter))
+        titel = a["titel"] + (f" ({kunden_text(_kunde(a))})" if _kunde(a) else "")
+        teile.append(abweichung(kennung(a), titel, b["begruendung"], unter))
     optional = daten["zusammenfassung"]["optional"]
     if optional:
         teile += [Spacer(1, 2), p(optionale_text(optional) + " – das ist kein offener Punkt.", KLEIN)]
@@ -287,11 +315,13 @@ def _szenarien(a: dict) -> list[tuple[str, list[tuple[str, str]]]]:
 # [impl->req~PRZ-0005~4]
 # [impl->req~PRZ-0007~1]
 # [impl->req~PRZ-0010~1]
+# [impl->req~KUN-0005~1]
 def _einzelheiten(daten: dict, seiten: dict[str, int]) -> list:
     teile: list = [PageBreak(), p("Anforderungen im Einzelnen", H2)]
     for a in daten["anforderungen"]:
         # Bereich nur mit Legende; ein Bericht der Formatversion 1 hat das Feld nicht.
-        merkmale = [f"Bereich {a['bereich']}"] if a.get("bereich") else []
+        merkmale = [kunden_text(_kunde(a))] if _kunde(a) else []
+        merkmale += [f"Bereich {a['bereich']}"] if a.get("bereich") else []
         merkmale += [f"Stufe {a['stufe']}"] + (["intern"] if a["intern"] else [])
         titel = Paragraph(escape(lesbar(f"{kennung(a)}  {a['titel']}")), H3)
         kopf = Table([[titel, mit_symbol(a["ergebnis"], ZELLE_FETT)]], colWidths=[BREITE - 44 * mm, 44 * mm])
@@ -328,6 +358,32 @@ def _einzelheiten(daten: dict, seiten: dict[str, int]) -> list:
     return teile
 
 
+# [impl->req~KUN-0006~1]
+def _kundendokument(daten: dict) -> list:
+    """Abschnitt „Kundendokument: <Name>“: je Kennung der Liste Titel, aufgreifende Anforderungen und Ergebnis."""
+    kunde = daten.get("kundendokument")
+    if not kunde:
+        return []
+    zeilen: list[list] = [spalten("Kennung", "Titel", "Anforderungen", "Ergebnis")]
+    for k in kunde["kennungen"]:
+        if k["entfaellt"]:
+            greifen = p(f"Grund: {k['entfaellt']}", KLEIN)
+        else:
+            greifen = untereinander(kennung_text(*x.removeprefix("req~").rsplit("~", 1)) for x in k["anforderungen"])
+        zeilen.append([p(k["kennung"], ZELLE_FETT), p(k["titel"], ZELLE), greifen, mit_symbol(k["ergebnis"])])
+    anzahl = len(kunde["kennungen"])
+    offen = len(_nicht_aufgegriffen(daten))
+    satz = (
+        f"{anzahl} Kennung{'' if anzahl == 1 else 'en'} in der Reihenfolge des Kundendokuments. Das Ergebnis ist das "
+        "ungünstigste der Anforderungen, die eine Kennung aufgreifen."
+        + (f" {offen} nicht aufgegriffen – offen wie eine offene Anforderung." if offen else "")
+    )
+    return [
+        CondPageBreak(40 * mm), p(f"Kundendokument: {kunde['name']}", H2), p(satz, KLEIN), Spacer(1, 3),
+        tabelle(zeilen, [28, None, 44, 38]), Spacer(1, 4 * mm),
+    ]
+
+
 def _hinweise(daten: dict) -> list:
     if not daten["hinweise"]:
         return []
@@ -342,6 +398,7 @@ def _inhalt(daten: dict, kopf: Kopf, gestaltung: Gestaltung, mit_logo: bool, sei
         *_deckblatt(daten, kopf, mit_logo),
         PageBreak(),
         *_uebersicht(daten, kopf, gestaltung, seiten),
+        *_kundendokument(daten),
         *_abweichungen(daten),
         *(_einzelheiten(daten, neu) if gestaltung.einzelheiten else []),
         *_hinweise(daten),
