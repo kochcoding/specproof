@@ -26,7 +26,10 @@ eigenen Anforderung, nicht als ihr Name.
   speichern oder aus einem Anforderungswerkzeug exportieren.
 - **Abgleich in `python -m nachweis pruefen`:** Eine Kundenkennung, die nicht in der Liste steht oder dort
   entfällt, ist ein Befund (die Prüfung scheitert). Eine Kennung der Liste, die keine Anforderung aufgreift,
-  nennt die Prüfung als Hinweis. Die CI bleibt dabei grün, solange ein Projekt seine Anforderungen noch schreibt.
+  nennt die Prüfung als Hinweis; `pruefen` besteht dabei, solange ein Projekt seine Anforderungen noch schreibt.
+  (Berichtigt bei der Umsetzung: `python -m nachweis ci` setzt `--streng` und endet wie bei einer offenen
+  Anforderung mit 1 – die CI eines Projekts mit diesem Befehl wird also rot, bis die Kennung aufgegriffen ist
+  oder entfällt. Der frühere Satz „Die CI bleibt dabei grün“ galt nur für `pruefen`.)
 - **Nicht aufgegriffen heißt offen:** Für das Urteil „Anforderungen abgeschlossen“ zählt eine nicht
   aufgegriffene Kennung wie eine offene Anforderung. Das Prüfzeugnis nennt sie unter den offenen Punkten, und
   `ci` hängt dann keine Dokumente an ein Release. Wer eine Kennung bewusst nicht umsetzt, trägt in der Liste

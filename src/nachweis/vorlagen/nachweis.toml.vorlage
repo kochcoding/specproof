@@ -43,6 +43,13 @@ einzelheiten = true
 # Freigabedokument, Abnahmeprotokoll und Nachweismatrix bleiben vollständig.
 interne = true
 
+# Kundendokument (docs/konventionen.md Abschnitt 13): Liste der Kennungen aus dem Dokument des Auftraggebers,
+# etwa einem Lastenheft. Anforderungen nennen sie in der Zeile „Kundenkennung: LH-017“; python -m nachweis pruefen
+# meldet, welche Kennung keine Anforderung aufgreift. Zum Einschalten die Raute vor den drei Zeilen entfernen.
+# [kundendokument]
+# name = "Lastenheft Muster GmbH, Fassung 3"
+# liste = "kunde/lastenheft.csv"   # CSV UTF-8 mit Semikolon, Kopfzeile Kennung;Titel;Entfällt
+
 # Bereichskürzel: Jede Anforderung heißt <KÜRZEL>-<NNNN>, etwa req~SEC-0001~1 (docs/konventionen.md Abschnitt 2).
 # Die nächste freie Kennung nennt: python -m nachweis kennung SEC
 # Bereiche frei wählbar; ohne diesen Abschnitt gelten Kurznamen ohne Kürzel wie req~alarm~1.

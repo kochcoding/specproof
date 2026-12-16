@@ -80,9 +80,13 @@ LH-018;Alarm quittieren;
 | Kennung entfällt mit Grund | – | zählt nicht |
 
 Eine nicht aufgegriffene Kennung lässt `pruefen` bestehen: Solange ein Projekt seine Anforderungen schreibt,
-sind viele Kennungen offen, und eine rote CI an jedem Tag verdeckt echte Fehler. Bei der Abnahme zählt sie wie
+sind viele Kennungen offen, und ein Befund an jedem Tag verdeckt echte Fehler. Bei der Abnahme zählt sie wie
 eine offene Anforderung (`KUN-0004`). Die Formalprüfung „abnahmefähig“ bleibt davon unberührt, wie bei offenen
 Anforderungen auch.
+
+*Berichtigt bei der Umsetzung:* „wie eine offene Anforderung“ gilt auch für `--streng`. `python -m nachweis ci`
+setzt `--streng` und endet daher mit 1, solange eine Kennung nicht aufgegriffen ist – genau wie bei einer
+offenen Anforderung. Die CI eines Projekts, das `ci` aufruft, ist dann rot; grün bleibt nur `pruefen`.
 
 Ohne Abschnitt `[kundendokument]` gibt es keinen Abgleich; Zeilen `Kundenkennung:` werden dann nur auf ihr
 Format geprüft und angezeigt.
@@ -105,7 +109,7 @@ Neue Pflichtfelder, alle übrigen wie in Version 2:
 | `kundendokument.kennungen[]` | je Kennung der Liste in ihrer Reihenfolge |
 | `kundendokument.kennungen[].kennung`, `.titel`, `.entfaellt` | `entfaellt`: Grund, leer wenn sie nicht entfällt |
 | `kundendokument.kennungen[].anforderungen` | Kennungen der aufgreifenden Anforderungen (`req~SAF-0001~1`) |
-| `kundendokument.kennungen[].ergebnis` | wie `anforderungen[].ergebnis`, dazu `entfaellt` und `nicht_aufgegriffen` |
+| `kundendokument.kennungen[].ergebnis` | wie `anforderungen[].ergebnis`, dazu `entfällt` und `nicht aufgegriffen` (bei der Umsetzung als Wort wie die übrigen Ergebnisse, nicht als Schlüssel) |
 
 `sichte` prüft die Pflichtfelder je Formatversion (`FELDER_JE_FORMAT`) und nennt nicht aufgegriffene Kennungen
 unter „Offen“. Die Prüfsumme deckt die neuen Felder ab wie alle anderen.

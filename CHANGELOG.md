@@ -3,6 +3,31 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.6.0 – 2026-12-16
+
+- **Kennungen aus dem Kundendokument (#6):** Eine Anforderung nennt mit der Zeile `Kundenkennung: LH-017, LH-018`
+  die Nummern aus dem Lastenheft oder einem anderen Dokument des Auftraggebers. Sie ändert die Revision nicht;
+  das nächste Freigabedokument führt die Anforderung unter „Text geändert, Revision gleich“. `pruefen` meldet
+  eine leere oder doppelte Kennung und eine Kundenkennung an einer internen Anforderung.
+- **Liste des Kundendokuments:** `[kundendokument]` in `nachweis.toml` nennt Namen und Liste – eine CSV-Datei
+  mit Semikolon und Kopfzeile `Kennung;Titel;Entfällt`, wie Excel sie als „CSV UTF-8“ speichert. `pruefen`
+  meldet jeden Fehler der Liste mit Datei und Zeile, jede Kundenkennung, die nicht in der Liste steht oder dort
+  entfällt, und nennt als Hinweis jede Kennung, die keine Anforderung aufgreift.
+- **Nicht aufgegriffen heißt offen:** Eine Kennung der Liste, die keine Anforderung aufgreift und nicht mit Grund
+  entfällt, zählt wie eine offene Anforderung: Das Urteil lautet „nicht abgeschlossen“, Abnahmeprotokoll und
+  Prüfzeugnis nennen sie unter den offenen Punkten, `--streng` und damit `ci` enden mit 1, und kein Dokument
+  hängt an einem Release. Ob der Stand abnahmefähig ist, ändert sie nicht. `pruefen` besteht weiter.
+- **In den Dokumenten:** Alle vier nennen die Kundenkennungen neben der eigenen Kennung, die Matrix in einer
+  neuen Spalte Kundenkennung (in der CSV hinter Bereich, in der PDF nur bei Bedarf). Freigabedokument und
+  Prüfzeugnis haben einen Abschnitt „Kundendokument“ mit der Zuordnung je Kennung; im Prüfzeugnis mit dem
+  ungünstigsten Ergebnis der aufgreifenden Anforderungen, auch im Auszug.
+- **Bericht `pruefzeugnis.json` in Formatversion 3:** dazu `anforderungen[].kundenkennungen` und
+  `kundendokument` (`null` ohne Liste). `sichte` liest die Formatversionen 1 bis 3 und nennt nicht aufgegriffene
+  Kennungen unter „Offen“. Programme, die streng auf Formatversion 2 prüfen, brauchen eine Anpassung; die Felder
+  der Version 2 bleiben gleich.
+- Skill mit dem Ablauf „Kundendokument übernehmen“, Konventionen mit Abschnitt 13, Beispielprojekt mit einem
+  kleinen Lastenheft.
+
 ## 1.5.1 – 2026-12-16
 
 - **Neue Adresse:** Das Projekt liegt jetzt unter `otterstein-ai/specproof`. Der Baustein heißt
@@ -14,6 +39,8 @@ Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX
 - **Einbindung über den Commit:** README und Baustein empfehlen, auch specproof selbst über den Commit statt
   über den Tag einzubinden, und nennen den Befehl, der den Commit einer Version zeigt. Ein Tag lässt sich
   verschieben, ein Commit nicht.
+- **Rechteinhaber:** Otter & Stein AI GbR (README, `pyproject.toml`); im eigenen Nachweis des Werkzeugs auch
+  Auftraggeber und Auftragnehmer. Nachgetragen mit 1.6.0.
 - Keine Änderung an Anforderungen, Dokumenten oder Befehlen.
 
 ## 1.5.0 – 2026-12-15

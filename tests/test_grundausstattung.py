@@ -275,12 +275,13 @@ def test_skill_beschreibt_die_ablaeufe():
         "Abnahme",
         "Bestehende Planung übernehmen",
         "Prüfzeugnis eines Bestandteils sichten",
+        "Kundendokument übernehmen",
     ]
 
 
 def ablauf_sichten() -> str:
     text = grundausstattung.skill()
-    return text[text.index("### 8. Prüfzeugnis eines Bestandteils sichten"):text.index("## Befehle")]
+    return text[text.index("### 8. Prüfzeugnis eines Bestandteils sichten"):text.index("### 9. Kundendokument übernehmen")]
 
 
 # [utest~test_skill_sichten_mit_fester_form~1->req~EIN-0015~2]
