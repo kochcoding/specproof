@@ -90,6 +90,14 @@ def aenderungen_text(a: Aenderungen) -> str:
     )
 
 
+# [impl->req~KUN-0005~1]
+def _kunde_im_vergleich(feld: str, x) -> tuple[str, ...]:
+    """Die Kundenkennungen eines Eintrags; hat sich die Zuordnung geändert, alt → neu."""
+    if feld in ("geaendert", "text_geaendert") and x.kunde_alt != x.kunde:
+        return (f"{', '.join(x.kunde_alt) or 'keine'} → {', '.join(x.kunde) or 'keine'}",)
+    return x.kunde
+
+
 def _revision(feld: str, alt: str, neu: str) -> str:
     if feld == "geaendert":
         return f"Rev. {alt} → Rev. {neu}"
@@ -114,7 +122,8 @@ def _aenderungen(a: Aenderungen) -> list:
                 KLEIN,
             ))
         zeilen = [spalten("Kennung", "Revision", "Titel")] + [
-            [p(x.kennung.removeprefix("req~"), ZELLE_FETT), p(_revision(feld, x.revision_alt, x.revision_neu), ZELLE),
+            [kennung_zelle(x.kennung.removeprefix("req~"), _kunde_im_vergleich(feld, x)),
+             p(_revision(feld, x.revision_alt, x.revision_neu), ZELLE),
              p(x.titel, ZELLE)]
             for x in eintraege
         ]

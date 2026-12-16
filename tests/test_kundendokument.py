@@ -377,6 +377,20 @@ def test_kundenkennungen_neben_der_eigenen_in_allen_vier_dokumenten(tmp_path):
         assert "Kunde" not in bei_fnc, name
 
 
+# [utest~test_kundenkennung_in_der_aenderungsliste~1->req~KUN-0005~1]
+def test_kundenkennung_in_der_aenderungsliste(tmp_path):
+    alt = lies(anforderung_neu("req~SAF-0001~1", "Alarm", kundenkennung="LH-017"),
+               anforderung_neu("req~SAF-0009~1", "Alt", kundenkennung="LH-009"))
+    neu = lies(anforderung_neu("req~SAF-0001~1", "Alarm", kundenkennung="LH-017, LH-018"),
+               anforderung_neu("req~SAF-0002~1", "Quittieren", kundenkennung="LH-002"))
+    a = aenderungen.vergleiche(alt, neu, "baseline/1.0", "HEAD")
+    text = pdf_text(dokumente.schreibe_freigabe(neu, SAUBER, "baseline/1.1", PROJEKT, tmp_path / "f.pdf", a))
+    liste = text[text.index("Änderungen gegenüber baseline/1.0"):]
+    assert "SAF-0002 Kunde LH-002 Rev. 1 Quittieren" in liste  # neu
+    assert "SAF-0009 Kunde LH-009 Rev. 1 Alt" in liste  # entfallen, mit der Kennung des alten Stands
+    assert "SAF-0001 Kunde LH-017 -> LH-017, LH-018 Rev. 1 Alarm" in liste  # Zuordnung geändert, Revision gleich
+
+
 # ---------------------------------------------------------------- KUN-0006: Zuordnung im Prüfzeugnis
 
 

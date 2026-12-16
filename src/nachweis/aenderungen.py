@@ -13,6 +13,8 @@ class Eintrag:
     titel: str
     revision_alt: str = ""
     revision_neu: str = ""
+    kunde: tuple[str, ...] = ()  # Kundenkennungen; bei entfallenen die des alten Stands
+    kunde_alt: tuple[str, ...] = ()  # Kundenkennungen im alten Stand, wenn es einen gibt
 
 
 @dataclass
@@ -47,6 +49,7 @@ def _inhalt(a: kennungen.Anforderung) -> str:
 
 # [impl->req~ABN-0003~2]
 # [impl->req~ABN-0004~2]
+# [impl->req~KUN-0005~1]
 def vergleiche(
     alt: list[kennungen.Anforderung], neu: list[kennungen.Anforderung], von: str, bis: str
 ) -> Aenderungen:
@@ -54,18 +57,19 @@ def vergleiche(
     vorher, nachher = _verzeichnis(alt), _verzeichnis(neu)
     for kennung, (revision, a) in nachher.items():
         if kennung not in vorher:
-            ergebnis.neu.append(Eintrag(kennung, a.titel, revision_neu=revision))
+            ergebnis.neu.append(Eintrag(kennung, a.titel, revision_neu=revision, kunde=a.kundenkennungen))
             continue
         revision_alt, a_alt = vorher[kennung]
+        kunde = {"kunde": a.kundenkennungen, "kunde_alt": a_alt.kundenkennungen}
         if revision_alt != revision:
-            ergebnis.geaendert.append(Eintrag(kennung, a.titel, revision_alt, revision))
+            ergebnis.geaendert.append(Eintrag(kennung, a.titel, revision_alt, revision, **kunde))
         elif _inhalt(a_alt) != _inhalt(a):
-            ergebnis.text_geaendert.append(Eintrag(kennung, a.titel, revision_alt, revision))
+            ergebnis.text_geaendert.append(Eintrag(kennung, a.titel, revision_alt, revision, **kunde))
         else:
             ergebnis.unveraendert += 1
     for kennung, (revision, a) in vorher.items():
         if kennung not in nachher:
-            ergebnis.entfallen.append(Eintrag(kennung, a.titel, revision_alt=revision))
+            ergebnis.entfallen.append(Eintrag(kennung, a.titel, revision_alt=revision, kunde=a.kundenkennungen))
     for liste in (ergebnis.neu, ergebnis.geaendert, ergebnis.entfallen, ergebnis.text_geaendert):
         liste.sort(key=lambda e: e.kennung)
     return ergebnis
