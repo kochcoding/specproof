@@ -3,13 +3,14 @@ Freigabedokument – alle als PDF (ADR 0004), dazu ``nachweismatrix.csv`` und ``
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
 from . import (
-    __version__, aenderungen, ausgabe, dokumente, freigaben, gestaltung, junit, kennungen, kuerzel, kundendokument, manuell, matrix,
-    mutation, oft, pdf, pruefung, pruefzeugnis, staende, stand,
+    __version__, aenderungen, ausgabe, dokumente, freigaben, gestaltung, junit, kennungen, klaerungen, kuerzel, kundendokument,
+    manuell, matrix, mutation, oft, pdf, pruefung, pruefzeugnis, staende, stand,
 )
 
 
@@ -266,3 +267,86 @@ def freigabe(
         anforderungen, s, baseline, konfig.projekt, ordner / name, aend, form, bereiche, abdeckung
     )
     return datei, s, aend
+
+
+# ---------------------------------------------------------------- Klärungsliste
+
+KLAERUNGEN_FEHLERHAFT = (
+    "Klärungsliste fehlerhaft – die Dokumente zeigen keine Klärungen; die Befunde nennt python -m nachweis pruefen"
+)
+
+
+def lies_klaerungen(
+    wurzel: Path, konfig: pruefung.Konfiguration, anforderungen: list[kennungen.Anforderung]
+) -> tuple[klaerungen.Liste | None, list[kennungen.Befund]]:
+    """Die Klärungsliste mit allen Befunden; ohne Abschnitt [klaerungen] (None, [])."""
+    if konfig.klaerungen is None:
+        return None, []
+    dokument, _ = lies_kundendokument(wurzel, konfig)
+    return klaerungen.lies_und_pruefe(
+        konfig.klaerungen, wurzel, wurzel / pruefung.KONFIGDATEI, anforderungen, pruefung.kunden_der_liste(dokument, konfig)
+    )
+
+
+def bezugstitel(wurzel: Path, konfig: pruefung.Konfiguration, anforderungen: list[kennungen.Anforderung]) -> dict[str, str]:
+    """Titel je möglichem Bezug: Kurzname der Anforderung oder Kennung des Kundendokuments."""
+    dokument, _ = lies_kundendokument(wurzel, konfig)
+    titel = {e.kennung: e.titel for e in dokument.eintraege if e.titel} if dokument is not None else {}
+    return titel | klaerungen.titel_der_anforderungen(anforderungen)
+
+
+@dataclass
+class Uebersicht:
+    gruppen: list[tuple[str, list[klaerungen.Punkt]]]
+    zustaende: dict[str, str]  # Nummer → „überfällig“ oder „verstrichen“
+    stand: stand.Stand
+    befunde: list[str] = field(default_factory=list)  # mit Befunden gibt es keine PDF
+    datei: Path | None = None
+
+
+def _zustaendiger(angabe: str, liste: klaerungen.Liste, beteiligte: tuple[str, ...] | None) -> str:
+    """Der Name, wie er in der Liste steht; Groß- und Kleinschreibung und Leerraum egal."""
+    namen = sorted({klaerungen.einfach(x.zustaendig) for x in liste.punkte if x.zustaendig} | set(beteiligte or ()))
+    gesucht = klaerungen.einfach(angabe).casefold()
+    treffer = next((n for n in namen if n.casefold() == gesucht), None)
+    if treffer is None:
+        raise klaerungen.KlaerungenFehler(
+            f"„{angabe}“ ist für keinen Punkt der Klärungsliste zuständig (zuständig: {', '.join(namen) or 'niemand'})"
+        )
+    return treffer
+
+
+# [impl->req~KLA-0006~1]
+# [impl->req~KLA-0007~1]
+def klaerungen_uebersicht(
+    wurzel: Path,
+    git: stand.GitLauf,
+    ordner: Path,
+    zustaendig: str = "",
+    heute: dt.date | None = None,
+    melde: Callable[[str], None] = lambda _: None,
+) -> Uebersicht | None:
+    """Die offenen Punkte je Zuständigem und ihre PDF; None ohne Abschnitt [klaerungen]. Mit Befunden in der Liste
+    entsteht keine PDF – eine fehlerhafte Liste soll niemand verschicken."""
+    konfig = pruefung.lies_konfiguration(wurzel)
+    if konfig.klaerungen is None:
+        return None
+    anforderungen = kennungen.sammle(wurzel / konfig.spezifikationen)
+    liste, befunde = lies_klaerungen(wurzel, konfig, anforderungen)
+    s = stand.ermittle(git, None)
+    if befunde or liste is None:
+        return Uebersicht([], {}, s, [str(b) for b in befunde])
+    heute = heute or dt.date.today()
+    freigegeben = {f.baseline for f in freigaben.lies(wurzel / konfig.freigaben)}
+    gruppen = klaerungen.gruppen(liste, heute, freigegeben, konfig.klaerungen.beteiligte)
+    name = ""
+    if zustaendig:
+        name = _zustaendiger(zustaendig, liste, konfig.klaerungen.beteiligte)
+        gruppen = [g for g in gruppen if g[0] == name]
+    zustaende = {
+        x.nr: z for _, punkte in gruppen for x in punkte for z in [klaerungen.zustand(x, heute, freigegeben)] if z
+    }
+    datei = ordner / (klaerungen.dateiname(name) if name else klaerungen.DATEI)
+    form = gestaltung_der_dokumente(wurzel, konfig, melde)
+    dokumente.schreibe_klaerungen(gruppen, zustaende, bezugstitel(wurzel, konfig, anforderungen), s, konfig.projekt, datei, form, name)
+    return Uebersicht(gruppen, zustaende, s, [], datei)

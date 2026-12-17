@@ -279,6 +279,7 @@ Optionen.
 | `python -m nachweis matrix [--junit DATEI] [--streng]` | Nachweismatrix als PDF und CSV |
 | `python -m nachweis abnahme [--junit DATEI] [--streng]` | Abnahmeprotokoll, Nachweismatrix und Prüfzeugnis aus einem Lauf |
 | `python -m nachweis freigabe --baseline NAME` | Freigabedokument des aktuellen Anforderungsstands mit den Änderungen seit der letzten Baseline |
+| `python -m nachweis klaerungen [--zustaendig NAME]` | offene Punkte der Klärungsliste je Zuständigem, überfällige zuerst, als PDF zum Verschicken; mit `--zustaendig` nur die eines Zuständigen |
 | `python -m nachweis mutation [--bericht DATEI] [--mutmut ORDNER]` | Ergebnis eines Mutationslaufs als Vermerk ablegen |
 | `python -m nachweis sichte DATEI` | Prüfzeugnis `pruefzeugnis.json` prüfen – Format und Prüfsumme – und seine Angaben in fester Reihenfolge ausgeben |
 | `python -m nachweis kennung KÜRZEL` | nächste freie Kennung eines Bereichskürzels ausgeben, etwa `req~SEC-0004~1` |
