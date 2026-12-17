@@ -107,6 +107,7 @@ python -m nachweis umziehen [--ordner nachweis] [--wurzel PFAD]
    | Ordner der Freigaben | `<ordner>/freigaben` |
    | Konventionen | `<ordner>/konventionen.md` |
    | jede Datei aus `[kundendokument]` | `<ordner>/kundendokument/<dateiname>` |
+   | weitere Dateien, die `nachweis.toml` nennt (ab 1.8.0 die Klärungsliste) | `<ordner>/<dateiname>` |
 
    Liegt die Quelle schon am Ziel, bleibt sie. Fehlt die Quelle, gibt es nichts zu verschieben. Gibt es das Ziel
    schon, bricht der Befehl ab, bevor er etwas ändert: Er überschreibt nichts.
@@ -138,6 +139,20 @@ Freigabedatensatz“ und scheitert. Der Fehler ist also laut, nicht still.
 
 `staende.lies_stand` liest die Anforderungen früherer Baselines mit der `nachweis.toml` jenes Stands; der Umzug
 berührt `openspec/` nicht.
+
+### 8. Version 1.9.0, keine neue Hauptversion
+
+Die Änderung ist groß, aber verträglich: Ein bestehendes Projekt läuft ohne eigenes Zutun unverändert weiter,
+weil die Vorgaben im Code bleiben (Entscheidung 3) und der Umzug nur auf ausdrücklichen Befehl geschieht. Neu
+sind ein Befehl, ein Schlüssel und die Vorlage für neue Projekte. Nach Semantic Versioning ist das eine
+Nebenversion.
+
+Eine neue Hauptversion wäre fällig, wenn die Vorgaben im Code auf `nachweis/` wechselten oder der bisherige
+Aufbau nicht mehr unterstützt würde: Ein Projekt ohne die Schlüssel fände dann seine Freigaben nicht mehr, und
+seine Prüfung würde rot.
+
+Reihenfolge der Versionen: 1.7.0 Freigabedokument (#10), 1.8.0 Klärungsliste (#12), 1.9.0 dieser Umbau. Die
+Klärungsliste bekommt in 1.8.0 einen eigenen Pfad und zieht mit `umziehen` mit (Entscheidung 6).
 
 ## Risks / Trade-offs
 
