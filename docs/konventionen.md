@@ -92,11 +92,17 @@ Jede Stufe hat einen klaren Abschluss. Bis dahin ist die Anforderung **offen**.
   also Datensatz mit Begründung. „Die Ladezeit übersteigt 5 Sekunden“ (`SHOULD NOT`) – sonst umsetzen und
   mit Test belegen.
 
+**In Freigabedokument und Prüfzeugnis** steht die Verbindlichkeit fett und in Worten unmittelbar vor der
+Aussage – „Muss:“, „Darf nicht:“, „Soll:“, „Soll nicht:“ oder „Darf:“, die Spalte „heißt“ oben – und in der
+Merkmalszeile als „Verbindlichkeit MUST“ (ab 1.7.0). Die Aussage einer `MUST NOT`-Anforderung beschreibt das
+verbotene Verhalten; mit dem Wort davor liest sie niemand als Zusage. Ein Szenario, das auf eine Seite passt,
+steht dort ungeteilt.
+
 ### Alte Schreibweise
 
 Eine Anforderung ohne Zeile `Verbindlichkeit:` mit `SHALL` im Satz (Format bis 1.0) gilt in allen
 Versionen 1.x weiter, mit der Stufe `MUST`. Die Schlüsselwortprüfung der Aussage gilt nur für Anforderungen
-mit Feldzeile.
+mit Feldzeile. Freigabedokument und Prüfzeugnis setzen auch vor diesen Satz „Muss:“.
 
 ### Bereichskürzel
 
@@ -617,6 +623,9 @@ ist ein Hinweis an das Team – Test ergänzen oder bewusst hinnehmen –, kein 
 - **Grenzen:** Ein KI-Assistent legt keine Datensätze unter `nachweise/` und `freigaben/` an, ändert keine
   (Abschnitte 5 und 7) und setzt keine Tags. Diese Datensätze bezeugen, dass ein Mensch geprüft oder
   unterschrieben hat. Der Assistent schlägt ihren Inhalt als Text vor; den Datensatz legt der Mensch an.
+- **Klärungsliste:** Der Assistent legt Punkte an und ändert ihren Text, trägt eine Antwort aber nur ein, wenn
+  ein Mensch sie gegeben hat, und immer mit Quelle (Abschnitt 14). Eine erfundene Antwort sähe aus wie eine
+  Zusage des Auftraggebers.
 - **Prüfzeugnis eines Bestandteils:** Der Assistent prüft es mit `python -m nachweis sichte`, vergleicht die
   Prüfsumme mit der Stückliste, fasst es in fester Form zusammen und schlägt den Inspektionsdatensatz als Text
   vor (Abschnitt 12) – Schritt für Schritt im Skill, Ablauf 8.
@@ -718,6 +727,7 @@ die Kennung bewusst keine Anforderung bekommt, etwa eine Kapitelüberschrift.
 | Kundenkennung einer Anforderung entfällt laut Liste | Befund mit Grund, scheitert | – |
 | Kennung der Liste von keiner Anforderung aufgegriffen | Hinweis, besteht | offen: nicht abgeschlossen |
 | Kennung entfällt mit Grund | – | zählt nicht |
+| Datei `nicht_uebernommen` fehlt, ist nicht UTF-8, hat keine Spalte `Vorgabe` oder `Grund`, leere Vorgabe oder leerer Grund, Kennung nicht in der Liste, Schlüssel ohne `liste` | Befund mit Datei und Zeile, scheitert | Dokumente ohne Zuordnung, mit Hinweis |
 
 Eine nicht aufgegriffene Kennung lässt `pruefen` bestehen: Solange ein Projekt seine Anforderungen schreibt,
 sind viele Kennungen offen. Bei der Abnahme zählt sie wie eine offene Anforderung – das Urteil „abgeschlossen“
@@ -741,7 +751,102 @@ optional, erfüllt. Eine Kundenanforderung ist erst erfüllt, wenn alles erfüll
   und Ergebnis je Kennung, auch im Auszug; das Abnahmeprotokoll und das Deckblatt des Prüfzeugnisses nennen die
   nicht aufgegriffenen Kennungen unter den offenen Punkten.
 
+**Bewusst nicht übernommen** (ab 1.7.0): Teile einer Vorgabe, die bewusst keine Anforderung werden – etwa weil
+der Auftraggeber sie einer späteren Phase zuordnet –, stehen in einer zweiten CSV-Datei im selben Format:
+
+    [kundendokument]
+    nicht_uebernommen = "kunde/nicht-uebernommen.csv"   # wahlweise
+
+    Kennung;Vorgabe;Grund
+    LH-017;Akustischer Alarm zusätzlich zur Anzeige;vom Auftraggeber einer späteren Phase zugeordnet
+    ;Schnittstelle zum Altsystem;mündlich gewünscht, nicht Teil des Auftrags
+
+`Vorgabe` und `Grund` sind Pflicht – ohne Grund ist ein Eintrag eine Lücke, keine Entscheidung. `Kennung` darf
+leer sein; steht dort eine, muss sie in der Liste stehen. Eine eigene Datei statt einer Spalte der Liste, weil
+zu einer Kennung oft mehrere Teile nicht übernommen sind. Das **Freigabedokument** führt jede Zeile bei jeder
+Baseline im Abschnitt „Kundendokument“ unter „Bewusst nicht übernommen“ auf, in der Reihenfolge der Datei; mit
+der Unterschrift bestätigt der Auftraggeber auch, was nicht dazugehört. Ganz weggefallene Kennungen bleiben
+„entfällt“ in der Liste. Auf das Urteil wirkt die Datei nicht.
+
 **Liste anlegen:** aus dem Kundendokument eine Zeile je Kennung; Kapitelüberschriften und reine Erläuterungen
 mit Grund unter `Entfällt`. Ein KI-Assistent darf die Liste vorschlagen (Abschnitt 11), ein Mensch bestätigt
 sie – sie ist die Grundlage dafür, dass nichts verloren geht. Ein Import aus ReqIF, Word oder Excel ist nicht
 Teil des Werkzeugs; ebenso wenig mehrere Kundendokumente je Projekt.
+
+## 14. Klärungsliste
+
+Beim Aufnehmen und Umsetzen von Anforderungen entstehen Punkte, die nicht das Team erledigt, sondern ein anderer
+klären oder liefern muss: Fragen an den Auftraggeber, Annahmen, die er bestätigen soll, Widersprüche in seinen
+Unterlagen, Unterlagen, die er liefern muss. Sie stehen in der **Klärungsliste**, mit Zuständigem, Frist und Bezug
+auf Anforderungen. Eigene Aufgaben des Teams bleiben Issues. Der Auftraggeber sieht das Repository meist nicht;
+was er klären soll, erreicht ihn über die Übersicht und das Freigabedokument.
+
+    [klaerungen]
+    datei = "docs/klaerungen.md"
+    beteiligte = ["Muster GmbH", "Auftragnehmer"]   # wahlweise
+
+Die Datei ist Markdown; gelesen wird ihre erste Tabelle, deren Kopfzeile alle Pflichtspalten enthält. Text davor
+und danach ist erlaubt.
+
+    | Nr | Art | Punkt | Bezug | Zuständig | Frist | Status | Antwort |
+    |---|---|---|---|---|---|---|---|
+    | K-001 | Frage | Ab welcher Temperatur soll der Alarm auslösen? | SAF-0001, LH-017 | Muster GmbH | baseline/1.0 | offen | |
+    | K-002 | Annahme | Eine Anzeige genügt; ein Ton ist nicht verlangt. | LH-017 | Muster GmbH | 2027-01-15 | geklärt | bestätigt per Mail vom 10.01.2027 |
+    | K-003 | Zulieferung | Zeichnung des Typenschilds | | Muster GmbH | 31.01.2027 | offen | |
+
+| Spalte | Pflicht | Inhalt |
+|---|---|---|
+| `Nr` | ja | eindeutig, etwa `K-001`; wird nie wiederverwendet |
+| `Art` | ja | `Frage` (beantworten), `Annahme` (bestätigen), `Widerspruch` (auflösen) oder `Zulieferung` (liefern) |
+| `Punkt` | ja | was zu klären oder zu liefern ist, in einer Zeile; ein senkrechter Strich steht als `\|` |
+| `Bezug` | nein | Kurznamen von Anforderungen (`SAF-0001`) oder Kennungen des Kundendokuments (`LH-017`), durch Kommas getrennt; leer heißt allgemein |
+| `Zuständig` | ja | wer klärt; mit `beteiligte` nur einer dieser Namen |
+| `Frist` | nein | Datum (`2027-01-15` oder `15.01.2027`), Baseline (`baseline/1.0`) oder freier Text |
+| `Status` | ja | `offen`, `geklärt` oder `entfällt` |
+| `Antwort` | bei `geklärt` und `entfällt` | die Antwort oder der Grund, mit Quelle |
+
+Weitere Spalten werden übergangen. Ein Punkt wird **nie gelöscht**, nur mit `geklärt` oder `entfällt` und einer
+Antwort abgeschlossen; so bleibt jede Nummer eindeutig, auch in einer PDF, die schon verschickt ist.
+
+**Prüfung** in `python -m nachweis pruefen`:
+
+| Fall | Wirkung |
+|---|---|
+| Datei fehlt, ist nicht UTF-8 oder hat keine Tabelle mit allen Pflichtspalten | Befund, scheitert |
+| Nummer leer oder doppelt; Art, Status, Punkt oder Zuständig leer oder unbekannt | Befund mit Zeile, scheitert |
+| `geklärt` oder `entfällt` ohne Antwort | Befund mit Zeile, scheitert |
+| Bezug weder Anforderung noch Kennung des Kundendokuments | Befund mit Zeile und Bezug, scheitert |
+| Zuständiger nicht in `beteiligte` (nur mit dieser Liste) | Befund mit Zeile, scheitert |
+| Frist sieht aus wie ein Datum, ist aber keins (`2027-02-30`) | Befund mit Zeile, scheitert |
+| offener Punkt mit Datum vor heute oder mit einer schon freigegebenen Baseline als Frist | Hinweis, besteht |
+| offene Annahme, die zum Tag einer freigegebenen Baseline offen war | Hinweis, besteht |
+
+Eine unbeantwortete Frage ist kein Fehler im Repository; die CI wird davon nicht rot.
+
+**Übersicht:** `python -m nachweis klaerungen` gibt die offenen Punkte je Zuständigem aus, überfällige zuerst,
+dann nach Frist und Nummer, und schreibt sie als `klaerungen.pdf` in den Ausgabeordner – erste Seite, Kopf- und
+Fußzeile wie die übrigen Dokumente, je Zuständigem und Art eine Tabelle, jeder Bezug mit Titel, eine verstrichene
+Frist mit Wort und Symbol. Mit `--zustaendig "Muster GmbH"` entsteht `klaerungen-muster-gmbh.pdf` nur mit seinen
+Punkten, zum Verschicken. Hat die Liste einen Befund, entsteht keine PDF, und der Befehl endet mit 1.
+
+**Im Freigabedokument** steht vor dem Wortlaut der Anforderungen der Abschnitt „Klärungen“, auf der ersten Seite
+ihre Zahl:
+
+| Teil | Inhalt |
+|---|---|
+| Fällig mit dieser Freigabe | offene Punkte außer Annahmen mit der Baseline des Dokuments als Frist |
+| Mit dieser Freigabe bestätigte Annahmen | jede offene Annahme: Mit seiner Unterschrift bestätigt der Auftraggeber sie |
+| Weitere offene Punkte | alle übrigen offenen Punkte, auch ohne Bezug auf eine Anforderung |
+| Seit baseline/1.0 geklärt | jeder Punkt, der jetzt geklärt ist oder entfällt und in der Klärungsliste zum Tag der vorigen Baseline offen war oder fehlte, mit Antwort; beim ersten Freigabedokument „Geklärt“ mit allen |
+
+Offene Punkte machen das Dokument nicht zum Entwurf: Der Auftraggeber gibt in Kenntnis dieser Punkte frei. Nach
+der Freigabe trägt ein Mensch oder der Assistent die bestätigten Annahmen als `geklärt` nach, mit der Antwort
+„bestätigt mit der Freigabe von baseline/1.0“; bis dahin nennt `pruefen` sie als Hinweis.
+
+**Im Abnahmeprotokoll** stehen die offenen Punkte unter den offenen Punkten, überschrieben „Offene Klärungen
+(ohne Einfluss auf das Urteil)“. Urteil, Rückgabewert, Entwurfsvermerk, Prüfzeugnis und Bericht bleiben, wie sie
+ohne Klärungsliste wären: Eine offene Frage heißt nicht, dass eine Anforderung unerfüllt ist.
+
+Ohne Abschnitt `[klaerungen]` gibt es nichts davon. `init` legt keine Liste an; die Vorlage von `nachweis.toml`
+nennt den Abschnitt als Kommentar. Eine Liste mit Befunden zeigen Freigabedokument und Abnahmeprotokoll nicht;
+die Ausgabe des Befehls nennt das.

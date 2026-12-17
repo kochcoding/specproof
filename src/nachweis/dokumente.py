@@ -4,9 +4,11 @@ Beide teilen Satz und Gestaltung mit Prüfzeugnis und Nachweismatrix (``satz``):
 Projekt, Parteien, Soll, Ist und Zeitpunkt; Fußzeile mit Stand und Seite, bei einem Entwurf „ENTWURF“.
 
 - **Freigabedokument:** jede gültige Anforderung im Wortlaut, nach Bereich gruppiert, davor die Änderungen
-  gegenüber der vorigen Baseline, am Ende die Freigabe mit Unterschriftsfeld des Auftraggebers.
+  gegenüber der vorigen Baseline, die Zuordnung zum Kundendokument und die Klärungen, am Ende die Freigabe mit
+  Unterschriftsfeld des Auftraggebers.
 - **Abnahmeprotokoll:** Urteil und Zählung aus der Matrix desselben Laufs, offene Punkte, begründete Abweichungen,
   Felder für weitere Mängel, die Abnahmeerklärung zum Ankreuzen und die Unterschriften beider Seiten.
+- **Offene Klärungen:** die offenen Punkte der Klärungsliste je Zuständigem, zum Verschicken.
 """
 
 from __future__ import annotations
@@ -17,17 +19,19 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib.units import mm
-from reportlab.platypus import CondPageBreak, KeepTogether, PageBreak, Spacer, Table
+from reportlab.platypus import CondPageBreak, KeepTogether, PageBreak, Paragraph, Spacer, Table
 
 from . import __version__, kennungen, kuerzel
 from .aenderungen import Aenderungen
+from .klaerungen import ARTEN, AUFTRAG, Freigabeteil, Punkt, satz_der_ersten_seite
 from .gestaltung import Gestaltung
 from .kundendokument import NICHT_AUFGEGRIFFEN, Abdeckung, Zuordnung
 from .matrix import BEGRUENDET, ERFUELLT, METHODEN, NICHT_ERFUELLT, OPTIONAL, Matrix
 from .satz import (
     BREITE, H2, H3, KLEIN, OHNE_BEREICH, ZELLE, ZELLE_FETT, Kopf, abweichung, angekreuzt, aussagen, erste_seite,
     gruppenkopf, kacheln, kennung_text, kennung_zelle, kunden_text, lesbar, logos, mit_symbol, ohne_rand, p, setze,
-    soll_ist, spalten, tabelle, untereinander, unterschriften, urteil, wortlaut, zeitpunkt,
+    soll_ist, spalten, symbol, tabelle, untereinander, unterschriften, urteil, verbindlichkeit_merkmal, wortlaut,
+    zeitpunkt,
 )
 from .stand import Stand, entwurfsgrund
 
@@ -179,6 +183,7 @@ def _entfallen_und_offen(ab: Abdeckung) -> list:
 
 
 # [impl->req~KUN-0007~1]
+# [impl->req~KUN-0009~1]
 def _abdeckung(ab: Abdeckung) -> list:
     """Abschnitt Kundendokument im Freigabedokument: je Kennung Titel und aufgreifende Anforderungen, dann die
     entfallenen mit Grund und die nicht aufgegriffenen gesondert."""
@@ -200,7 +205,83 @@ def _abdeckung(ab: Abdeckung) -> list:
                for z in aufgegriffen],
             [30, None, 40],
         ))
-    return teile + _entfallen_und_offen(ab)
+    return teile + _entfallen_und_offen(ab) + _nicht_uebernommen(ab)
+
+
+NICHT_UEBERNOMMEN = "Bewusst nicht übernommen"
+NICHT_UEBERNOMMEN_SATZ = (
+    "Diese Vorgaben des Kundendokuments sind bewusst keine Anforderung dieses Stands; mit der Freigabe bestätigt der "
+    "Auftraggeber das."
+)
+
+
+# [impl->req~KUN-0009~1]
+def _nicht_uebernommen(ab: Abdeckung) -> list:
+    """Teil „Bewusst nicht übernommen“ in der Reihenfolge der Datei; ohne Schlüssel nicht_uebernommen fehlt er."""
+    if ab.nicht_uebernommen is None:
+        return []
+    teile: list = [Spacer(1, 4), p(NICHT_UEBERNOMMEN, H3), Spacer(1, 2)]
+    if not ab.nicht_uebernommen:
+        return teile + [p("Keine.", KLEIN)]
+    return teile + [
+        p(NICHT_UEBERNOMMEN_SATZ, KLEIN), Spacer(1, 3),
+        tabelle(
+            [spalten("Kennung", "Vorgabe", "Grund")]
+            + [[p(v.kennung or "–", ZELLE_FETT), p(v.vorgabe, ZELLE), p(v.grund, ZELLE)] for v in ab.nicht_uebernommen],
+            [30, None, 60],
+        ),
+    ]
+
+
+KLAERUNGEN = "Klärungen"
+FAELLIG = "Fällig mit dieser Freigabe"
+ANNAHMEN = "Mit dieser Freigabe bestätigte Annahmen"
+ANNAHMEN_SATZ = "Mit seiner Unterschrift bestätigt der Auftraggeber diese Annahmen."
+WEITERE = "Weitere offene Punkte"
+GEKLAERT = "Geklärt"
+
+
+def _offene_punkte(punkte: tuple[Punkt, ...], titel: dict[str, str]) -> Table:
+    return tabelle(
+        [spalten("Nr", "Art", "Punkt", "Zuständig", "Bezug", "Frist")]
+        + [[p(x.nr, ZELLE_FETT), p(x.art, ZELLE), p(x.punkt, ZELLE), p(x.zustaendig, ZELLE), _bezug(x.bezug, titel),
+            p(x.frist.anzeige or "–", ZELLE)] for x in punkte],
+        [15, 19, None, 27, 38, 20],
+    )
+
+
+# [impl->req~KLA-0008~1]
+# [impl->req~KLA-0010~1]
+# [impl->req~KLA-0011~1]
+def _klaerungen(t: Freigabeteil, titel: dict[str, str]) -> list:
+    """Abschnitt „Klärungen“: fällige Punkte, mit der Freigabe bestätigte Annahmen, weitere offene Punkte und die
+    seit der vorigen Baseline geklärten mit Antwort; jeder Teil nur, wenn er etwas enthält."""
+    teile: list = [
+        PageBreak(), p(KLAERUNGEN, H2),
+        p(satz_der_ersten_seite(t) + " Offene Punkte hindern die Freigabe nicht: Der Auftraggeber gibt in Kenntnis "
+          "dieser Punkte frei.", KLEIN),
+        Spacer(1, 3),
+    ]
+    if t.faellig:
+        teile += [Spacer(1, 4), p(FAELLIG, H3), Spacer(1, 2), _offene_punkte(t.faellig, titel)]
+    if t.annahmen:
+        teile += [Spacer(1, 4), p(ANNAHMEN, H3), p(ANNAHMEN_SATZ, KLEIN), Spacer(1, 2), tabelle(
+            [spalten("Nr", "Annahme", "Zuständig", "Bezug")]
+            + [[p(x.nr, ZELLE_FETT), p(x.punkt, ZELLE), p(x.zustaendig, ZELLE), _bezug(x.bezug, titel)] for x in t.annahmen],
+            [15, None, 27, 38],
+        )]
+    if t.weitere:
+        teile += [Spacer(1, 4), p(WEITERE, H3), Spacer(1, 2), _offene_punkte(t.weitere, titel)]
+    if t.geklaert:
+        teile += [Spacer(1, 4), p(f"Seit {t.seit} geklärt" if t.seit else GEKLAERT, H3), Spacer(1, 2), tabelle(
+            [spalten("Nr", "Art", "Punkt", "Ergebnis", "Antwort")]
+            + [[p(x.nr, ZELLE_FETT), p(x.art, ZELLE), p(x.punkt, ZELLE), p(x.status, ZELLE), p(x.antwort, ZELLE)]
+               for x in t.geklaert],
+            [15, 19, None, 17, 55],
+        )]
+    if not (t.faellig or t.annahmen or t.weitere or t.geklaert):
+        teile.append(p("Keine offenen und keine geklärten Punkte.", KLEIN))
+    return teile
 
 
 def _anforderung(a: kennungen.Anforderung, bereich: str) -> list:
@@ -208,11 +289,13 @@ def _anforderung(a: kennungen.Anforderung, bereich: str) -> list:
     kennung, revision = a.kennungen[0].rsplit("~", 1)
     # [impl->req~KUN-0005~1]
     kunde = [kunden_text(a.kundenkennungen)] if a.kundenkennungen else []
-    merkmale = kunde + ([f"Bereich {bereich}"] if bereich else []) + [f"Stufe {a.stufe}"] + (["intern"] if a.intern else [])
+    merkmale = kunde + ([f"Bereich {bereich}"] if bereich else []) + [verbindlichkeit_merkmal(a.stufe)]
+    merkmale += ["intern"] if a.intern else []
     text = wortlaut(
         ohne_markdown(t.aussage),
         t.needs,
         [(ohne_markdown(s.titel), [(w, ohne_markdown(x)) for w, x in s.schritte]) for s in t.szenarien],
+        verbindlichkeit=a.stufe,
     )
     anfang = [p(f"{kennung_text(kennung, revision)}  {a.titel}", H3), p(" · ".join(merkmale), KLEIN), Spacer(1, 4)]
     return [CondPageBreak(35 * mm), KeepTogether(anfang + text[:1]), *text[1:], Spacer(1, 10)]
@@ -220,12 +303,14 @@ def _anforderung(a: kennungen.Anforderung, bereich: str) -> list:
 
 # [impl->req~ABN-0001~2]
 # [impl->req~ABN-0007~1]
-# [impl->req~ABN-0009~2]
+# [impl->req~ABN-0009~3]
 # [impl->req~KUN-0005~1]
 # [impl->req~KUN-0007~1]
 # [impl->req~ABN-0012~1]
 # [impl->req~EIN-0006~2]
 # [impl->req~PRZ-0008~2]
+# [impl->req~KLA-0008~1]
+# [impl->req~KLA-0010~1]
 def schreibe_freigabe(
     anforderungen: list[kennungen.Anforderung],
     stand: Stand,
@@ -236,10 +321,12 @@ def schreibe_freigabe(
     gestaltung: Gestaltung = Gestaltung(),
     bereiche: dict[str, str] | None = None,
     kundendokument: Abdeckung | None = None,
+    klaerungen: Freigabeteil | None = None,
+    bezugstitel: dict[str, str] | None = None,
 ) -> Path:
     """Das Freigabedokument als PDF. ``bereiche`` ist die Legende der Bereichskürzel; ohne sie gruppiert es nach
-    Fähigkeit (Ordner der Spezifikation). ``kundendokument`` ist die Zuordnung zum Kundendokument; ohne sie fehlt
-    der Abschnitt."""
+    Fähigkeit (Ordner der Spezifikation). ``kundendokument`` ist die Zuordnung zum Kundendokument, ``klaerungen``
+    der Teil aus der Klärungsliste; ohne sie fehlt der Abschnitt."""
     gueltig = [a for a in anforderungen if len(a.kennungen) == 1]
     kopf = _kopf(
         "Freigabe des Anforderungsstands", projekt, stand, baseline, stand.entwurf,
@@ -272,9 +359,14 @@ def schreibe_freigabe(
     ]
     if aenderungen is not None:
         inhalt += [Spacer(1, 3), p(f"Gegenüber {aenderungen.von}: {aenderungen_text(aenderungen)}.", KLEIN)]
+    if klaerungen is not None:
+        inhalt += [Spacer(1, 3), p(satz_der_ersten_seite(klaerungen), KLEIN)]
+    if aenderungen is not None:
         inhalt += [PageBreak(), *_aenderungen(aenderungen)]
     if kundendokument is not None:
         inhalt += _abdeckung(kundendokument)
+    if klaerungen is not None:
+        inhalt += _klaerungen(klaerungen, bezugstitel or {})
 
     inhalt.append(PageBreak())
     erste = True
@@ -306,6 +398,7 @@ def schreibe_freigabe(
 
 # ---------------------------------------------------------------- Abnahmeprotokoll
 
+OFFENE_KLAERUNGEN_ABNAHME = "Offene Klärungen (ohne Einfluss auf das Urteil)"
 ERKLAERUNG = (
     "Abnahme erteilt.",
     "Abnahme erteilt; die aufgeführten Mängel werden nachgebessert.",
@@ -372,9 +465,13 @@ def _nicht_aufgegriffen_zeile(z: Zuordnung) -> list:
 # [impl->req~PRZ-0008~2]
 # [impl->req~KUN-0004~1]
 # [impl->req~KUN-0005~1]
+# [impl->req~KLA-0012~1]
 def schreibe_abnahme(
-    m: Matrix, projekt: Projekt, vorbehalte: list[str], datei: Path, gestaltung: Gestaltung = Gestaltung()
+    m: Matrix, projekt: Projekt, vorbehalte: list[str], datei: Path, gestaltung: Gestaltung = Gestaltung(),
+    klaerungen: list[Punkt] | None = None,
 ) -> Path:
+    """Das Abnahmeprotokoll als PDF; ``klaerungen`` sind die offenen Punkte der Klärungsliste. Sie stehen unter den
+    offenen Punkten und ändern das Urteil nicht."""
     s = m.stand
     kopf = _kopf("Abnahmeprotokoll", projekt, s, s.baseline, bool(vorbehalte))
     anzahl = m.anzahl()
@@ -405,6 +502,13 @@ def schreibe_abnahme(
         inhalt.append(p(f"Keine – {_alle_erfuellt(len(m.zeilen))}."))
     else:
         inhalt.append(p("Keine – jede Anforderung ist erfüllt, begründet nicht umgesetzt oder optional."))
+    if klaerungen:
+        inhalt += [Spacer(1, 4), p(OFFENE_KLAERUNGEN_ABNAHME, H3), Spacer(1, 2), tabelle(
+            [spalten("Nr", "Art", "Punkt", "Zuständig", "Frist")]
+            + [[p(x.nr, ZELLE_FETT), p(x.art, ZELLE), p(x.punkt, ZELLE), p(x.zustaendig, ZELLE), p(x.frist.anzeige or "–", ZELLE)]
+               for x in klaerungen],
+            [15, 19, None, 30, 22],
+        )]
     inhalt += _abweichungen(m)
     inhalt += _maengel()
     inhalt.append(KeepTogether([
@@ -413,5 +517,90 @@ def schreibe_abnahme(
         Spacer(1, 8 * mm),
         unterschriften(["Auftraggeber", "Auftragnehmer"]),
     ]))
+    setze(datei, kopf, gestaltung, inhalt)
+    return datei
+
+
+# ---------------------------------------------------------------- Offene Klärungen
+
+KLAERUNGEN_ART = "Offene Klärungen"
+
+
+def _bezug(bezug: tuple[str, ...], titel: dict[str, str]) -> Paragraph:
+    """Jeder Bezug mit Titel, „SAF-0001 Alarm bei Übertemperatur“ – der Empfänger hat das Repository nicht."""
+    return untereinander([f"{b} {titel[b]}" if titel.get(b) else b for b in bezug])
+
+
+# [impl->req~KLA-0007~1]
+def _frist(x: Punkt, zustand: str = "") -> Paragraph | Table:
+    """Die Frist; ist sie verstrichen, mit Wort und dem Symbol für „nicht erfüllt“."""
+    if not zustand:
+        return p(x.frist.anzeige or "–", ZELLE)
+    t = Table([[symbol(NICHT_ERFUELLT, 3 * mm), p(f"{x.frist.anzeige} {zustand}", ZELLE)]], colWidths=[4.6 * mm, None], hAlign="LEFT")
+    t.setStyle(ohne_rand())
+    return t
+
+
+def _anzahl_punkte(anzahl: int) -> str:
+    return "1 offener Punkt" if anzahl == 1 else f"{anzahl} offene Punkte"
+
+
+# [impl->req~KLA-0007~1]
+# [impl->req~ABN-0012~1]
+def schreibe_klaerungen(
+    gruppen: list[tuple[str, list[Punkt]]],
+    zustaende: dict[str, str],
+    titel: dict[str, str],
+    stand: Stand,
+    projekt: Projekt,
+    datei: Path,
+    gestaltung: Gestaltung = Gestaltung(),
+    zustaendig: str = "",
+) -> Path:
+    """Die offenen Punkte je Zuständigem und Art als PDF; ``zustaende`` nennt je Nummer „überfällig“ oder
+    „verstrichen“, ``titel`` je Bezug den Titel, ``zustaendig`` den einen Empfänger, wenn nur er darin steht."""
+    kopf = _kopf(
+        KLAERUNGEN_ART, projekt, stand, stand.baseline, stand.entwurf,
+        stand_fertig="Stand der Klärungsliste", stand_entwurf="ENTWURF – nicht committete Änderungen",
+    )
+    anzahl = sum(len(liste) for _, liste in gruppen)
+    vorbei = sum(1 for _, liste in gruppen for x in liste if zustaende.get(x.nr))
+    inhalt: list = [
+        *erste_seite(kopf, bool(logos(gestaltung)), f"Für {zustaendig}" if zustaendig else ""),
+        Spacer(1, 7 * mm),
+        soll_ist(
+            kopf,
+            etiketten=("BASELINE", "STAND", "ERSTELLT AM"),
+            erklaerungen=("jüngste Baseline dieses Stands", "Stand der Klärungsliste im Repository"),
+        ),
+        Spacer(1, 6 * mm),
+    ]
+    if not anzahl:
+        inhalt.append(p("Keine offenen Punkte."))
+        setze(datei, kopf, gestaltung, inhalt)
+        return datei
+    inhalt += [
+        p(_anzahl_punkte(anzahl) + (f", davon {vorbei} mit verstrichener Frist" if vorbei else "") + ". Bitte "
+          "antworten, bestätigen oder liefern, wie es die Überschrift jeder Gruppe sagt."),
+        p("Übersicht", H2),
+        tabelle(
+            [spalten("Zuständig", "Offen", "Frist verstrichen")]
+            + [[p(n, ZELLE), p(len(liste), ZELLE), p(sum(1 for x in liste if zustaende.get(x.nr)), ZELLE)]
+               for n, liste in gruppen],
+            [None, 25, 35],
+        ),
+    ]
+    for name, liste in gruppen:
+        inhalt += [CondPageBreak(50 * mm), Spacer(1, 4 * mm), p(name, H2), p(_anzahl_punkte(len(liste)), KLEIN)]
+        for art in ARTEN:
+            punkte = [x for x in liste if x.art == art]
+            if not punkte:
+                continue
+            inhalt += [Spacer(1, 4), p(AUFTRAG[art], H3), Spacer(1, 2), tabelle(
+                [spalten("Nr", "Punkt", "Bezug", "Frist")]
+                + [[p(x.nr, ZELLE_FETT), p(x.punkt, ZELLE), _bezug(x.bezug, titel), _frist(x, zustaende.get(x.nr, ""))]
+                   for x in punkte],
+                [18, None, 52, 34],
+            )]
     setze(datei, kopf, gestaltung, inhalt)
     return datei

@@ -3,6 +3,48 @@
 Alle wesentlichen Änderungen an `nachweis`. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 Die Version steht nur in `src/nachweis/__init__.py`; ein Release ist der Tag `vX.Y.Z` auf dem Merge-Commit.
 
+## 1.8.0 – 2026-12-17
+
+- **Klärungsliste (#12):** Offene Punkte, die nicht das Team erledigt, sondern der Auftraggeber oder ein anderer
+  klären oder liefern muss – Fragen, Annahmen, Widersprüche, Zulieferungen –, stehen in einer Markdown-Tabelle,
+  die `[klaerungen] datei` in `nachweis.toml` nennt: Pflichtspalten `Nr`, `Art`, `Punkt`, `Zuständig`, `Status`,
+  wahlweise `Bezug`, `Frist` und `Antwort`. Ein Punkt wird nie gelöscht, nur mit `geklärt` oder `entfällt` und
+  einer Antwort abgeschlossen.
+- **Prüfung:** `pruefen` meldet mit Datei und Zeile Fehler der Datei, doppelte Nummern, unbekannte Arten und
+  Status, geklärte Punkte ohne Antwort, Bezüge, die weder Anforderung noch Kennung des Kundendokuments sind,
+  ungültige Daten und – mit der wahlweisen Liste `beteiligte` – unbekannte Zuständige. Überfällige Punkte und
+  Annahmen, die mit einer Freigabe bestätigt sind, nennt sie als Hinweis, ohne zu scheitern.
+- **Neuer Befehl `klaerungen`:** die offenen Punkte je Zuständigem, überfällige zuerst, auf der Konsole und als
+  PDF `klaerungen.pdf` zum Verschicken; mit `--zustaendig NAME` nur die Punkte eines Zuständigen in eine eigene
+  PDF. Mit Befunden in der Liste entsteht keine PDF.
+- **Freigabedokument:** neuer Abschnitt „Klärungen“ vor dem Wortlaut – mit dieser Freigabe fällige Punkte, alle
+  weiteren offenen Punkte, offene Annahmen als „mit dieser Freigabe bestätigt“ und die seit der vorigen Baseline
+  geklärten Punkte mit ihrer Antwort (beim ersten Freigabedokument alle geklärten); die erste Seite nennt die
+  Zahlen. Offene Punkte machen das Dokument nicht zum Entwurf; `freigabe` nennt die fälligen in der Ausgabe.
+- **Abnahmeprotokoll:** nennt die offenen Punkte unter „Offene Klärungen (ohne Einfluss auf das Urteil)“. Urteil,
+  Rückgabewert, Prüfzeugnis und der Bericht `pruefzeugnis.json` (Formatversion 3) bleiben unberührt.
+- Skill mit dem Ablauf „Klärungen führen“ und der Grenze, dass ein KI-Assistent Antworten nur mit Quelle
+  einträgt, wenn ein Mensch sie gegeben hat; Konventionen mit Abschnitt 14, Vorlagen von `nachweis.toml` mit dem
+  Abschnitt als Kommentar, Beispielprojekt mit einer kleinen Klärungsliste. Ohne Abschnitt `[klaerungen]` ändert
+  sich nichts.
+
+## 1.7.0 – 2026-12-17
+
+- **Verbindlichkeit in Worten vor der Aussage (#10):** Freigabedokument und Prüfzeugnis setzen fett „Muss:“,
+  „Darf nicht:“, „Soll:“, „Soll nicht:“ oder „Darf:“ vor jede Aussage. Die Aussage einer `MUST NOT`-Anforderung
+  beschreibt das verbotene Verhalten; mit dem Wort davor liest sie niemand mehr als Zusage.
+- **„Verbindlichkeit“ statt „Stufe“** in der Merkmalszeile beider Dokumente und im Spaltenkopf der Übersicht des
+  Prüfzeugnisses, wie in der Anforderung und in der Nachweismatrix. Der Bericht `pruefzeugnis.json` bleibt in
+  Formatversion 3 mit dem Feld `stufe`.
+- **Bewusst nicht übernommen:** `[kundendokument]` nennt mit `nicht_uebernommen` wahlweise eine zweite CSV-Datei
+  mit der Kopfzeile `Kennung;Vorgabe;Grund`. Das Freigabedokument führt jede Zeile bei jeder Baseline im
+  Abschnitt Kundendokument auf, auch bei der ersten; `pruefen` meldet Fehler der Datei, eine leere Vorgabe, einen
+  leeren Grund und eine Kennung, die nicht in der Liste steht.
+- **Szenarien ohne Seitenumbruch:** Ein Szenario, das auf eine Seite passt, beginnt auf der nächsten Seite, statt
+  am Seitenende getrennt zu werden.
+- Konventionen (Abschnitte 2 und 13), Skill, Vorlagen und Beispielprojekt ergänzt. Bestehende Projekte ändern
+  nichts; wer Text maschinell aus den PDF liest, findet „Verbindlichkeit“ statt „Stufe“.
+
 ## 1.6.0 – 2026-12-16
 
 - **Kennungen aus dem Kundendokument (#6):** Eine Anforderung nennt mit der Zeile `Kundenkennung: LH-017, LH-018`
