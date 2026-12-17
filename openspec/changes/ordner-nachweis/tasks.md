@@ -42,4 +42,4 @@ abhaken.
 ## 5. Abschluss
 
 - [ ] 5.1 `pytest`, `python -m nachweis pruefen` und `python -m nachweis validiere` grün, ohne Lücke
-- [ ] 5.2 Version 1.9.0, CHANGELOG mit Hinweis auf `umziehen`, Mutationsvermerk erneuern (letzter Commit, im PR der Version)
+- [ ] 5.2 Version 1.10.0, CHANGELOG mit Hinweis auf `umziehen`, Mutationsvermerk erneuern (letzter Commit, im PR der Version)
