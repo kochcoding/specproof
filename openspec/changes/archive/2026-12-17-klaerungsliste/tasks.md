@@ -44,11 +44,11 @@ abhaken.
 
 ## 4. Vorlagen und Dokumentation
 
-- [ ] 4.1 `nachweis.toml.vorlage` und `nachweis-ohne-code.toml.vorlage`: Abschnitt `[klaerungen]` mit `datei` und `beteiligte` als Kommentar; die Tests, die jede Einstellung im Skill verlangen, bleiben grün
-- [ ] 4.2 `skill.md.vorlage`: Ablauf 7 Schritt 1 geteilt, neuer Ablauf 10 „Klärungen führen“ mit dem Nachtragen bestätigter Annahmen nach einer Freigabe, Grenze für Antworten, Befehl `klaerungen`, Einstellungen – Tests für `req~KLA-0009~1`; die Tests zu jedem Befehl und jeder Einstellung bleiben grün
-- [ ] 4.3 Konventionen (Vorlage und `docs/`): neuer Abschnitt 14 Klärungsliste mit Beispiel, Spalten, Werten, Fristen, Prüfung, Teilen im Freigabedokument und im Abnahmeprotokoll
-- [ ] 4.4 Beispielprojekt: Klärungsliste mit einer offenen Frage, einer offenen Annahme und einem geklärten Punkt, Abschnitt in `nachweis.toml`
-- [ ] 4.5 README: Klärungsliste in der Übersicht, Befehl und Einstellungen
+- [x] 4.1 `nachweis.toml.vorlage` und `nachweis-ohne-code.toml.vorlage`: Abschnitt `[klaerungen]` mit `datei` und `beteiligte` als Kommentar; die Tests, die jede Einstellung im Skill verlangen, bleiben grün
+- [x] 4.2 `skill.md.vorlage`: Ablauf 7 Schritt 1 geteilt, neuer Ablauf 10 „Klärungen führen“ mit dem Nachtragen bestätigter Annahmen nach einer Freigabe, Grenze für Antworten, Befehl `klaerungen`, Einstellungen – Tests für `req~KLA-0009~1`; die Tests zu jedem Befehl und jeder Einstellung bleiben grün
+- [x] 4.3 Konventionen (Vorlage und `docs/`): neuer Abschnitt 14 Klärungsliste mit Beispiel, Spalten, Werten, Fristen, Prüfung, Teilen im Freigabedokument und im Abnahmeprotokoll
+- [x] 4.4 Beispielprojekt: Klärungsliste mit einer offenen Frage, einer offenen Annahme und einem geklärten Punkt, Abschnitt in `nachweis.toml`
+- [x] 4.5 README: Klärungsliste in der Übersicht, Befehl und Einstellungen
 
 ## 5. Abschluss
 

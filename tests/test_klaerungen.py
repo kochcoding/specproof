@@ -709,3 +709,36 @@ def test_fehlerhafte_klaerungsliste_bei_der_abnahme(git_repo, tmp_path, monkeypa
     code, aus = abnahme_mit(git_repo, tmp_path, monkeypatch, mit_zeilen("| K-001 | Frage | x | | M | | erledigt | |"))
     assert code == 0 and generator.KLAERUNGEN_FEHLERHAFT in capsys.readouterr().out
     assert json.loads((aus / "pruefzeugnis.json").read_text(encoding="utf-8"))["hinweise"] == []
+
+
+# ---------------------------------------------------------------- KLA-0009: Skill
+
+from nachweis import grundausstattung  # noqa: E402
+
+
+def ablauf_10() -> str:
+    skill = grundausstattung.skill()
+    return skill[skill.index("### 10. Klärungen führen"):skill.index("## Befehle")]
+
+
+# [utest~test_skill_ordnet_klaerung_und_aufgabe_zu~1->req~KLA-0009~1]
+def test_skill_ordnet_klaerung_und_aufgabe_zu():
+    skill = grundausstattung.skill()
+    planung = skill[skill.index("### 7. Bestehende Planung übernehmen"):skill.index("### 8.")]
+    assert "offene Frage an den Auftraggeber" in planung and "→ Klärungsliste" in planung
+    assert "eigene Aufgabe des Teams → Issue" in planung
+    assert "python -m nachweis klaerungen --zustaendig" in ablauf_10()
+
+
+# [utest~test_skill_grenze_fuer_antworten~1->req~KLA-0009~1]
+def test_skill_grenze_fuer_antworten():
+    skill = grundausstattung.skill()
+    grenzen = skill[skill.index("## Grenzen"):skill.index("## Abläufe")]
+    assert "Klärungsliste" in grenzen and "Punkte anlegen" in grenzen
+    assert "nur ein,\n  wenn ein Mensch sie gegeben hat, und immer mit Quelle" in grenzen
+
+
+# [utest~test_skill_nach_einer_freigabe~1->req~KLA-0009~1]
+def test_skill_nach_einer_freigabe():
+    schritt = ablauf_10()[ablauf_10().index("5. Nach einer Freigabe"):]
+    assert "auf `geklärt` setzen" in schritt and "Quelle ist der Freigabedatensatz" in schritt
