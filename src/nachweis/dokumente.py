@@ -179,6 +179,7 @@ def _entfallen_und_offen(ab: Abdeckung) -> list:
 
 
 # [impl->req~KUN-0007~1]
+# [impl->req~KUN-0009~1]
 def _abdeckung(ab: Abdeckung) -> list:
     """Abschnitt Kundendokument im Freigabedokument: je Kennung Titel und aufgreifende Anforderungen, dann die
     entfallenen mit Grund und die nicht aufgegriffenen gesondert."""
@@ -200,7 +201,32 @@ def _abdeckung(ab: Abdeckung) -> list:
                for z in aufgegriffen],
             [30, None, 40],
         ))
-    return teile + _entfallen_und_offen(ab)
+    return teile + _entfallen_und_offen(ab) + _nicht_uebernommen(ab)
+
+
+NICHT_UEBERNOMMEN = "Bewusst nicht übernommen"
+NICHT_UEBERNOMMEN_SATZ = (
+    "Diese Vorgaben des Kundendokuments sind bewusst keine Anforderung dieses Stands; mit der Freigabe bestätigt der "
+    "Auftraggeber das."
+)
+
+
+# [impl->req~KUN-0009~1]
+def _nicht_uebernommen(ab: Abdeckung) -> list:
+    """Teil „Bewusst nicht übernommen“ in der Reihenfolge der Datei; ohne Schlüssel nicht_uebernommen fehlt er."""
+    if ab.nicht_uebernommen is None:
+        return []
+    teile: list = [Spacer(1, 4), p(NICHT_UEBERNOMMEN, H3), Spacer(1, 2)]
+    if not ab.nicht_uebernommen:
+        return teile + [p("Keine.", KLEIN)]
+    return teile + [
+        p(NICHT_UEBERNOMMEN_SATZ, KLEIN), Spacer(1, 3),
+        tabelle(
+            [spalten("Kennung", "Vorgabe", "Grund")]
+            + [[p(v.kennung or "–", ZELLE_FETT), p(v.vorgabe, ZELLE), p(v.grund, ZELLE)] for v in ab.nicht_uebernommen],
+            [30, None, 60],
+        ),
+    ]
 
 
 def _anforderung(a: kennungen.Anforderung, bereich: str) -> list:
