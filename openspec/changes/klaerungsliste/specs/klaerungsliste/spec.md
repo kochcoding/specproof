@@ -187,12 +187,12 @@ Needs: impl, utest
 - **WHEN** das Arbeitsverzeichnis nicht committete Änderungen hat
 - **THEN** steht in der Fußzeile jeder Seite „ENTWURF“
 
-### Requirement: Offene Klärungen im Freigabedokument
+### Requirement: Klärungen im Freigabedokument
 `req~KLA-0008~1`
 
 Verbindlichkeit: MUST
 
-Gibt es eine Klärungsliste, nennt das Freigabedokument auf der ersten Seite die Zahl der offenen Punkte und führt im Abschnitt „Offene Klärungen“ vor dem Wortlaut der Anforderungen jeden offenen Punkt auf, die mit der Frist dieser Baseline vorn unter eigener Überschrift; offene Punkte machen das Dokument nicht zum Entwurf.
+Gibt es eine Klärungsliste, nennt das Freigabedokument auf der ersten Seite die Zahl der offenen Punkte außer Annahmen und führt sie im Abschnitt „Klärungen“ vor dem Wortlaut der Anforderungen auf, alle unabhängig von ihrem Bezug, die mit der Frist dieser Baseline vorn unter eigener Überschrift; offene Punkte machen das Dokument nicht zum Entwurf.
 
 Needs: impl, utest
 
@@ -200,21 +200,96 @@ Needs: impl, utest
 - **WHEN** das Freigabedokument für `baseline/1.0` erzeugt wird und `K-001` offen ist mit der Frist `baseline/1.0`
 - **THEN** steht `K-001` unter „Fällig mit dieser Freigabe“ vor den übrigen offenen Punkten, und die Ausgabe des Befehls nennt `K-001`
 
+#### Scenario: Punkt ohne Bezug
+- **WHEN** ein offener Punkt keinen Bezug auf eine Anforderung oder Kundenkennung hat
+- **THEN** steht er im Abschnitt „Klärungen“ unter den offenen Punkten
+
 #### Scenario: Zahl auf der ersten Seite
-- **WHEN** drei Punkte offen sind, einer davon mit der Frist dieser Baseline
+- **WHEN** drei Punkte offen sind, keiner davon eine Annahme, einer mit der Frist dieser Baseline
 - **THEN** steht auf der ersten Seite „3 offene Klärungen, davon 1 vor dieser Freigabe fällig.“
 
 #### Scenario: Kein Entwurf
 - **WHEN** alles committet ist und Punkte offen sind
 - **THEN** trägt das Freigabedokument keinen Entwurfsvermerk
 
-#### Scenario: Geklärte Punkte
-- **WHEN** ein Punkt den Status `geklärt` hat
-- **THEN** erscheint er nicht im Freigabedokument
-
 #### Scenario: Ohne Klärungsliste
 - **WHEN** `nachweis.toml` keinen Abschnitt `[klaerungen]` hat
 - **THEN** enthält das Freigabedokument weder den Abschnitt noch den Satz auf der ersten Seite
+
+### Requirement: Annahmen gelten mit der Freigabe als bestätigt
+`req~KLA-0010~1`
+
+Verbindlichkeit: MUST
+
+Das Freigabedokument führt jede offene Annahme im Abschnitt „Klärungen“ unter „Mit dieser Freigabe bestätigte Annahmen“ auf, mit dem Satz, dass der Auftraggeber sie mit seiner Unterschrift bestätigt, und nennt ihre Zahl auf der ersten Seite; `python -m nachweis pruefen` nennt jede Annahme, die zum Tag einer freigegebenen Baseline offen war und es noch ist, als Hinweis.
+
+Needs: impl, utest
+
+#### Scenario: Annahme im Freigabedokument
+- **WHEN** `K-003` eine offene Annahme ist
+- **THEN** steht `K-003` unter „Mit dieser Freigabe bestätigte Annahmen“ mit dem Satz zur Unterschrift und nicht unter den offenen Punkten
+
+#### Scenario: Erste Seite
+- **WHEN** zwei Annahmen und sonst kein Punkt offen sind
+- **THEN** steht auf der ersten Seite „Keine offenen Klärungen. 2 Annahmen gelten mit dieser Freigabe als bestätigt.“
+
+#### Scenario: Nach der Freigabe
+- **WHEN** `K-003` zum Tag `baseline/1.0` eine offene Annahme war, zu `baseline/1.0` ein Freigabedatensatz vorliegt und `K-003` noch offen ist
+- **THEN** nennt die Prüfung `K-003` als Hinweis, dass die Annahme mit der Freigabe von `baseline/1.0` bestätigt ist und ihr Status nachzutragen ist, und endet erfolgreich
+
+#### Scenario: Keine offene Annahme
+- **WHEN** keine Annahme offen ist
+- **THEN** fehlt die Überschrift „Mit dieser Freigabe bestätigte Annahmen“
+
+### Requirement: Geklärte Punkte im Freigabedokument
+`req~KLA-0011~1`
+
+Verbindlichkeit: MUST
+
+Das Freigabedokument führt im Abschnitt „Klärungen“ mit Antwort jeden Punkt auf, der geklärt ist oder entfällt und in der Klärungsliste zum Tag der vorigen Baseline offen war oder fehlte, unter „Seit <Baseline> geklärt“; ohne vorige Baseline oder ohne Klärungsliste dort jeden geklärten und entfallenen Punkt unter „Geklärt“.
+
+Needs: impl, utest
+
+#### Scenario: Seit der vorigen Baseline geklärt
+- **WHEN** das Freigabedokument für `baseline/1.1` erzeugt wird und `K-002` in der Klärungsliste zum Tag `baseline/1.0` offen war und jetzt mit der Antwort „24 V“ geklärt ist
+- **THEN** steht `K-002` mit der Antwort „24 V“ unter „Seit baseline/1.0 geklärt“
+
+#### Scenario: Schon früher geklärt
+- **WHEN** `K-001` schon in der Klärungsliste zum Tag `baseline/1.0` geklärt war
+- **THEN** erscheint `K-001` im Freigabedokument für `baseline/1.1` nicht
+
+#### Scenario: Erste Freigabe
+- **WHEN** das erste Freigabedokument erzeugt wird und `K-001` geklärt ist
+- **THEN** steht `K-001` mit seiner Antwort unter „Geklärt“
+
+#### Scenario: Entfallen
+- **WHEN** `K-005` seit der vorigen Baseline entfällt
+- **THEN** steht `K-005` mit dem Wort „entfällt“ und seiner Antwort unter den geklärten Punkten
+
+### Requirement: Offene Klärungen im Abnahmeprotokoll
+`req~KLA-0012~1`
+
+Verbindlichkeit: MUST
+
+Gibt es eine Klärungsliste, nennt das Abnahmeprotokoll unter den offenen Punkten jeden offenen Punkt mit Nummer, Art, Text, Zuständigem und Frist, gekennzeichnet als ohne Einfluss auf das Urteil; Urteil, Rückgabewert, Prüfzeugnis und der Bericht `pruefzeugnis.json` bleiben davon unberührt.
+
+Needs: impl, utest
+
+#### Scenario: Offene Zulieferung
+- **WHEN** `K-004` eine offene Zulieferung der Muster GmbH ist
+- **THEN** nennt das Abnahmeprotokoll `K-004` mit Text und Zuständigem unter den offenen Punkten
+
+#### Scenario: Urteil unberührt
+- **WHEN** alle Anforderungen erfüllt sind und `K-004` offen ist
+- **THEN** lautet das Urteil „abgeschlossen“, `python -m nachweis abnahme --streng` endet mit 0, und das Prüfzeugnis nennt `K-004` nicht
+
+#### Scenario: Nichts offen
+- **WHEN** kein Punkt der Klärungsliste offen ist
+- **THEN** nennt das Abnahmeprotokoll keine Klärungen
+
+#### Scenario: Ohne Klärungsliste
+- **WHEN** `nachweis.toml` keinen Abschnitt `[klaerungen]` hat
+- **THEN** ist das Abnahmeprotokoll wie ohne dieses Merkmal
 
 ### Requirement: Skill erklärt die Klärungsliste
 `req~KLA-0009~1`
@@ -232,3 +307,7 @@ Needs: impl, utest
 #### Scenario: Grenze
 - **WHEN** der Abschnitt Grenzen des Skills gelesen wird
 - **THEN** sagt er, dass ein KI-Assistent Punkte anlegen darf, eine Antwort aber nur mit Quelle einträgt, wenn ein Mensch sie gegeben hat
+
+#### Scenario: Nach einer Freigabe
+- **WHEN** der Ablauf „Klärungen führen“ gelesen wird
+- **THEN** sagt er, dass nach einer Freigabe die mit ihr bestätigten Annahmen auf `geklärt` gesetzt werden, mit der Freigabe als Quelle

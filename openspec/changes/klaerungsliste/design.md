@@ -17,12 +17,14 @@ und Zeile in `pruefen`, Hinweise für das, was noch offen sein darf, und ein Abs
 
 - Jeder offene Punkt hat einen Zuständigen und, wo möglich, eine Frist und einen Bezug auf Anforderungen.
 - Ein Befehl zeigt, wer was noch klären muss, und erzeugt dazu eine PDF, die man verschicken kann.
-- Der Unterzeichner einer Baseline sieht, was noch offen ist.
+- Der Unterzeichner einer Baseline sieht, was noch offen ist, welche Annahmen er mit der Unterschrift bestätigt
+  und welche Antworten seit der vorigen Baseline gegeben wurden.
+- Wer abnimmt, sieht, was noch offen ist, ohne dass das Urteil davon abhängt.
 - Tippfehler, vergessene Antworten und überfällige Punkte fallen in `pruefen` auf.
 
 **Non-Goals**
 
-- Aufgaben des eigenen Teams, Erinnerungen, Klärungen in Prüfzeugnis und Abnahme (proposal.md).
+- Aufgaben des eigenen Teams, Erinnerungen, Klärungen im Prüfzeugnis und im Urteil (proposal.md).
 
 ## Decisions
 
@@ -147,18 +149,28 @@ python -m nachweis klaerungen [--wurzel PFAD] [--ausgabe ORDNER] [--zustaendig N
 
 ### 8. Freigabedokument
 
-- Abschnitt **„Offene Klärungen“** nach dem Abschnitt Kundendokument und vor dem Wortlaut der Anforderungen,
-  damit der Unterzeichner ihn vor den Anforderungen liest.
-- **Alle offenen Punkte,** nicht nur die mit Bezug auf diese Baseline: Die Liste gehört zum Projekt, und ein
-  allgemeiner Punkt („Wer nimmt ab?“) betrifft die Freigabe ebenso.
-- **Fällig mit dieser Freigabe** (Frist gleich der Baseline des Dokuments) steht vorn unter eigener
-  Unterüberschrift, danach die übrigen, je mit Nr, Art, Punkt, Zuständigem, Bezug und Frist.
+Abschnitt **„Klärungen“** nach dem Abschnitt Kundendokument und vor dem Wortlaut der Anforderungen, damit der
+Unterzeichner ihn vor den Anforderungen liest. Vier Teile, jeder nur, wenn er etwas enthält:
+
+| Teil | Inhalt | Anforderung |
+|---|---|---|
+| Fällig mit dieser Freigabe | offene Punkte außer Annahmen mit der Frist dieser Baseline | `KLA-0008` |
+| Mit dieser Freigabe bestätigte Annahmen | alle offenen Annahmen, mit dem Satz „Mit seiner Unterschrift bestätigt der Auftraggeber diese Annahmen.“ | `KLA-0010` |
+| Weitere offene Punkte | die übrigen offenen Punkte außer Annahmen | `KLA-0008` |
+| Seit baseline/1.0 geklärt (beim ersten Dokument: Geklärt) | geklärte und entfallene Punkte mit Antwort (Entscheidung 12) | `KLA-0011` |
+
+- **Alle offenen Punkte,** nicht nur die mit Bezug auf diese Baseline (entschieden am 17.12.2026): Ein Punkt ohne
+  Bezug – eine Zulieferung, eine Frage zum Betrieb, „Wer nimmt ab?“ – betrifft ebenso, was der Auftraggeber
+  unterschreibt. Ein Filter würde gerade diese Punkte verstecken.
+- Je Punkt Nr, Art, Punkt, Zuständiger, Bezug und Frist; bei geklärten statt Frist die Antwort und bei
+  entfallenen das Wort „entfällt“.
 - Auf der ersten Seite unter der Zählung der Anforderungen ein Satz: „3 offene Klärungen, davon 1 vor dieser
-  Freigabe fällig.“ Ohne offene Punkte: „Keine offenen Klärungen.“
+  Freigabe fällig.“ Ohne offene Punkte: „Keine offenen Klärungen.“ Gibt es offene Annahmen, folgt „2 Annahmen
+  gelten mit dieser Freigabe als bestätigt.“
 - **Kein Hindernis:** Offene Punkte machen das Dokument nicht zum Entwurf. Der Auftraggeber kann in Kenntnis
   offener Punkte freigeben; das Dokument macht sie sichtbar. `python -m nachweis freigabe` nennt die fälligen
   Punkte zusätzlich in der Ausgabe.
-- Geklärte und entfallene Punkte erscheinen nicht. Ohne Abschnitt `[klaerungen]` fehlt der Abschnitt ganz.
+- Ohne Abschnitt `[klaerungen]` fehlt der Abschnitt ganz.
 
 ### 9. Skill und KI-Assistenten
 
@@ -171,20 +183,61 @@ python -m nachweis klaerungen [--wurzel PFAD] [--ausgabe ORDNER] [--zustaendig N
   ein Mensch sie gegeben hat, mit der Quelle („laut Mail vom …“, „im Gespräch am …“). Eine erfundene Antwort sähe
   aus wie eine Zusage des Auftraggebers. Anders als Nachweis- und Freigabedatensätze darf er die Datei also
   ändern, nur nicht an Stelle eines Menschen antworten.
+- **Nach einer Freigabe** darf er die mit ihr bestätigten Annahmen auf `geklärt` setzen, mit der Antwort
+  „bestätigt mit der Freigabe von baseline/1.0“: Die Quelle ist der Freigabedatensatz, den ein Mensch angelegt
+  hat (Entscheidung 13).
 
-### 10. Ort in 1.x und in 1.9.0
+### 10. Ort in 1.x und in 1.10.0
 
 Die Vorlage nennt im auskommentierten Abschnitt `docs/klaerungen.md`, neben den Konventionen. `init` legt die
 Datei nicht an: Viele Projekte haben keinen Auftraggeber, dem sie Fragen stellen, und eine leere Liste in jedem
-Projekt wäre Lärm. Ab 1.9.0 zieht `python -m nachweis umziehen` die Datei nach `nachweis/`, und die Vorlage nennt
+Projekt wäre Lärm. Ab 1.10.0 zieht `python -m nachweis umziehen` die Datei nach `nachweis/`, und die Vorlage nennt
 dann `nachweis/klaerungen.md` (Vorschlag `ordner-nachweis`, Entscheidung 6).
 
 ### 11. Bericht und Version
 
-`pruefzeugnis.json` bleibt in Formatversion 3: Die Klärungsliste gehört zur Freigabe, nicht zur Abnahme, und eine
-neue Formatversion zwänge jedes Programm, das den Bericht liest, zu einer Anpassung ohne Nutzen. Neu sind ein
-Abschnitt in `nachweis.toml`, ein Befehl und ein Abschnitt im Freigabedokument, nur wenn ein Projekt die Liste
-einrichtet. Das ist eine Nebenversion: 1.8.0.
+`pruefzeugnis.json` bleibt in Formatversion 3: Die Klärungsliste ändert kein Urteil, und eine neue Formatversion
+zwänge jedes Programm, das den Bericht liest, zu einer Anpassung ohne Nutzen. Neu sind ein Abschnitt in
+`nachweis.toml`, ein Befehl, ein Abschnitt im Freigabedokument und ein Teil im Abnahmeprotokoll, nur wenn ein
+Projekt die Liste einrichtet. Das ist eine Nebenversion: 1.8.0.
+
+### 12. Geklärt seit der vorigen Baseline
+
+- **Vergleich:** Maßgeblich ist dieselbe vorige Baseline wie für „Änderungen gegenüber der vorigen Baseline“.
+  Das Werkzeug liest zum Tag dieser Baseline deren `nachweis.toml` und darin genannte Klärungsliste, so wie
+  `staende.py` heute schon die Spezifikation eines alten Stands liest. Aufgeführt wird jeder Punkt, der jetzt
+  `geklärt` oder `entfällt` ist und dort offen war oder fehlte.
+- **Erstes Freigabedokument** oder keine Klärungsliste zum Tag der vorigen Baseline: alle geklärten und
+  entfallenen Punkte, unter „Geklärt“. Gerade beim ersten Dokument sind das die Antworten aus der Aufnahme des
+  Lastenhefts, die sonst in keinem Dokument stünden.
+- **Warum überhaupt** (entschieden am 17.12.2026): Der Auftraggeber sieht das Repository nicht. Ohne diesen Teil
+  steht seine Antwort in keinem Dokument, das er bekommt. Ändert die Antwort eine Anforderung, steht die Änderung
+  zusätzlich unter „Änderungen“; hier steht, warum.
+- Ein Punkt, der zum Tag der vorigen Baseline schon geklärt war, erscheint nicht erneut, auch wenn sich seine
+  Antwort geändert hat. Eine geänderte Antwort ist ein neuer Punkt.
+
+### 13. Annahmen gelten mit der Freigabe als bestätigt
+
+- (entschieden am 17.12.2026) Die Unterschrift unter dem Freigabedokument ist der Moment, in dem der Auftraggeber
+  verbindlich zustimmt. Ohne diese Regel bliebe eine Annahme offen, bis jemand ausdrücklich nachfragt.
+- Das Werkzeug ändert den Status nicht selbst; die Datei pflegt ein Mensch oder ein Assistent (Entscheidung 9).
+  Damit das nicht vergessen wird, nennt `pruefen` jede Annahme, die zum Tag einer Baseline mit Freigabedatensatz
+  offen war und es noch ist, als Hinweis: „K-003: mit der Freigabe von baseline/1.0 bestätigt – Status auf
+  geklärt setzen“. Ein Hinweis, kein Befund: Die CI soll davon nicht rot werden.
+- Eine Annahme, die der Auftraggeber vor der Unterschrift berichtigt, wird mit seiner Berichtigung als Antwort
+  `geklärt` gesetzt oder als neue Frage geführt; sie steht dann nicht mehr unter den bestätigten Annahmen.
+
+### 14. Abnahmeprotokoll
+
+- (entschieden am 17.12.2026) Das Abnahmeprotokoll nennt die offenen Punkte der Klärungsliste in einer eigenen
+  Tabelle unter den offenen Punkten, überschrieben „Offene Klärungen (ohne Einfluss auf das Urteil)“, je Punkt
+  Nr, Art, Punkt, Zuständiger und Frist.
+- **Warum:** Die Abnahme ist die zweite Stelle, an der der Auftraggeber unterschreibt. Kommt vor ihr keine neue
+  Baseline, stünde eine offene Zulieferung in keinem Dokument, das er sieht.
+- **Ohne Einfluss:** Urteil, Rückgabewert von `abnahme --streng` und `ci`, Entwurfsvermerk und die Dateien am
+  Release bleiben, wie sie ohne Klärungsliste wären. Eine offene Frage heißt nicht, dass eine Anforderung
+  unerfüllt ist.
+- Prüfzeugnis und Bericht bleiben ohne Klärungen (Entscheidung 11).
 
 ## Risks / Trade-offs
 

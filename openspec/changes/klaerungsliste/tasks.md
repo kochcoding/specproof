@@ -32,15 +32,22 @@ abhaken.
 
 ## 3. Freigabedokument
 
-- [ ] 3.1 `dokumente.schreibe_freigabe`: Satz auf der ersten Seite, Abschnitt „Offene Klärungen“ nach dem Abschnitt Kundendokument, fällige vorn; `generator.py` reicht die Liste durch; `python -m nachweis freigabe` nennt die fälligen Punkte in der Ausgabe – Tests für `req~KLA-0008~1`
-- [ ] 3.2 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
+- [ ] 3.1 `dokumente.schreibe_freigabe`: Satz auf der ersten Seite, Abschnitt „Klärungen“ nach dem Abschnitt Kundendokument, fällige vorn, auch Punkte ohne Bezug; `generator.py` reicht die Liste durch; `python -m nachweis freigabe` nennt die fälligen Punkte in der Ausgabe – Tests für `req~KLA-0008~1`
+- [ ] 3.2 Offene Annahmen unter „Mit dieser Freigabe bestätigte Annahmen“ mit Satz und Zahl auf der ersten Seite; Klärungsliste zum Tag einer Baseline lesen (`staende.py`); Hinweis in `pruefen` für Annahmen, die zum Tag einer freigegebenen Baseline offen waren und es noch sind – Tests für `req~KLA-0010~1`
+- [ ] 3.3 Geklärte und entfallene Punkte mit Antwort: Vergleich mit der Klärungsliste zum Tag der vorigen Baseline, beim ersten Dokument alle – Tests für `req~KLA-0011~1` mit einem Git-Repository aus zwei Baselines
+- [ ] 3.4 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
+
+## 3a. Abnahmeprotokoll
+
+- [ ] 3a.1 Offene Punkte der Klärungsliste im Abnahmeprotokoll unter „Offene Klärungen (ohne Einfluss auf das Urteil)“; `generator.py` reicht die Liste bei `abnahme` und `ci` durch; Urteil, Rückgabewert und Prüfzeugnis unverändert – Tests für `req~KLA-0012~1`
+- [ ] 3a.2 `pytest` und `python -m nachweis validiere` grün; `python -m nachweis pruefen` meldet keine Lücke an den Kennungen dieser Gruppe
 
 ## 4. Vorlagen und Dokumentation
 
 - [ ] 4.1 `nachweis.toml.vorlage` und `nachweis-ohne-code.toml.vorlage`: Abschnitt `[klaerungen]` mit `datei` und `beteiligte` als Kommentar; die Tests, die jede Einstellung im Skill verlangen, bleiben grün
-- [ ] 4.2 `skill.md.vorlage`: Ablauf 7 Schritt 1 geteilt, neuer Ablauf 10 „Klärungen führen“, Grenze für Antworten, Befehl `klaerungen`, Einstellungen – Tests für `req~KLA-0009~1`; die Tests zu jedem Befehl und jeder Einstellung bleiben grün
-- [ ] 4.3 Konventionen (Vorlage und `docs/`): neuer Abschnitt 14 Klärungsliste mit Beispiel, Spalten, Werten, Fristen und Prüfung
-- [ ] 4.4 Beispielprojekt: Klärungsliste mit einem offenen und einem geklärten Punkt, Abschnitt in `nachweis.toml`
+- [ ] 4.2 `skill.md.vorlage`: Ablauf 7 Schritt 1 geteilt, neuer Ablauf 10 „Klärungen führen“ mit dem Nachtragen bestätigter Annahmen nach einer Freigabe, Grenze für Antworten, Befehl `klaerungen`, Einstellungen – Tests für `req~KLA-0009~1`; die Tests zu jedem Befehl und jeder Einstellung bleiben grün
+- [ ] 4.3 Konventionen (Vorlage und `docs/`): neuer Abschnitt 14 Klärungsliste mit Beispiel, Spalten, Werten, Fristen, Prüfung, Teilen im Freigabedokument und im Abnahmeprotokoll
+- [ ] 4.4 Beispielprojekt: Klärungsliste mit einer offenen Frage, einer offenen Annahme und einem geklärten Punkt, Abschnitt in `nachweis.toml`
 - [ ] 4.5 README: Klärungsliste in der Übersicht, Befehl und Einstellungen
 
 ## 5. Abschluss
