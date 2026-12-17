@@ -147,9 +147,10 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
     wurzel = Path(argumente.wurzel).resolve()
     junit_dateien = [Path(j).resolve() for j in argumente.junit] if argumente.junit else None
     gestaltung: list[str] = []
+    zu_klaerungen: list[str] = []
     m, gruende, dateien = generator.abnahme(
         wurzel, _oft_lauf(wurzel), stand.git_lauf(wurzel), _ordner(argumente, wurzel), junit_dateien, argumente.baseline,
-        gestaltung.append,
+        gestaltung.append, zu_klaerungen.append,
     )
     anzahl = m.anzahl()
     print(f"Abnahmeprotokoll · Baseline {m.stand.baseline} · Commit {m.stand.commit}")
@@ -161,6 +162,9 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
     _nicht_aufgegriffen_ausgeben(m)
     for h in m.hinweise:
         print(f"  Hinweis: {h}")
+    # [impl->req~KLA-0012~1]
+    for k in zu_klaerungen:
+        print(f"  Klärungsliste: {k}")
     # [impl->req~PRZ-0009~2]
     for g in gestaltung:
         print(f"  Gestaltung der Dokumente: {g}")
@@ -172,12 +176,13 @@ def _abnahme_lauf(argumente: argparse.Namespace) -> tuple[int, matrix.Matrix, li
 
 # [impl->req~ABN-0007~1]
 # [impl->req~PRZ-0009~2]
+# [impl->req~KLA-0008~1]
 def _freigabe(argumente: argparse.Namespace) -> int:
     wurzel = Path(argumente.wurzel).resolve()
     gestaltung: list[str] = []
-    datei, s, aend = generator.freigabe(
-        wurzel, stand.git_lauf(wurzel), argumente.baseline, _ordner(argumente, wurzel), gestaltung.append
-    )
+    git = stand.git_lauf(wurzel)
+    datei, s, aend = generator.freigabe(wurzel, git, argumente.baseline, _ordner(argumente, wurzel), gestaltung.append)
+    teil, fehlerhaft = generator.klaerungen_der_freigabe(wurzel, git, argumente.baseline)
     print(f"Freigabedokument · {argumente.baseline} · Commit {s.commit}" + (" · ENTWURF" if s.entwurf else ""))
     if s.entwurf:
         print(f"  {stand.entwurfsgrund(s)}")
@@ -187,6 +192,12 @@ def _freigabe(argumente: argparse.Namespace) -> int:
             print(f"  ! {x.kennung}~{x.revision_neu}: Text geändert bei gleicher Revision – Bedeutung prüfen")
     else:
         print("Erste Baseline: keine frühere Baseline mit gültigem Freigabedatensatz")
+    if fehlerhaft:
+        print(f"  Hinweis: {generator.KLAERUNGEN_FEHLERHAFT}")
+    if teil is not None:
+        print(f"Klärungen: {klaerungen.satz_der_ersten_seite(teil)}")
+        for x in teil.faellig:
+            print(f"  ! {x.nr} fällig mit dieser Freigabe: {x.punkt} ({x.zustaendig})")
     for g in gestaltung:
         print(f"  Gestaltung der Dokumente: {g}")
     print()

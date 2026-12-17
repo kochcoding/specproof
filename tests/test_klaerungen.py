@@ -465,3 +465,247 @@ def test_pdf_entwurf_auf_jeder_seite(tmp_path):
     seiten = pdf_seiten(pdf_der_uebersicht(tmp_path, entwurf))
     assert seiten and all("ENTWURF" in s for s in seiten)
     assert not any("ENTWURF" in s for s in pdf_seiten(pdf_der_uebersicht(tmp_path / "sauber")))
+
+
+# ---------------------------------------------------------------- KLA-0008, KLA-0010, KLA-0011: Freigabedokument
+
+from nachweis import generator, kennungen, stand  # noqa: E402
+from test_aenderungen import freigegeben  # noqa: E402
+
+ANFORDERUNGEN = kennungen.lies_anforderungen(
+    spec_md(anforderung_neu("req~SAF-0001~1", "Alarm bei Übertemperatur"), name="logger"), Path("openspec/specs/logger/spec.md")
+)
+
+
+def freigabe_mit(tmp_path: Path, text: str, baseline: str = "baseline/1.0", vorige: str = "", vorige_text: str | None = None,
+                 s: Stand = SAUBER) -> str:
+    vorher = lies(vorige_text) if vorige_text is not None else None
+    teil = klaerungen.fuer_freigabe(lies(text), baseline, vorige, vorher)
+    datei = dokumente.schreibe_freigabe(
+        ANFORDERUNGEN, s, baseline, PROJEKT_, tmp_path / "f.pdf", klaerungen=teil,
+        bezugstitel={"SAF-0001": "Alarm bei Übertemperatur"},
+    )
+    return pdf_text(datei)
+
+
+def abschnitt(text: str) -> str:
+    """Der Abschnitt „Klärungen“ bis zum Wortlaut der Anforderungen."""
+    anfang = text.index(" Klärungen ")
+    return text[anfang:text.index("Rev. 1 Alarm bei Übertemperatur", anfang)]
+
+
+OFFEN_DREI = mit_zeilen(
+    "| K-001 | Frage | Ab welcher Temperatur? | SAF-0001 | Muster GmbH | baseline/1.0 | offen | |",
+    "| K-006 | Zulieferung | Typenschild | | Muster GmbH | 2027-03-01 | offen | |",
+    "| K-007 | Frage | Wer nimmt ab? | | Auftragnehmer | | offen | |",
+)
+
+
+# [utest~test_faellig_mit_dieser_freigabe~1->req~KLA-0008~1]
+def test_faellig_mit_dieser_freigabe(tmp_path):
+    text = freigabe_mit(tmp_path, OFFEN_DREI)
+    teil = abschnitt(text)
+    assert teil.index(dokumente.FAELLIG) < teil.index("K-001") < teil.index(dokumente.WEITERE) < teil.index("K-006")
+    assert "SAF-0001 Alarm bei Übertemperatur" in teil
+
+
+def test_ausgabe_der_freigabe_nennt_faellige_punkte(git_repo, tmp_path, capsys):
+    wurzel = im_repo(git_repo, OFFEN_DREI)
+    assert __main__.main(["freigabe", "--baseline", "baseline/1.0", "--wurzel", str(wurzel), "--ausgabe", str(tmp_path / "aus")]) == 0
+    aus = capsys.readouterr().out
+    assert "K-001 fällig mit dieser Freigabe" in aus and "3 offene Klärungen, davon 1 vor dieser Freigabe fällig." in aus
+    assert "K-001" in pdf_text(tmp_path / "aus/freigabe-baseline-1.0.pdf")
+
+
+# [utest~test_punkt_ohne_bezug_im_freigabedokument~1->req~KLA-0008~1]
+def test_punkt_ohne_bezug_im_freigabedokument(tmp_path):
+    teil = abschnitt(freigabe_mit(tmp_path, OFFEN_DREI))
+    assert "K-007 Frage Wer nimmt ab? Auftragnehmer" in teil
+
+
+# [utest~test_zahl_der_klaerungen_auf_der_ersten_seite~1->req~KLA-0008~1]
+def test_zahl_der_klaerungen_auf_der_ersten_seite(tmp_path):
+    freigabe_mit(tmp_path, OFFEN_DREI)
+    erste = pdf_seiten(tmp_path / "f.pdf")[0]
+    assert "3 offene Klärungen, davon 1 vor dieser Freigabe fällig." in erste
+
+
+# [utest~test_offene_klaerungen_machen_keinen_entwurf~1->req~KLA-0008~1]
+def test_offene_klaerungen_machen_keinen_entwurf(tmp_path):
+    text = freigabe_mit(tmp_path, OFFEN_DREI)
+    assert "ENTWURF" not in text and dokumente.ENTWURF_FREIGABE not in text
+
+
+# [utest~test_freigabedokument_ohne_klaerungsliste~1->req~KLA-0008~1]
+def test_freigabedokument_ohne_klaerungsliste(git_repo, tmp_path):
+    wurzel = im_repo(git_repo, None, None)
+    datei, _, _ = generator.freigabe(wurzel, stand.git_lauf(wurzel), "baseline/1.0", tmp_path / "aus")
+    text = pdf_text(datei)
+    assert "Klärung" not in text and dokumente.FAELLIG not in text
+
+
+def test_fehlerhafte_klaerungsliste_im_freigabedokument_mit_hinweis(git_repo, tmp_path, capsys):
+    wurzel = im_repo(git_repo, mit_zeilen("| K-001 | Frage | Wer? | | Muster GmbH | | erledigt | |"))
+    assert __main__.main(["freigabe", "--baseline", "baseline/1.0", "--wurzel", str(wurzel), "--ausgabe", str(tmp_path / "aus")]) == 0
+    assert generator.KLAERUNGEN_FEHLERHAFT in capsys.readouterr().out
+    assert "Klärungen" not in pdf_text(tmp_path / "aus/freigabe-baseline-1.0.pdf")
+
+
+ANNAHMEN = mit_zeilen(
+    "| K-003 | Annahme | Eine Anzeige genügt; ein Ton ist nicht verlangt. | SAF-0001 | Muster GmbH | | offen | |",
+    "| K-008 | Annahme | Betrieb nur in Innenräumen. | | Muster GmbH | | offen | |",
+)
+
+
+# [utest~test_annahme_im_freigabedokument~1->req~KLA-0010~1]
+def test_annahme_im_freigabedokument(tmp_path):
+    teil = abschnitt(freigabe_mit(tmp_path, ANNAHMEN + "| K-007 | Frage | Wer nimmt ab? | | Auftragnehmer | | offen | |\n"))
+    bestaetigt = teil[teil.index(dokumente.ANNAHMEN):teil.index(dokumente.WEITERE)]
+    assert dokumente.ANNAHMEN_SATZ in bestaetigt and "K-003" in bestaetigt and "K-008" in bestaetigt
+    assert "K-003" not in teil[teil.index(dokumente.WEITERE):]
+
+
+# [utest~test_annahmen_auf_der_ersten_seite~1->req~KLA-0010~1]
+def test_annahmen_auf_der_ersten_seite(tmp_path):
+    freigabe_mit(tmp_path, ANNAHMEN)
+    assert "Keine offenen Klärungen. 2 Annahmen gelten mit dieser Freigabe als bestätigt." in pdf_seiten(tmp_path / "f.pdf")[0]
+    eine = klaerungen.fuer_freigabe(lies(mit_zeilen(
+        "| K-003 | Annahme | x | | M | | offen | |", "| K-004 | Frage | y | | M | | offen | |")), "baseline/1.0")
+    assert klaerungen.satz_der_ersten_seite(eine) == "1 offene Klärung. 1 Annahme gilt mit dieser Freigabe als bestätigt."
+
+
+# [utest~test_ohne_offene_annahme_keine_ueberschrift~1->req~KLA-0010~1]
+def test_ohne_offene_annahme_keine_ueberschrift(tmp_path):
+    assert dokumente.ANNAHMEN not in freigabe_mit(tmp_path, OFFEN_DREI)
+
+
+# [utest~test_annahme_nach_der_freigabe_als_hinweis~1->req~KLA-0010~1]
+def test_annahme_nach_der_freigabe_als_hinweis(git_repo):
+    wurzel = im_repo(git_repo, ANNAHMEN)
+    freigegeben(git_repo)
+    # K-008 ist nach der Freigabe nachgetragen, K-003 noch offen
+    (wurzel / "docs/klaerungen.md").write_text(
+        ANNAHMEN.replace("Betrieb nur in Innenräumen. | | Muster GmbH | | offen | |",
+                         "Betrieb nur in Innenräumen. | | Muster GmbH | | geklärt | bestätigt mit der Freigabe von baseline/1.0 |"),
+        encoding="utf-8",
+    )
+    git_repo.commit()
+    ergebnis = pruefe(wurzel)
+    (hinweis,) = [h for h in hinweise(ergebnis) if "Annahme" in h]
+    assert "Annahme K-003 ist mit der Freigabe von baseline/1.0 bestätigt" in hinweis and "geklärt" in hinweis
+    assert ergebnis.ok
+
+
+GEKLAERT_VORHER = mit_zeilen(
+    "| K-001 | Frage | Ab welcher Temperatur? | SAF-0001 | Muster GmbH | | geklärt | 28 °C, Mail vom 02.12.2026 |",
+    "| K-002 | Frage | Welche Spannung? | | Muster GmbH | | offen | |",
+    "| K-005 | Zulieferung | Gehäusezeichnung | | Muster GmbH | | offen | |",
+)
+GEKLAERT_NACHHER = mit_zeilen(
+    "| K-001 | Frage | Ab welcher Temperatur? | SAF-0001 | Muster GmbH | | geklärt | 28 °C, Mail vom 02.12.2026 |",
+    "| K-002 | Frage | Welche Spannung? | | Muster GmbH | | geklärt | 24 V |",
+    "| K-005 | Zulieferung | Gehäusezeichnung | | Muster GmbH | | entfällt | Gehäuse vom Auftragnehmer |",
+    "| K-010 | Frage | Neu und gleich geklärt | | Muster GmbH | | geklärt | ja |",
+)
+
+
+# [utest~test_seit_der_vorigen_baseline_geklaert~1->req~KLA-0011~1]
+def test_seit_der_vorigen_baseline_geklaert(tmp_path):
+    teil = abschnitt(freigabe_mit(tmp_path, GEKLAERT_NACHHER, "baseline/1.1", "baseline/1.0", GEKLAERT_VORHER))
+    geklaert = teil[teil.index("Seit baseline/1.0 geklärt"):]
+    assert "K-002 Frage Welche Spannung? geklärt 24 V" in geklaert and "K-010" in geklaert
+
+
+# [utest~test_schon_frueher_geklaert~1->req~KLA-0011~1]
+def test_schon_frueher_geklaert(tmp_path):
+    assert "K-001" not in abschnitt(freigabe_mit(tmp_path, GEKLAERT_NACHHER, "baseline/1.1", "baseline/1.0", GEKLAERT_VORHER))
+
+
+# [utest~test_erste_freigabe_alle_geklaerten~1->req~KLA-0011~1]
+def test_erste_freigabe_alle_geklaerten(tmp_path):
+    teil = abschnitt(freigabe_mit(tmp_path, GEKLAERT_VORHER))
+    assert "Geklärt K-001" in teil.replace("Nr Art Punkt Ergebnis Antwort ", "")
+    assert "28 °C, Mail vom 02.12.2026" in teil and "Seit baseline" not in teil
+
+
+# [utest~test_entfallen_unter_den_geklaerten~1->req~KLA-0011~1]
+def test_entfallen_unter_den_geklaerten(tmp_path):
+    teil = abschnitt(freigabe_mit(tmp_path, GEKLAERT_NACHHER, "baseline/1.1", "baseline/1.0", GEKLAERT_VORHER))
+    assert "K-005 Zulieferung Gehäusezeichnung entfällt Gehäuse vom Auftragnehmer" in teil
+
+
+# [utest~test_geklaert_seit_der_vorigen_baseline_im_repository~1->req~KLA-0011~1]
+def test_geklaert_seit_der_vorigen_baseline_im_repository(git_repo, tmp_path):
+    wurzel = im_repo(git_repo, GEKLAERT_VORHER)
+    freigegeben(git_repo)
+    git_repo.commit()
+    (wurzel / "docs/klaerungen.md").write_text(GEKLAERT_NACHHER, encoding="utf-8")
+    git_repo.commit()
+    datei, _, _ = generator.freigabe(wurzel, stand.git_lauf(wurzel), "baseline/1.1", tmp_path / "aus")
+    teil = abschnitt(pdf_text(datei))
+    assert "Seit baseline/1.0 geklärt" in teil and "K-002" in teil and "K-001" not in teil
+    # Ohne Klärungsliste zum Tag der vorigen Baseline: alle geklärten
+    assert klaerungen.liste_im_stand(stand.git_lauf(wurzel), "baseline/1.0") is not None
+
+
+# ---------------------------------------------------------------- KLA-0012: Abnahmeprotokoll
+
+import json  # noqa: E402
+
+from test_ablauf import CACHE  # noqa: E402
+from test_anhang import freigegebenes_projekt  # noqa: E402
+
+ZULIEFERUNG = mit_zeilen(
+    "| K-004 | Zulieferung | Prüfdaten der Kalibrierung | FNC-0001 | Muster GmbH | 2099-02-01 | offen | |",
+    "| K-001 | Frage | Erledigt | | Muster GmbH | | geklärt | ja |",
+)
+
+
+def abnahme_mit(git_repo, tmp_path, monkeypatch, liste: str | None, *weiteres: str) -> tuple[int, Path]:
+    monkeypatch.setenv("NACHWEIS_CACHE", str(CACHE))
+    wurzel = freigegebenes_projekt(git_repo)
+    if liste is not None:
+        git_repo.schreibe("docs/klaerungen.md", liste)
+        toml = (wurzel / "nachweis.toml").read_text(encoding="utf-8")
+        git_repo.schreibe("nachweis.toml", toml + '\n[klaerungen]\ndatei = "docs/klaerungen.md"\n')
+        git_repo.commit("Klärungsliste")
+    ausgabe = tmp_path / "aus"
+    return __main__.main(["abnahme", "--wurzel", str(wurzel), "--ausgabe", str(ausgabe), *weiteres]), ausgabe
+
+
+# [utest~test_offene_zulieferung_im_abnahmeprotokoll~1->req~KLA-0012~1]
+def test_offene_zulieferung_im_abnahmeprotokoll(git_repo, tmp_path, monkeypatch, capsys):
+    code, aus = abnahme_mit(git_repo, tmp_path, monkeypatch, ZULIEFERUNG)
+    assert code == 0
+    text = pdf_text(aus / "abnahmeprotokoll.pdf")
+    teil = text[text.index(dokumente.OFFENE_KLAERUNGEN_ABNAHME):]
+    assert "K-004 Zulieferung Prüfdaten der Kalibrierung Muster GmbH 01.02.2099" in teil and "K-001" not in teil
+    assert "1 offene Klärung im Abnahmeprotokoll, ohne Einfluss auf das Urteil: K-004" in capsys.readouterr().out
+
+
+# [utest~test_offene_klaerung_laesst_urteil_unberuehrt~1->req~KLA-0012~1]
+def test_offene_klaerung_laesst_urteil_unberuehrt(git_repo, tmp_path, monkeypatch):
+    code, aus = abnahme_mit(git_repo, tmp_path, monkeypatch, ZULIEFERUNG, "--streng")
+    assert code == 0
+    assert "Anforderungen abgeschlossen" in pdf_seiten(aus / "abnahmeprotokoll.pdf")[0]
+    assert "K-004" not in pdf_text(aus / "pruefzeugnis.pdf")
+    bericht = json.loads((aus / "pruefzeugnis.json").read_text(encoding="utf-8"))
+    assert "K-004" not in json.dumps(bericht, ensure_ascii=False) and bericht["hinweise"] == []
+
+
+# [utest~test_ohne_offene_klaerung_nichts_im_abnahmeprotokoll~1->req~KLA-0012~1]
+def test_ohne_offene_klaerung_nichts_im_abnahmeprotokoll(git_repo, tmp_path, monkeypatch):
+    code, aus = abnahme_mit(git_repo, tmp_path, monkeypatch, mit_zeilen("| K-001 | Frage | Erledigt | | Muster GmbH | | geklärt | ja |"))
+    assert code == 0 and "Klärung" not in pdf_text(aus / "abnahmeprotokoll.pdf")
+
+
+# [utest~test_abnahmeprotokoll_ohne_klaerungsliste~1->req~KLA-0012~1]
+def test_abnahmeprotokoll_ohne_klaerungsliste(git_repo, tmp_path, monkeypatch):
+    code, aus = abnahme_mit(git_repo, tmp_path, monkeypatch, None)
+    assert code == 0 and "Klärung" not in pdf_text(aus / "abnahmeprotokoll.pdf")
+
+
+def test_fehlerhafte_klaerungsliste_bei_der_abnahme(git_repo, tmp_path, monkeypatch, capsys):
+    code, aus = abnahme_mit(git_repo, tmp_path, monkeypatch, mit_zeilen("| K-001 | Frage | x | | M | | erledigt | |"))
+    assert code == 0 and generator.KLAERUNGEN_FEHLERHAFT in capsys.readouterr().out
+    assert json.loads((aus / "pruefzeugnis.json").read_text(encoding="utf-8"))["hinweise"] == []
