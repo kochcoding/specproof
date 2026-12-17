@@ -87,5 +87,5 @@ ohnehin.
   bekommt eine kleine Liste mit einem offenen und einem geklärten Punkt.
 - **Dieses Repository:** Legende um `KLA = "Klärungsliste"` ergänzt. Es hat selbst keine Klärungsliste.
 - **Verträglichkeit:** Nebenversion. Bestehende Projekte ändern nichts; der Bericht `pruefzeugnis.json` bleibt
-  gleich. Mit 1.10.0 zieht `python -m nachweis umziehen` die Liste nach `nachweis/` (Vorschlag `ordner-nachweis`,
+  gleich. Mit 1.11.0 zieht `python -m nachweis umziehen` die Liste nach `nachweis/` (Vorschlag `ordner-nachweis`,
   Entscheidung 6).
