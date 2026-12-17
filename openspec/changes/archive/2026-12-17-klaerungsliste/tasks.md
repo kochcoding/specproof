@@ -10,9 +10,9 @@ abhaken.
 
 ## 0. Vorbereitung
 
-- [ ] 0.1 Legende in `nachweis.toml` dieses Repositorys um `KLA = "Klärungsliste"` ergänzen
-- [ ] 0.2 Vorschlag archivieren: `npx --yes @fission-ai/openspec@2.3.0 archive klaerungsliste --yes` mit `DO_NOT_TRACK=1`; Zweck der neuen Spezifikation `klaerungsliste` schreiben
-- [ ] 0.3 `python -m nachweis validiere` grün
+- [x] 0.1 Legende in `nachweis.toml` dieses Repositorys um `KLA = "Klärungsliste"` ergänzen
+- [x] 0.2 Vorschlag archivieren: `npx --yes @fission-ai/openspec@2.3.0 archive klaerungsliste --yes` mit `DO_NOT_TRACK=1`; Zweck der neuen Spezifikation `klaerungsliste` schreiben
+- [x] 0.3 `python -m nachweis validiere` grün
 
 ## 1. Liste lesen und prüfen
 
