@@ -45,7 +45,7 @@ Das Auto ist in Hellgrau lieferbar.
 Needs: impl, utest
 ```
 
-- *Name und Form* hat Lukas am 17.12.2026 festgelegt: eine feste Feldzeile wie `Verbindlichkeit:` und
+- *Name und Form* sind am 17.12.2026 festgelegt: eine feste Feldzeile wie `Verbindlichkeit:` und
   `Kundenkennung:`, höchstens eine je Anforderung, genau eine Kennung mit Revision, sonst nichts.
 - *Backticks um die Kennung:* GitHub-Markdown liest einzelne Tilden als Durchstreichung; ohne Backticks erschiene
   `req~FNC-0010~1` im Repository teils durchgestrichen. Mit Backticks sieht die Zeile aus wie die Kennungszeile.
@@ -209,6 +209,6 @@ außer dem Feld `teil_von` (`null`) im Bericht. Das ist eine Nebenversion: 1.9.0
 
 ## Open Questions
 
-Zu entscheiden von Lukas, jeweils mit Empfehlung (PR-Text, Abschnitt „Zu entscheiden“): Verbindlichkeit der Teile
+Zu entscheiden, jeweils mit Empfehlung (PR-Text, Abschnitt „Zu entscheiden“): Verbindlichkeit der Teile
 frei (Entscheidung 5), Tiefe unbegrenzt mit Empfehlung (7), gleiche Spezifikation und Sichtbarkeit (6), `Needs: req`
 ausdrücklich (3), Backticks Pflicht (1), geänderte Zerlegung sichtbar statt Befund (8), Formatversion 4 (10).
