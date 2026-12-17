@@ -10,7 +10,7 @@ Anforderungen unter `ADDED`, `MODIFIED`, `REMOVED` und `RENAMED`. Baselines sind
 `nachweis.toml` dieses Stands, ohne das Arbeitsverzeichnis anzufassen; `aenderungen.vergleiche` vergleicht zwei
 Stände je Kennung.
 
-Für #18 hat Lukas am 17.12.2026 entschieden: aus Git abgeleitet, nur Stände des Hauptzweigs, intern, Version
+Für #18 ist am 17.12.2026 entschieden: aus Git abgeleitet, nur Stände des Hauptzweigs, intern, Version
 1.10.0, der Teil für das Freigabedokument später (#19).
 
 ## Goals / Non-Goals
