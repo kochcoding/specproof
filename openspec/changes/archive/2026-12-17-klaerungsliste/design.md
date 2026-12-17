@@ -187,11 +187,11 @@ Unterzeichner ihn vor den Anforderungen liest. Vier Teile, jeder nur, wenn er et
   „bestätigt mit der Freigabe von baseline/1.0“: Die Quelle ist der Freigabedatensatz, den ein Mensch angelegt
   hat (Entscheidung 13).
 
-### 10. Ort in 1.x und in 1.10.0
+### 10. Ort in 1.x und in 1.11.0
 
 Die Vorlage nennt im auskommentierten Abschnitt `docs/klaerungen.md`, neben den Konventionen. `init` legt die
 Datei nicht an: Viele Projekte haben keinen Auftraggeber, dem sie Fragen stellen, und eine leere Liste in jedem
-Projekt wäre Lärm. Ab 1.10.0 zieht `python -m nachweis umziehen` die Datei nach `nachweis/`, und die Vorlage nennt
+Projekt wäre Lärm. Ab 1.11.0 zieht `python -m nachweis umziehen` die Datei nach `nachweis/`, und die Vorlage nennt
 dann `nachweis/klaerungen.md` (Vorschlag `ordner-nachweis`, Entscheidung 6).
 
 ### 11. Bericht und Version
